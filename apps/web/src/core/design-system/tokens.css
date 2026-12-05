@@ -5,66 +5,73 @@
   --color-surface: var(--senior-surface);
   --color-ink: var(--senior-ink);
   --color-muted: var(--senior-muted);
+  --color-subtle: var(--senior-subtle);
   --color-brand: var(--senior-brand);
   --color-primary: var(--senior-primary);
   --color-on-primary: var(--senior-onPrimary);
   --color-line: var(--senior-line);
+  --color-line-translucent: var(--senior-lineTranslucent);
   --color-soft: var(--senior-soft);
   --color-accent: var(--senior-accent);
   --color-peach: var(--senior-peach);
   --color-mint: var(--senior-mint);
+  --color-mint-end: var(--senior-mintEnd);
   --color-danger: var(--senior-danger);
   --color-danger-soft: var(--senior-dangerSoft);
+  --color-danger-border: var(--senior-dangerBorder);
   --color-positive: var(--senior-positive);
+  --color-frozen: var(--senior-frozen);
+  --color-input-border: var(--senior-inputBorder);
+  --color-card-start: var(--senior-cardStart);
+  --color-card-end: var(--senior-cardEnd);
   --radius-panel: 1.75rem;
   --font-sans: "Manrope", system-ui, sans-serif;
-  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-display: "Manrope", system-ui, sans-serif;
 }
 
 @layer base {
   body { @apply m-0 min-w-64 bg-canvas font-sans text-ink antialiased; }
-  :focus-visible { @apply outline-2 outline-offset-4 outline-brand; }
+  :focus-visible { @apply outline-2 outline-offset-4 outline-primary; }
   button:not(:disabled) { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   h1, h2, h3 { overflow-wrap: anywhere; }
 }
 
-.bubble { border-radius: 1.75rem 1.75rem 1.75rem 0.6rem; }
+.bubble { border-radius: 1rem; }
 .senior-glass { background: color-mix(in srgb, var(--senior-surface) 88%, transparent); backdrop-filter: blur(14px); }
-.senior-panel { box-shadow: 0 18px 48px -40px rgb(48 27 67 / 45%); }
+.senior-panel { border-color: var(--senior-lineTranslucent); box-shadow: none; }
 .senior-night {
-  color: var(--senior-onPrimary);
-  background: radial-gradient(ellipse at 90% 100%, var(--senior-nightEnd) 0, transparent 65%), var(--senior-night);
+  color: var(--senior-ink);
+  background: linear-gradient(135deg, var(--senior-cardStart), var(--senior-cardEnd));
 }
-.senior-warm { background: linear-gradient(135deg, var(--senior-warm) 0%, #f8e9e0 58%, var(--senior-warmEnd) 100%); }
-.senior-mint { background: linear-gradient(138deg, var(--senior-mint), var(--senior-mintEnd)); }
+.senior-warm { color: var(--senior-ink); background: var(--senior-surface); }
+.senior-mint { color: var(--senior-ink); background: var(--senior-soft); }
 .senior-card-art {
   background:
-    radial-gradient(ellipse at 110% 130%, #b982a6, transparent 64%),
-    repeating-radial-gradient(ellipse at 106% 128%, transparent 0 20px, rgb(255 255 255 / 13%) 21px 22px, transparent 23px 31px),
-    linear-gradient(135deg, #30223b, #5a3d72);
-  color: var(--senior-onPrimary);
+    radial-gradient(ellipse at 100% 100%, rgb(213 252 101 / 16%), transparent 58%),
+    linear-gradient(135deg, var(--senior-cardStart), var(--senior-cardEnd));
+  color: var(--senior-ink);
 }
 .senior-orbit {
   border-radius: 50%;
-  background: repeating-radial-gradient(ellipse at center, transparent 0 11%, rgb(255 245 239 / 47%) 11.5% 12%, transparent 12.5% 17%),
-    radial-gradient(circle at 28% 24%, #ffe3bb 3%, #efa3b1 46%, #8e6ab3 78%);
-  box-shadow: 0 0 60px rgb(243 186 213 / 35%);
+  background: repeating-radial-gradient(ellipse at center, transparent 0 11%, rgb(213 252 101 / 35%) 11.5% 12%, transparent 12.5% 17%),
+    radial-gradient(circle at 28% 24%, rgb(213 252 101 / 22%) 3%, var(--senior-cardEnd) 58%, var(--senior-canvas) 82%);
+  box-shadow: 0 0 60px rgb(213 252 101 / 12%);
 }
-.senior-night :focus-visible { outline-color: var(--senior-accent); }
+.senior-night :focus-visible { outline-color: var(--senior-primary); }
 .screen-reveal { animation: screen-reveal 300ms ease-out both; }
 @keyframes screen-reveal {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-.main-nav a[aria-current="page"] { @apply bg-soft text-brand font-extrabold; }
-.main-nav a:focus-visible { outline-color: var(--senior-brand); }
+.main-nav a[aria-current="page"] { @apply bg-soft text-primary font-extrabold; }
+.main-nav a:focus-visible { outline-color: var(--senior-primary); }
 .mobile-safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
 
 @media (min-width: 64rem) {
   .main-nav.senior-glass { background: rgb(255 255 255 / 5%); }
-  .main-nav a:focus-visible { outline-color: var(--senior-accent); }
+  .main-nav a:focus-visible { outline-color: var(--senior-primary); }
 }
 
 @media (prefers-reduced-motion: reduce) {

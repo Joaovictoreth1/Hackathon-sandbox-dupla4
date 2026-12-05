@@ -15,14 +15,10 @@ export function SplashScreen({
   ready: boolean;
   onFinish: () => void;
 }) {
-  const { scheme, colors } = useTheme();
+  const { colors } = useTheme();
   const reveal = useRef(new Animated.Value(1)).current;
-  const portalLogo = scheme === 'dark'
-    ? require('../../assets/brand/portal-logo-white.png')
-    : require('../../assets/brand/portal-logo.png');
-  const credsystemLogo = scheme === 'dark'
-    ? require('../../assets/brand/credsystem-dark.png')
-    : require('../../assets/brand/credsystem.png');
+  const portalLogo = require('../../assets/brand/portal-logo-white.png');
+  const credsystemLogo = require('../../assets/brand/credsystem-dark.png');
 
   useEffect(() => {
     let active = true;
@@ -66,7 +62,7 @@ export function SplashScreen({
           },
         ]}
       >
-        <Text variant="h1" style={styles.brand}>Senior Bank</Text>
+        <Text variant="h1" style={[styles.brand, { color: colors.primary }]}>Senior Bank</Text>
         <Image
           accessibilityLabel="Portal do cartão"
           source={portalLogo}
@@ -75,7 +71,7 @@ export function SplashScreen({
         />
         <ActivityIndicator
           accessibilityLabel="Carregando"
-          color={colors.textSecondary}
+          color={colors.primary}
           size={80}
           style={styles.spinner}
         />

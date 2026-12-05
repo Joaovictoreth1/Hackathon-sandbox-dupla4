@@ -1,5 +1,5 @@
 import type React from 'react';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -127,9 +127,7 @@ export function Button({
       : 'transparent';
   const foregroundColor = appearance === 'primary'
     ? colors.onPrimary
-    : appearance === 'soft'
-      ? colors.onPrimarySoft
-      : colors.outlineText;
+    : colors.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -139,7 +137,7 @@ export function Button({
       onPress={onPress}
       style={[
         styles.button,
-        { backgroundColor, borderColor: appearance === 'outline' ? colors.primaryBorder : 'transparent' },
+        { backgroundColor, borderColor: appearance === 'primary' ? 'transparent' : colors.border },
         appearance === 'outline' && styles.buttonOutline,
         (disabled || loading) && styles.disabled,
         style,
@@ -176,6 +174,7 @@ export function TextInput({
   inputContainerStyle?: ViewStyle;
 }) {
   const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={[styles.inputWrap, containerStyle]}>
       {label ? <NativeText style={[typography.label, { color: colors.text }]}>{label}</NativeText> : null}
@@ -183,8 +182,9 @@ export function TextInput({
         style={[
           styles.inputContainer,
           {
-            borderColor: invalid || error ? colors.dangerBorder : colors.inputBorder,
+            borderColor: invalid || error ? colors.dangerBorder : focused ? colors.primary : colors.inputBorder,
             backgroundColor: colors.inputBackground,
+            borderWidth: focused && !invalid && !error ? 2 : 1,
           },
           inputContainerStyle,
         ]}
@@ -192,6 +192,14 @@ export function TextInput({
         <NativeTextInput
           placeholderTextColor={colors.textSecondary}
           {...props}
+          onFocus={(event) => {
+            setFocused(true);
+            props.onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            props.onBlur?.(event);
+          }}
           style={[styles.input, { color: colors.text }, props.style]}
         />
         {rightElement}
@@ -268,7 +276,7 @@ export function Card({
     <View
       style={[
         styles.card,
-        { backgroundColor: backgroundColor ?? colors.primarySoft },
+        { backgroundColor: backgroundColor ?? colors.surface },
         style,
       ]}
     >
@@ -290,7 +298,7 @@ export function ListItem({
 }) {
   const { colors } = useTheme();
   const content = (
-    <View style={[styles.listItem, { borderBottomColor: colors.primarySoft }]}>
+    <View style={[styles.listItem, { borderBottomColor: colors.border }]}>
       <View style={styles.listCopy}>
         <Text variant="bodyLgBold" numberOfLines={1} ellipsizeMode="tail">{title}</Text>
         {subtitle ? <Text variant="body" style={{ color: colors.textSecondary }}>{subtitle}</Text> : null}
@@ -298,7 +306,7 @@ export function ListItem({
       {trailing != null ? (
         <View style={styles.listTrailing}>
           {typeof trailing === 'string' || typeof trailing === 'number'
-            ? <Text variant="bodyBold" numberOfLines={1} adjustsFontSizeToFit ellipsizeMode="tail">{trailing}</Text>
+            ? <Text variant="bodyBold" numberOfLines={1} adjustsFontSizeToFit ellipsizeMode="tail" style={{ fontVariant: ['tabular-nums'] }}>{trailing}</Text>
             : trailing}
         </View>
       ) : null}
@@ -311,7 +319,7 @@ export function LoadingState({ label = 'Carregando...' }: { label?: string }) {
   const { colors } = useTheme();
   return (
     <View style={styles.state}>
-      <ActivityIndicator color={colors.textSecondary} size="large" />
+      <ActivityIndicator color={colors.primary} size="large" />
       <Text variant="body" style={{ color: colors.textSecondary }}>{label}</Text>
     </View>
   );
@@ -366,7 +374,7 @@ export function FeedbackBanner({
   const backgroundColor = tone === 'info' ? colors.infoBg : colors.dangerBg;
   const foregroundColor = tone === 'info' ? colors.onInfoBg : colors.onDangerBg;
   return (
-    <View style={[styles.banner, { backgroundColor }]}>
+    <View style={[styles.banner, { backgroundColor, borderColor: tone === 'error' ? colors.dangerBorder : colors.border }]}>
       <Icon
         name={icon ?? (tone === 'info' ? 'verified-user' : 'error-outline')}
         size={24}
@@ -410,7 +418,7 @@ export function ShortcutBar({
           onPress={() => onPress?.(shortcut.id)}
           style={styles.shortcutItem}
         >
-          <View style={[styles.shortcutButton, { backgroundColor: colors.primarySoft }]}>
+          <View style={[styles.shortcutButton, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}>
             <Icon name={shortcut.icon} size={spacing.shortcutIcon} color={colors.onPrimarySoft} />
           </View>
           <Text variant="body" style={styles.shortcutLabel} numberOfLines={2}>{shortcut.label}</Text>
@@ -452,7 +460,7 @@ export function BottomTabBar({
     { id: 'cards' as const, title: 'Cartão', icon: 'credit-card' },
   ];
   return (
-    <View style={[styles.bottomTabs, { backgroundColor: colors.primarySoft }]}>
+    <View style={[styles.bottomTabs, { backgroundColor: colors.surface }]}>
       {tabs.map((tab) => {
         const active = activeTab === tab.id;
         return (
@@ -462,10 +470,10 @@ export function BottomTabBar({
             accessibilityLabel={tab.title}
             accessibilityState={{ selected: active }}
             onPress={() => onPress(tab.id)}
-            style={styles.bottomTab}
+            style={[styles.bottomTab, active && { backgroundColor: colors.primarySoft, borderRadius: radius.tag }]}
           >
-            <Icon name={tab.icon} size={24} color={colors.onPrimarySoft} />
-            <Text variant={active ? 'bodyBold' : 'body'} style={{ color: colors.onPrimarySoft }}>
+            <Icon name={tab.icon} size={24} color={active ? colors.primary : colors.muted} />
+            <Text variant={active ? 'bodyBold' : 'body'} style={{ color: active ? colors.primary : colors.muted }}>
               {tab.title}
             </Text>
           </Pressable>
@@ -578,7 +586,7 @@ export function AmountText({
   const isVisible = visible ?? inheritedVisibility;
   return (
     <View style={styles.amountContainer}>
-      <Text variant={variant} style={style} adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail">
+      <Text variant={variant} style={[{ fontVariant: ['tabular-nums'] }, style]} adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail">
         {isVisible ? formatter(value).replace(/\u00a0/g, '') : 'R$ ••••'}
       </Text>
       {onToggle ? (
@@ -633,7 +641,13 @@ const styles = StyleSheet.create({
     fontSize: typography.input.fontSize,
     lineHeight: typography.input.lineHeight,
   },
-  card: { borderRadius: radius.card, padding: spacing.cardPadding, gap: spacing.md },
+  card: {
+    borderRadius: radius.card,
+    padding: spacing.cardPadding,
+    gap: spacing.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.lineTranslucent,
+  },
   listItem: {
     minHeight: spacing.listRowHeight,
     flexDirection: 'row',
@@ -658,13 +672,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   brandBadgeCompact: { width: 32, height: 32, borderRadius: 10 },
-  brandBadgeText: { color: colors.surface, fontSize: 20, fontWeight: '800' },
+  brandBadgeText: { color: colors.onPrimary, fontSize: 20, fontFamily: 'Manrope_800ExtraBold' },
   brandBadgeTextCompact: { fontSize: 16 },
-  brandTitle: { color: colors.primaryDark, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
+  brandTitle: { color: colors.text, fontSize: 20, fontFamily: 'Manrope_800ExtraBold', letterSpacing: -0.6 },
   brandTitleCompact: { fontSize: 16 },
   brandSubtitle: { color: colors.muted, fontSize: typography.label.fontSize },
   shortcutSection: { gap: spacing.sm },
-  shortcutSectionTitle: { color: colors.text, fontSize: typography.label.fontSize, fontWeight: '700' },
+  shortcutSectionTitle: { color: colors.muted, fontSize: typography.label.fontSize, fontFamily: 'Manrope_700Bold', letterSpacing: 1.2, textTransform: 'uppercase' },
   shortcutStrip: { gap: 12, paddingVertical: 2 },
   shortcutPill: { width: 72, alignItems: 'center', gap: 6 },
   shortcutIconBox: {
@@ -672,17 +686,20 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: radii.lg,
     backgroundColor: colors.surfaceTint,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  shortcutIconText: { color: colors.primaryDark, fontSize: 20, fontWeight: '700' },
-  listTitle: { color: colors.text, fontSize: typography.label.fontSize, fontWeight: '600' },
-  listTrailingText: { fontSize: typography.label.fontSize, fontWeight: '700', color: colors.text },
+  shortcutIconText: { color: colors.primaryDark, fontSize: 20, fontFamily: 'Manrope_700Bold' },
+  listTitle: { color: colors.text, fontSize: typography.label.fontSize, fontFamily: 'Manrope_600SemiBold' },
+  listTrailingText: { fontSize: typography.label.fontSize, fontFamily: 'Manrope_700Bold', color: colors.text },
   muted: { color: colors.muted },
   banner: {
     minHeight: spacing.bannerHeight,
     borderRadius: radius.banner,
     padding: spacing.sm,
+    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
@@ -695,6 +712,7 @@ const styles = StyleSheet.create({
     width: spacing.shortcutSize,
     height: spacing.shortcutSize,
     borderRadius: radius.button,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -719,7 +737,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     paddingHorizontal: spacing.lg,
   },
-  bottomTab: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, flex: 1 },
+  bottomTab: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, flex: 1, paddingVertical: 8 },
   transactionList: { marginHorizontal: -spacing.screen },
   transactionDate: { paddingTop: spacing.xl, paddingHorizontal: spacing.screen, paddingBottom: spacing.xs },
   transactionRow: {
