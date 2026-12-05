@@ -147,6 +147,26 @@ EXPO_PUBLIC_ENABLED_MODULES=account,cards
 
 No navegador, uma falha de rede ou bloqueio de CORS (ex.: preflight `OPTIONS` em hospedagem estática) ativa o modo demonstração com aviso. Respostas HTTP como `401` permanecem como erro de autenticação no formulário.
 
+### Banco de dados MySQL (`senior_bank`)
+
+O modelo relacional fica em `database/` (`schema.sql`, `seed.sql` e `README.md`). Para subir localmente com MySQL 8.0:
+
+```bash
+docker compose up -d   # aplica schema.sql e seed.sql na primeira subida
+```
+
+Sem Docker: `mysql -u root -p < database/schema.sql` e depois `mysql -u root -p < database/seed.sql`.
+
+| Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `DB_HOST` | `127.0.0.1` | Host do MySQL. |
+| `DB_PORT` | `3306` | Porta exposta pelo `docker-compose.yml`. |
+| `DB_USER` | `root` | Usuário do banco local. |
+| `DB_PASSWORD` | `senior_bank_local` | Senha apenas para desenvolvimento local. |
+| `DB_NAME` | `senior_bank` | Nome do banco. |
+
+Tabelas: `perfil`, `contas`, `transacoes`, `cartoes` e `faturas_movimentacoes`, com FKs `ON DELETE CASCADE` e índices `idx_transacoes_conta`, `idx_cartoes_perfil` e `idx_faturas_cartao`. As senhas do seed são hashes bcrypt; os clientes continuam usando a API oficial.
+
 ### Política de Segurança
 
 - O arquivo `.env` está listado no `.gitignore` e **nunca deve ser versionado no Git**.
@@ -269,6 +289,11 @@ Estrutura real do monorepo e responsabilidade de cada diretório e pacote:
 ```text
 Hackathon-sandbox-dupla4/
 ├── .env.example                            # Modelo de variáveis públicas do Expo
+├── docker-compose.yml                      # MySQL 8.0 local (senior_bank) com schema e seed
+├── database/
+│   ├── schema.sql                          # Banco senior_bank: tabelas, FKs e índices (idempotente)
+│   ├── seed.sql                            # Dados sintéticos de demonstração (senhas em bcrypt)
+│   └── README.md                           # Modelo relacional e comandos de execução
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml                          # CI: typecheck, lint, check:boundaries e Jest (Node 22)

@@ -1,0 +1,23 @@
+# Banco MySQL local do Senior Bank (opcional): docker compose up -d
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: senior-bank-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-senior_bank_local}
+      MYSQL_DATABASE: ${DB_NAME:-senior_bank}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - senior_bank_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${DB_PASSWORD:-senior_bank_local}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  senior_bank_data:
