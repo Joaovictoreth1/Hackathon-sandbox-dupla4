@@ -26,12 +26,12 @@ Na raiz do repositório:
 
 ```sh
 npm install
-cp .env.example .env
+cp .env.example apps/mobile/.env
 ```
 
 ## Configuração de ambiente
 
-O Expo carrega variáveis `EXPO_PUBLIC_*` do arquivo `.env`:
+O Expo carrega variáveis `EXPO_PUBLIC_*` do arquivo `apps/mobile/.env` (diretório do projeto Expo):
 
 | Variável | Descrição |
 | --- | --- |
