@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Dupla4 Banking",
+    "slug": "dupla4-banking",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "dupla4banking",
+    "android": {
+      "package": "br.com.dupla4.digitalbanking"
+    },
+    "plugins": ["expo-secure-store"],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
