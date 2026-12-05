@@ -370,6 +370,14 @@ graph TD
 
 > Note que **não existe nenhuma seta ou dependência direta entre `packages/account` e `packages/cards`**, nem qualquer dependência dos módulos de domínio apontando para `apps/mobile`.
 
+- npm workspaces mantém o app e os pacotes em um monorepo.
+- `@dupla4/core` concentra contratos compartilhados, componentes básicos, tema e infraestrutura HTTP.
+- Serviços de domínio separam interface, implementação HTTP e adaptador mock.
+- A ACL converte a resposta de transporte de tipo desconhecido para modelos de tela; valores monetários ausentes permanecem desconhecidos, sem virar zero.
+- A sessão pertence ao shell e persiste o token usando `expo-secure-store`.
+- A camada HTTP envia JSON, token Bearer quando presente e timeout; erros expõem status, código e mensagem.
+- Os tokens visuais seguem a especificação oficial do Figma; a escala responsiva continua disponível para telas menores.
+
 ### 10.2 Justificativa da Estratégia
 
 A arquitetura de **Shell Host + Domínios Independentes em Monorepo (`npm workspaces`)** foi escolhida para permitir evolução paralela por times distintos (Conta e Cartões), reduzir acoplamento de build/manutenção, habilitar feature flags por domínio (`EXPO_PUBLIC_ENABLED_MODULES`) e isolar falhas de execução em produção sem comprometer o restante do aplicativo.
@@ -489,8 +497,13 @@ A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackath
 
 Com transparência técnica sobre o escopo atual do MVP de Hackathon:
 
-- **Coleção Postman e Figma oficiais pendentes:** os materiais oficiais não constam no repositório. Os endpoints, os formatos de payload e os tokens visuais do Android e da web são provisórios; não há validação contra a API oficial nem verificação de fidelidade ao Figma.
+- **Coleção Postman e endpoints oficiais pendentes:** os endpoints e os formatos de payload ainda não foram validados contra a API oficial.
 - **Atalhos secundários demonstrativos no Android:** itens como *Fazer um Pix*, *Pagar contas*, *Transferir*, *Bloquear cartão*, *Ver fatura* e *Cartão virtual* são apenas ilustrativos; não executam operações.
 - **Restauração de sessão sem validação remota:** ao reabrir o app, `AuthProvider` restaura o token salvo em `expo-secure-store` localmente sem consultar um endpoint `/me` ou `/session/validate` (será ativado quando o contrato da API definir esse endpoint).
 - **Persistência offline:** além do token de sessão no `expo-secure-store`, não há cache persistente em banco local para extratos e faturas em modo offline.
 - **Próximos passos de evolução:** alinhar os dois clientes com a coleção Postman e o Figma oficiais, adicionar testes E2E em emulador Android e automatizar o envio de builds assinados ao Firebase App Distribution via GitHub Actions.
+
+## Identidade visual
+
+- A interface segue os tokens, componentes e layouts da especificação oficial extraída do Figma.
+- A fonte proprietária Averta Std foi substituída por Figtree; Noto Sans é usada em labels, campos e botões.
