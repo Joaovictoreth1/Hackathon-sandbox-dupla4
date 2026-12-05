@@ -161,8 +161,8 @@ export function HomeScreen() {
           <View style={styles.actions}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Buscar"
-              onPress={() => Alert.alert('Buscar', 'A busca estará disponível em breve.')}
+              accessibilityLabel="Abrir Senior IA"
+              onPress={() => navigation.navigate('Assistant')}
             >
               <Icon name="search" color={colors.onPrimarySoft} />
             </Pressable>
@@ -201,6 +201,18 @@ export function HomeScreen() {
             />
           </Pressable>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Abrir Senior IA"
+          onPress={() => navigation.navigate('Assistant')}
+          style={[styles.assistantPill, { backgroundColor: colors.surface, borderColor: colors.accentLine }]}
+        >
+          <Icon name="auto-awesome" size={18} color={colors.primary} />
+          <View>
+            <Text variant="bodyBold" style={{ color: colors.text }}>Senior IA</Text>
+            <Text variant="caption" style={{ color: colors.textSecondary }}>assistente local · funciona offline</Text>
+          </View>
+        </Pressable>
         {isLocal ? (
           <Text style={[styles.demoNotice, { color: colors.textSecondary }]}>
             {isDemo ? 'Modo demonstração. Os dados são simulados.' : 'Conta local. Operações simuladas neste aparelho.'}
@@ -255,6 +267,17 @@ const styles = StyleSheet.create({
   greetingCopy: { flex: 1, gap: 4 },
   demoNotice: { marginTop: 6 },
   visibility: { width: 40, alignItems: 'center', justifyContent: 'center' },
+  assistantPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
   homeScroll: { flex: 1 },
   homeContent: { paddingHorizontal: 24, paddingTop: 14, paddingBottom: 16, gap: 12 },
   shortcutSection: { gap: 7 },

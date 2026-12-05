@@ -1,4 +1,5 @@
 export { appConfig } from './config';
+export * from './assistant';
 export * from './ledger';
 export { LedgerContext, useLedger } from './ledgerContext';
 export { authenticateLocalProfile, createLocalProfile, DEMO_CPF, DEMO_PROFILE_ID, migrateLedger, openLedger, readLocalProfile, validateProfile } from './ledgerRepository';

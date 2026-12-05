@@ -75,7 +75,7 @@ export function readBoleto(value: string) {
 
 export function validateCommand(command: LedgerCommand, state: Pick<LedgerSnapshot, 'balance' | 'due' | 'invested'>) {
   const { cents, kind } = command;
-  if (!Number.isSafeInteger(cents) || cents <= 0 || cents > 100_000) {
+  if (!Number.isSafeInteger(cents) || cents <= 0 || (kind !== 'invoice-pay' && cents > 100_000)) {
     throw new Error('Informe um valor de R$ 0,01 a R$ 1.000,00 por operação simulada.');
   }
   let detail: string = ledgerLabels[kind === 'redeem' ? 'invest' : kind];

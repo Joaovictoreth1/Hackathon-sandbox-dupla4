@@ -8,24 +8,40 @@ import { SimulatedLedgerDialog } from './Dialog';
 type LedgerState = {
   balanceCents: number | null;
   investedCents: number;
+  dueCents: number | null;
+  limitCents: number | null;
+  cardBlocked: boolean;
   entries: RecordEntry[];
 };
 
-const initialLedger: LedgerState = { balanceCents: null, investedCents: 0, entries: [] };
+const initialLedger: LedgerState = {
+  balanceCents: null, investedCents: 0, dueCents: null, limitCents: null, cardBlocked: false, entries: [],
+};
 
 export function SimulatedLedgerProvider({ children }: { children: ReactNode }) {
   const [ledger, setLedger] = useState<LedgerState>(initialLedger);
   const ledgerRef = useRef(ledger);
+  const [valuesVisible, setValuesVisible] = useState(true);
   const [activeFlow, setActiveFlow] = useState<SimulatedFlow | null>(null);
   ledgerRef.current = ledger;
 
-  const seedAccount = useCallback((balance: number | null) => {
-    if (balance === null || !Number.isFinite(balance) || balance < 0) return;
-    const balanceCents = Math.round(balance * 100);
-    if (!Number.isSafeInteger(balanceCents)) return;
+  const seedAccount = useCallback((balance: number | null, due?: number | null, limit?: number | null) => {
     const current = ledgerRef.current;
-    if (current.balanceCents !== null) return;
-    const next = { ...current, balanceCents };
+    const next = { ...current };
+    if (current.balanceCents === null && balance !== null && Number.isFinite(balance) && balance >= 0) {
+      const value = Math.round(balance * 100);
+      if (Number.isSafeInteger(value)) next.balanceCents = value;
+    }
+    if (current.dueCents === null && due !== null && due !== undefined && Number.isFinite(due) && due >= 0) {
+      const value = Math.round(due * 100);
+      if (Number.isSafeInteger(value)) next.dueCents = value;
+    }
+    if (current.limitCents === null && limit !== null && limit !== undefined && Number.isFinite(limit) && limit >= 0) {
+      const value = Math.round(limit * 100);
+      if (Number.isSafeInteger(value)) next.limitCents = value;
+    }
+    if (next.balanceCents === current.balanceCents && next.dueCents === current.dueCents
+      && next.limitCents === current.limitCents) return;
     ledgerRef.current = next;
     setLedger(next);
   }, []);
@@ -39,6 +55,9 @@ export function SimulatedLedgerProvider({ children }: { children: ReactNode }) {
     } else if (draft.cents > current.balanceCents) {
       throw new Error('Saldo disponível insuficiente.');
     }
+    if (draft.kind === 'invoice-pay' && current.dueCents !== null && draft.cents > current.dueCents) {
+      throw new Error('O valor excede a fatura atual.');
+    }
 
     const receipt: SimulatedReceipt = {
       ...draft,
@@ -50,12 +69,15 @@ export function SimulatedLedgerProvider({ children }: { children: ReactNode }) {
       description: receipt.detail,
       amount: draft.cents / 100,
       date: receipt.date,
-      kind: draft.kind === 'redeem' ? 'credit' as const : 'debit' as const,
+      kind: draft.kind === 'redeem' || draft.kind === 'deposit' ? 'credit' as const : 'debit' as const,
     };
     const next: LedgerState = {
-      balanceCents: current.balanceCents + (draft.kind === 'redeem' ? draft.cents : -draft.cents),
+      ...current,
+      balanceCents: current.balanceCents + (draft.kind === 'redeem' || draft.kind === 'deposit' ? draft.cents : -draft.cents),
       investedCents: current.investedCents
         + (draft.kind === 'invest' ? draft.cents : draft.kind === 'redeem' ? -draft.cents : 0),
+      dueCents: draft.kind === 'invoice-pay' && current.dueCents !== null
+        ? current.dueCents - draft.cents : current.dueCents,
       entries: [entry, ...current.entries],
     };
     ledgerRef.current = next;
@@ -65,14 +87,25 @@ export function SimulatedLedgerProvider({ children }: { children: ReactNode }) {
 
   const openFlow = useCallback((flow: SimulatedFlow) => setActiveFlow(flow), []);
   const closeFlow = useCallback(() => setActiveFlow(null), []);
+  const toggleValuesVisible = useCallback(() => setValuesVisible((visible) => !visible), []);
+  const setCardBlocked = useCallback((blocked: boolean) => {
+    setLedger((current) => {
+      const next = { ...current, cardBlocked: blocked };
+      ledgerRef.current = next;
+      return next;
+    });
+  }, []);
   const value = useMemo(() => ({
     ...ledger,
+    valuesVisible,
     activeFlow,
     openFlow,
     closeFlow,
     seedAccount,
+    toggleValuesVisible,
+    setCardBlocked,
     apply,
-  }), [ledger, activeFlow, openFlow, closeFlow, seedAccount, apply]);
+  }), [ledger, valuesVisible, activeFlow, openFlow, closeFlow, seedAccount, toggleValuesVisible, setCardBlocked, apply]);
 
   return (
     <SimulatedLedgerContext.Provider value={value}>

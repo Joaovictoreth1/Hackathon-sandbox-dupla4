@@ -49,7 +49,7 @@ export default function AccountPage({ service, onError }: ModuleProps<AccountMod
           <Card className="senior-mint border-transparent">
             <span className="mb-5 grid size-11 place-items-center rounded-full bg-surface text-positive"><Wallet size={22} aria-hidden="true" /></span>
             <h2 className="text-xs font-semibold tracking-[1.2px] text-muted uppercase">{ledger?.balanceCents !== null && ledger?.balanceCents !== undefined ? 'Saldo simulado neste navegador' : 'Saldo da conta'}</h2>
-            <p className="mt-1 font-display text-4xl font-bold tracking-[-0.03em] wrap-anywhere tabular-nums sm:text-5xl">{money(displayedBalance)}</p>
+            <p className="mt-1 font-display text-4xl font-bold tracking-[-0.03em] wrap-anywhere tabular-nums sm:text-5xl">{ledger?.valuesVisible === false ? 'R$ ••••' : money(displayedBalance)}</p>
           </Card>
           <Card className="flex flex-col justify-center">
             <h2 className="font-display text-2xl font-bold tracking-[-0.03em]">Conta corrente</h2>

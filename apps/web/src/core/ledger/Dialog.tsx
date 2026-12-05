@@ -37,7 +37,7 @@ function operationDraft(
 ): SimulatedDraft {
   if (balanceCents === null) throw new Error('O saldo da conta ainda não foi carregado.');
   const cents = parseMoneyCents(form.amount);
-  if (flow === 'help') throw new Error('Esta opção não movimenta saldo.');
+  if (flow === 'help' || flow === 'invoice-plan') throw new Error('Esta opção não movimenta saldo.');
   const kind: SimulatedOperation = flow === 'invest' ? redeem ? 'redeem' : 'invest' : flow;
   let detail: string;
 
@@ -66,7 +66,10 @@ function operationDraft(
 }
 
 function flowTitle(flow: SimulatedFlow) {
-  return { pay: 'Pagar boleto', pix: 'Enviar PIX', transfer: 'Transferir', invest: 'Investir', help: 'Ajuda' }[flow];
+  return {
+    pay: 'Pagar boleto', pix: 'Enviar PIX', transfer: 'Transferir', invest: 'Investir',
+    help: 'Ajuda', 'invoice-plan': 'Parcelar fatura',
+  }[flow];
 }
 
 export function SimulatedLedgerDialog({ flow }: { flow: SimulatedFlow }) {
@@ -136,17 +139,26 @@ export function SimulatedLedgerDialog({ flow }: { flow: SimulatedFlow }) {
           </div>
           <Button kind="secondary" aria-label="Fechar" className="min-h-10 px-3" onClick={close}>Fechar</Button>
         </div>
-        {flow === 'help' ? (
+        {flow === 'help' || flow === 'invoice-plan' ? (
           <>
             <Card className="mb-4">
-              <p>Estas operações são simuladas apenas nesta sessão. Nenhum dinheiro real é movimentado e nenhuma transação financeira é enviada à API.</p>
-              <p className="mt-3 text-sm text-muted">Os comprovantes e lançamentos locais desaparecem ao encerrar a sessão.</p>
+              {flow === 'help' ? (
+                <>
+                  <p>Estas operações são simuladas apenas nesta sessão. Nenhum dinheiro real é movimentado e nenhuma transação financeira é enviada à API.</p>
+                  <p className="mt-3 text-sm text-muted">Os comprovantes e lançamentos locais desaparecem ao encerrar a sessão.</p>
+                </>
+              ) : (
+                <>
+                  <p>O parcelamento é apenas uma simulação local. Consulte a fatura em Meus Cartões para revisar os valores disponíveis.</p>
+                  <p className="mt-3 text-sm text-muted">Nenhuma alteração será enviada à API.</p>
+                </>
+              )}
             </Card>
             <Button onClick={close}>Entendi</Button>
           </>
         ) : stage === 'form' ? (
           <form onSubmit={review} className="space-y-4">
-            <p className="text-sm text-muted">Saldo simulado disponível: {balance === null ? 'carregando…' : money(balance / 100)}</p>
+            <p className="text-sm text-muted">Saldo simulado disponível: {balance === null ? 'carregando…' : ledger.valuesVisible ? money(balance / 100) : 'R$ ••••'}</p>
             {flow === 'pay' ? (
               <Input label="Linha digitável ou código de barras" id="simulated-boleto" value={boleto}
                 onChange={(event) => setBoleto(event.target.value)} inputMode="numeric" autoComplete="off" maxLength={64} />
@@ -194,7 +206,7 @@ export function SimulatedLedgerDialog({ flow }: { flow: SimulatedFlow }) {
               <p className="mb-2 text-xs font-semibold tracking-[1.2px] text-muted uppercase">Comprovante de simulação</p>
               <p className="font-semibold">{receipt.detail}</p>
               <p className="mt-2 font-display text-3xl font-bold tabular-nums">{money(receipt.cents / 100)}</p>
-              <p className="mt-3 text-sm text-muted">Saldo simulado restante: {money(balanceCents! / 100)}</p>
+              <p className="mt-3 text-sm text-muted">Saldo simulado restante: {ledger.valuesVisible ? money(balanceCents! / 100) : 'R$ ••••'}</p>
               <p className="mt-1 text-xs text-muted">Referência: {receipt.id}</p>
             </Card>
             <Button onClick={closeAfterReceipt}>Concluir</Button>

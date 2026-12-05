@@ -128,13 +128,15 @@ export function PageHeading({ section, title, description }: { section: string; 
 }
 
 export function RecordList({ entries, empty }: { entries: (RecordEntry & { dateLabel?: string | null })[]; empty: string }) {
+  const ledger = useSimulatedLedger();
   if (!entries.length) return <Empty message={empty} />;
   return (
     <ul className="divide-y divide-line">
       {entries.map((entry) => {
         const credit = entry.kind === 'credit';
         const Icon = credit ? ArrowDownLeft : ArrowUpRight;
-        const amount = entry.amount === null || !entry.kind ? money(entry.amount) : `${credit ? '+' : '−'} ${money(Math.abs(entry.amount))}`;
+        const amount = ledger?.valuesVisible === false ? 'R$ ••••'
+          : entry.amount === null || !entry.kind ? money(entry.amount) : `${credit ? '+' : '−'} ${money(Math.abs(entry.amount))}`;
         return (
           <li key={entry.id} className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,36%)] items-center gap-2 py-3.5 sm:gap-3">
             <span className={`grid size-8 place-items-center rounded-[10px] sm:size-10 ${credit ? 'bg-mint text-positive' : 'bg-soft text-primary'}`}><Icon size={17} aria-hidden="true" /></span>
