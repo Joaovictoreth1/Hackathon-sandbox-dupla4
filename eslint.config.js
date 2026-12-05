@@ -2,6 +2,16 @@ const js = require('@eslint/js');
 const tseslint = require('typescript-eslint');
 const reactHooks = require('eslint-plugin-react-hooks');
 
+function domainBoundary(otherDomain) {
+  return ['error', {
+    patterns: [
+      { regex: `^@dupla4/${otherDomain}(?:/|$)` },
+      { regex: `^(?:\\./)?(?:[^/]+/)*\\.\\./(?:[^/]+/)*${otherDomain}(?:/|$)` },
+      { group: ['apps/*', 'apps/**'] },
+    ],
+  }];
+}
+
 module.exports = tseslint.config(
   { ignores: ['node_modules/**', '**/node_modules/**', 'apps/mobile/.expo/**', 'apps/mobile/metro.config.js'] },
   js.configs.recommended,
@@ -18,13 +28,13 @@ module.exports = tseslint.config(
   {
     files: ['packages/account/src/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: ['@dupla4/cards', 'apps/*', 'apps/**'] }],
+      'no-restricted-imports': domainBoundary('cards'),
     },
   },
   {
     files: ['packages/cards/src/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: ['@dupla4/account', 'apps/*', 'apps/**'] }],
+      'no-restricted-imports': domainBoundary('account'),
     },
   },
 );

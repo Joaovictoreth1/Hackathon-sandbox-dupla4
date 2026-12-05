@@ -43,6 +43,10 @@ export function ModuleScreen() {
     resetModuleLoad(moduleId);
     setAttempt((current) => current + 1);
   };
+  return <ModuleAttempt key={`${moduleId}-${routeName}-${attempt}`} moduleId={moduleId} routeName={routeName} onRetry={retry} />;
+}
+
+function ModuleAttempt({ moduleId, routeName, onRetry }: RootStackParamList['Feature'] & { onRetry: () => void }) {
   const LazyRoute = useMemo(
     () =>
       lazy(async () => {
@@ -51,11 +55,11 @@ export function ModuleScreen() {
         if (!target) throw new Error('Rota indisponível');
         return { default: target.component };
       }),
-    [moduleId, routeName, attempt],
+    [moduleId, routeName],
   );
 
   return (
-    <ModuleErrorBoundary key={`${moduleId}-${attempt}`} onRetry={retry}>
+    <ModuleErrorBoundary onRetry={onRetry}>
       <Suspense fallback={<Screen><LoadingState label="Abrindo módulo..." /></Screen>}>
         <LazyRoute />
       </Suspense>
