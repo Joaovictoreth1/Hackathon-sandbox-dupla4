@@ -49,15 +49,17 @@ export function Login({ mode, canUseApi, notice, onLogin, onDemo, onModeChange }
 
   return (
     <main className="screen-reveal mx-auto flex min-h-dvh max-w-lg flex-col px-6">
-      <div className="my-auto flex min-w-0 items-center justify-center py-10">
-        <div className="w-full max-w-md">
+      <div className={mode === 'api' ? 'flex grow justify-center pt-[78px] pb-9' : 'my-auto flex justify-center py-10'}>
+        <div className="flex w-full max-w-md flex-col">
           <h1 className="text-[42px] leading-[1.2] font-bold">{loginDesign.title}</h1>
-          <p className="mt-1 leading-6">{loginDesign.subtitle}</p>
-          <div className="mt-6 space-y-4">
+          <p className={mode === 'api' ? 'leading-6' : 'mt-1 leading-6'}>{loginDesign.subtitle}</p>
+          <div className={mode === 'api' ? 'mt-[50px] space-y-4' : 'mt-6 space-y-4'}>
             {notice ? <Alert message={notice} /> : null}
             {mode === 'api' ? (
               <form onSubmit={(event) => void submit(event)} className="space-y-6" noValidate>
-                {error ? <Alert message={error} /> : null}
+                <div className="min-h-[41px]">
+                  {error ? <Alert message={error} compact /> : null}
+                </div>
                 <div>
                   <Input id="cpf" label={loginDesign.cpf} value={cpf} onChange={(event) => { setCpf(maskCpf(event.target.value)); setCpfError(false); setError(''); }}
                     aria-invalid={cpfError} aria-describedby={cpfError ? 'cpf-error' : undefined}
@@ -89,10 +91,14 @@ export function Login({ mode, canUseApi, notice, onLogin, onDemo, onModeChange }
               </button>
             ) : null}
           </div>
-          {mode === 'api' ? <p className="mt-6 flex items-start gap-2 rounded-sm bg-[var(--figma-infoBackground)] p-2 text-[var(--figma-infoText)]" role="status">
-            <ShieldCheck size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
-            {helpVisible ? 'Para recuperar sua senha, acesse o Portal do Cartão Credsystem.' : loginDesign.security}
-          </p> : null}
+          {mode === 'api' ? (
+            <div className="mt-auto pt-6">
+              <p className="mx-2.5 flex max-w-[333px] items-start gap-2 rounded-sm bg-[var(--figma-infoBackground)] p-2 text-[var(--figma-infoText)] sm:mx-auto" role="status">
+                <ShieldCheck size={24} aria-hidden="true" className="shrink-0" />
+                {helpVisible ? 'Para recuperar sua senha, acesse o Portal do Cartão Credsystem.' : loginDesign.security}
+              </p>
+            </div>
+          ) : null}
         </div>
       </div>
     </main>

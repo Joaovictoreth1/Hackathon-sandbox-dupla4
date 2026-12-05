@@ -55,9 +55,9 @@ export function Skeleton({ label = 'Carregando conteúdo…' }: { label?: string
   );
 }
 
-export function Alert({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function Alert({ message, onRetry, compact = false }: { message: string; onRetry?: () => void; compact?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger-soft p-4 text-danger">
+    <div className={`flex flex-wrap items-center justify-between gap-3 bg-danger-soft text-danger ${compact ? 'rounded-sm p-2' : 'rounded-xl p-4'}`}>
       <p className="flex items-start gap-2 font-medium" role="alert"><CircleAlert className="mt-0.5 shrink-0" size={18} aria-hidden="true" />{message}</p>
       {onRetry ? <Button kind="secondary" onClick={onRetry}>Tentar novamente</Button> : null}
     </div>
