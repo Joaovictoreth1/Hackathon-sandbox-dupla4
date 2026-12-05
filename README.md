@@ -1,6 +1,6 @@
-# Vela — Hackathon Credsystem 2026
+# Senior bank — Hackathon Credsystem 2026
 
-> **Vela** é o projeto de banco digital para o Hackathon Credsystem. Reúne um app Android (React Native 0.81.5 e Expo SDK 54) e um frontend web (React 19, Vite e Tailwind CSS). Ambos usam TypeScript, módulos de conta e cartões isolados, carregamento sob demanda, contenção de falhas por módulo e uma Anti-Corruption Layer (ACL) para os dados da API.
+> *Senior bank é o projeto de banco digital para o Hackathon Credsystem. Reúne um app Android (React Native 0.81.5 e Expo SDK 54) e um frontend web (React 19, Vite e Tailwind CSS). Ambos usam TypeScript, módulos de conta e cartões isolados, carregamento sob demanda, contenção de falhas por módulo e uma Anti-Corruption Layer (ACL) para os dados da API.
 
 ![React Native](https://img.shields.io/badge/React%20Native-0.81.5-61DAFB?logo=react&logoColor=white)
 ![Expo SDK](https://img.shields.io/badge/Expo%20SDK-54-000020?logo=expo&logoColor=white)
