@@ -1,7 +1,8 @@
-import { ArrowLeftRight, CreditCard, House, Info, LogOut, Wallet } from 'lucide-react';
+import { ArrowLeftRight, CreditCard, House, Info, LogOut, Sparkles, Wallet } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import type { Session } from '../core/contracts';
 import { Brand } from '../core/design-system/ui';
+import { useSeniorAssistant } from '../core/assistant/Provider';
 
 const links = [
   { to: '/', label: 'Início', icon: House },
@@ -12,6 +13,7 @@ const links = [
 export function Layout({ session, notice, canUseApi, signOut, toggleMode }: {
   session: Session; notice: string; canUseApi: boolean; signOut: () => void; toggleMode: () => void;
 }) {
+  const assistant = useSeniorAssistant();
   return (
     <div className="mx-auto min-h-dvh max-w-[105rem] lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <a className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:m-3 focus:rounded-lg focus:bg-surface focus:p-3" href="#main-content"
@@ -40,6 +42,10 @@ export function Layout({ session, notice, canUseApi, signOut, toggleMode }: {
               <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
               {session.mode === 'demo' ? 'Modo demonstração' : 'API real'}
             </span>
+            <button type="button" aria-label="Abrir Senior IA" onClick={() => assistant?.openAssistant()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-xs font-bold text-brand hover:bg-soft">
+              <Sparkles size={16} aria-hidden="true" /> Senior IA
+            </button>
             {canUseApi ? <button type="button" className="inline-flex min-h-11 items-center gap-1 rounded-xl px-1 text-xs font-bold text-brand hover:underline" onClick={toggleMode}><ArrowLeftRight size={15} aria-hidden="true" /> Trocar modo</button> : null}
           </div>
         </div>

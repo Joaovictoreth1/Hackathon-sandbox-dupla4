@@ -200,7 +200,9 @@ function AccountView({
             </Pressable>
             <IconButton
               label="Ajuda sobre a conta"
-              onPress={() => Alert.alert('Conta corrente', 'Fale com a gente se precisar de ajuda.')}
+              onPress={() => ledger
+                ? ledger.open('help')
+                : Alert.alert('Conta corrente', 'Fale com a gente se precisar de ajuda.')}
             >
               <Icon name="help-outline" color={colors.onPrimarySoft} />
             </IconButton>

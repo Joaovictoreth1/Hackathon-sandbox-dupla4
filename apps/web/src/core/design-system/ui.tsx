@@ -2,6 +2,8 @@ import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Barcode, CircleAlert, Circ
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { RecordEntry } from '../contracts';
+import { useSimulatedLedger } from '../ledger/context';
+import type { SimulatedFlow } from '../ledger/context';
 import { date, money } from './format';
 
 export function Brand() {
@@ -66,32 +68,49 @@ export function Empty({ message }: { message: string }) {
 }
 
 export function vibrateShortcut() {
-  if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(20);
+  if (!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) navigator.vibrate?.(20);
 }
 
 export function ShortcutStrip({ accountPath, cardPath }: { accountPath?: string; cardPath?: string }) {
+  const ledger = useSimulatedLedger();
   const shortcuts = [
-    { label: 'Pagar', Icon: Barcode },
-    { label: 'PIX', Icon: ArrowLeftRight },
+    { label: 'Pagar', Icon: Barcode, flow: 'pay' as const },
+    { label: 'PIX', Icon: ArrowLeftRight, flow: 'pix' as const },
     { label: 'Cartão Digital', Icon: CreditCard, to: cardPath },
-    { label: 'Transferir', Icon: ArrowUpRight, to: accountPath },
-    { label: 'Investir', Icon: TrendingUp },
+    { label: 'Transferir', Icon: ArrowUpRight, to: accountPath, flow: 'transfer' as const },
+    { label: 'Investir', Icon: TrendingUp, flow: 'invest' as const },
     { label: 'Minha Fatura', Icon: ReceiptText, to: cardPath },
     { label: 'Gestão do Cartão', Icon: Settings2, to: cardPath },
-    { label: 'Ajuda', Icon: CircleHelp },
+    { label: 'Ajuda', Icon: CircleHelp, flow: 'help' as const },
   ];
 
   return (
     <section aria-label="Atalhos" className="bubble senior-panel border border-line bg-surface p-4 sm:p-6">
       <h2 className="mb-3 font-display text-xl font-bold tracking-[-0.03em]">Atalhos</h2>
       <ul className="grid grid-cols-4 gap-x-1 gap-y-3 sm:gap-x-3 xl:grid-cols-8">
-        {shortcuts.map(({ label, Icon, to }) => {
+        {shortcuts.map(({ label, Icon, to, flow }) => {
           const content = <><span className="grid size-11 place-items-center rounded-[10px] border border-line bg-soft text-primary sm:size-12"><Icon size={21} aria-hidden="true" /></span>{label}</>;
           const style = 'flex min-h-18 min-w-0 flex-col items-center gap-1.5 rounded-xl p-0.5 text-center text-[0.7rem] leading-tight font-semibold text-subtle wrap-anywhere sm:text-xs';
-          return <li className="min-w-0" key={label}>{to
-            ? <Link className={`${style} transition hover:bg-soft`} to={to} onClick={vibrateShortcut}>{content}</Link>
-            : <span className={`${style} text-muted`} aria-disabled="true">{content}</span>
-          }</li>;
+          const operation = flow as SimulatedFlow | undefined;
+          return (
+            <li className="min-w-0" key={label}>
+              {to ? (
+                <Link className={`${style} transition hover:bg-soft`} to={to} onClick={vibrateShortcut}>{content}</Link>
+              ) : (
+                <button
+                  type="button"
+                  className={`${style} transition hover:bg-soft`}
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    vibrateShortcut();
+                    if (operation) ledger?.openFlow(operation);
+                  }}
+                >
+                  {content}
+                </button>
+              )}
+            </li>
+          );
         })}
       </ul>
     </section>
@@ -109,13 +128,15 @@ export function PageHeading({ section, title, description }: { section: string; 
 }
 
 export function RecordList({ entries, empty }: { entries: (RecordEntry & { dateLabel?: string | null })[]; empty: string }) {
+  const ledger = useSimulatedLedger();
   if (!entries.length) return <Empty message={empty} />;
   return (
     <ul className="divide-y divide-line">
       {entries.map((entry) => {
         const credit = entry.kind === 'credit';
         const Icon = credit ? ArrowDownLeft : ArrowUpRight;
-        const amount = entry.amount === null || !entry.kind ? money(entry.amount) : `${credit ? '+' : '−'} ${money(Math.abs(entry.amount))}`;
+        const amount = ledger?.valuesVisible === false ? 'R$ ••••'
+          : entry.amount === null || !entry.kind ? money(entry.amount) : `${credit ? '+' : '−'} ${money(Math.abs(entry.amount))}`;
         return (
           <li key={entry.id} className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,36%)] items-center gap-2 py-3.5 sm:gap-3">
             <span className={`grid size-8 place-items-center rounded-[10px] sm:size-10 ${credit ? 'bg-mint text-positive' : 'bg-soft text-primary'}`}><Icon size={17} aria-hidden="true" /></span>

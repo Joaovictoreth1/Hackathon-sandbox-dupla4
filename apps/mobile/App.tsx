@@ -21,6 +21,7 @@ import { ModuleScreen } from './src/screens/ModuleScreen';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { LedgerProvider } from './src/screens/LedgerProvider';
 import { LedgerScreen } from './src/screens/LedgerScreen';
+import { AssistantScreen } from './src/screens/AssistantScreen';
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -29,6 +30,7 @@ export type RootStackParamList = {
   Home: undefined;
   Feature: { moduleId: string; routeName?: string };
   Operation: { shortcut: LedgerShortcut };
+  Assistant: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -69,6 +71,7 @@ function AppNavigator() {
             {token ? (
               <>
                 <Stack.Screen name="Home" component={HomeScreen} />
+                <Stack.Screen name="Assistant" component={AssistantScreen} />
                 <Stack.Screen name="Feature" component={ModuleScreen} />
                 <Stack.Screen name="Operation" component={LedgerScreen} />
               </>

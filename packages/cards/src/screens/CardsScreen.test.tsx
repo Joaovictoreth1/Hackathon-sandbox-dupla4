@@ -13,8 +13,9 @@ async function renderCardWithStatus(status: string | undefined) {
   jest.spyOn(mockCardsService, 'getCards').mockResolvedValue([
     { ...card, status: status as string | null },
   ]);
-  render(<StandaloneHarness />);
+  const view = render(<StandaloneHarness />);
   await screen.findByText('Nome');
+  return view;
 }
 
 it('exibe e permite selecionar as faturas anteriores no modo demonstração', async () => {
@@ -73,27 +74,30 @@ it('respeita a privacidade global nos limites, nas faturas e nas suas movimenta�
 });
 
 it('normaliza apenas um status ativo exato e usa o estilo lime', async () => {
-  await renderCardWithStatus('ATIVO');
+  const view = await renderCardWithStatus('ATIVO');
 
   const badge = screen.getByTestId('card-status');
   expect(screen.getByText('Ativo')).toBeOnTheScreen();
   expect(StyleSheet.flatten(badge.props.style).backgroundColor).toBe('#D5FC65');
   expect(StyleSheet.flatten(screen.getByText('Ativo').props.style).color).toBe('#151A18');
+  view.unmount();
 });
 
 it('preserva Inativo como status congelado, sem tratá-lo como ativo', async () => {
-  await renderCardWithStatus('Inativo');
+  const view = await renderCardWithStatus('Inativo');
 
   const badge = screen.getByTestId('card-status');
   expect(screen.getByText('Inativo')).toBeOnTheScreen();
   expect(screen.queryByText('Ativo')).toBeNull();
   expect(StyleSheet.flatten(badge.props.style).backgroundColor).toBe('#64748B');
   expect(StyleSheet.flatten(screen.getByText('Inativo').props.style).color).toBe('#FFFFFF');
+  view.unmount();
 });
 
 it('não renderiza badge quando o status está ausente ou vazio', async () => {
   for (const status of [undefined, '']) {
-    await renderCardWithStatus(status);
+    const view = await renderCardWithStatus(status);
     expect(screen.queryByTestId('card-status')).toBeNull();
+    view.unmount();
   }
 });

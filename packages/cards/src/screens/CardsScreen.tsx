@@ -140,7 +140,7 @@ export function CardsHomeEntry({ onPress }: { onPress: () => void }) {
         <AmountText value={ledger?.isDemo && ledger.snapshot ? ledger.snapshot.due / 100 : summary.faturaAtual} variant="h2" />
         {!ledger?.isDemo && ledger?.snapshot ? (
           <View>
-            <Text>Fatura simulada</Text>
+            <Text variant="label">Fatura simulada</Text>
             <AmountText value={ledger.snapshot.due / 100} variant="body" />
           </View>
         ) : null}

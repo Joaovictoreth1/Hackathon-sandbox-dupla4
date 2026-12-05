@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import type { Mode, Session } from '../core/contracts';
 import { Brand } from '../core/design-system/ui';
+import { SimulatedLedgerProvider } from '../core/ledger/Provider';
+import { SeniorAssistantProvider } from '../core/assistant/Provider';
 import { ApiUnavailable, createBankingApi, DEFAULT_API_BASE_URL, normalizeBaseUrl } from '../core/network/client';
 import { demoBanking, demoSession } from '../core/network/demo';
 import { Home } from './Home';
@@ -85,13 +87,17 @@ export function App() {
 
   const service = session.mode === 'demo' ? demoBanking : api;
   return (
-    <Routes key={session.mode}>
-      <Route element={<Layout session={session} notice={notice} canUseApi={Boolean(baseUrl)} signOut={signOut} toggleMode={toggleMode} />}>
-        <Route index element={<Home session={session} service={service} onError={onReadError} />} />
-        <Route path="conta" element={<ModuleSlot key="account" service={service} onError={onReadError} load={loadAccount} />} />
-        <Route path="cartoes" element={<ModuleSlot key="card" service={service} onError={onReadError} load={loadCard} />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+    <SimulatedLedgerProvider key={`${session.mode}:${session.user.id}`}>
+      <SeniorAssistantProvider>
+        <Routes key={session.mode}>
+          <Route element={<Layout session={session} notice={notice} canUseApi={Boolean(baseUrl)} signOut={signOut} toggleMode={toggleMode} />}>
+            <Route index element={<Home session={session} service={service} onError={onReadError} />} />
+            <Route path="conta" element={<ModuleSlot key="account" service={service} onError={onReadError} load={loadAccount} />} />
+            <Route path="cartoes" element={<ModuleSlot key="card" service={service} onError={onReadError} load={loadCard} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </SeniorAssistantProvider>
+    </SimulatedLedgerProvider>
   );
 }
