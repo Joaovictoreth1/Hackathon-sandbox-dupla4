@@ -98,13 +98,14 @@ function createLazyHomeEntry(moduleId: string) {
 
 export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { user, isDemo, signOut } = useSession();
+  const { user, isDemo, isRegisteredProfile, signOut } = useSession();
+  const isLocal = isDemo || isRegisteredProfile;
   const http = useHttp();
   const { colors } = useTheme();
   const [valuesVisible, setValuesVisible] = useState(true);
   const [homeName, setHomeName] = useState(user?.name ?? 'Bruno');
-  const [homeLoading, setHomeLoading] = useState(!isDemo);
-  const [products, setProducts] = useState({ account: isDemo, cards: isDemo });
+  const [homeLoading, setHomeLoading] = useState(!isLocal);
+  const [products, setProducts] = useState({ account: isLocal, cards: isLocal });
   const [homeError, setHomeError] = useState<string | null>(null);
   const firstName = homeName.trim().split(/\s+/)[0] || user?.name?.trim().split(/\s+/)[0] || 'Bruno';
   const initials = user?.name
@@ -115,7 +116,7 @@ export function HomeScreen() {
     .map((name) => name[0]?.toLocaleUpperCase('pt-BR'))
     .join('') || 'B';
   const loadHome = useCallback(async () => {
-    if (isDemo) {
+    if (isLocal) {
       setHomeName(user?.name ?? 'Bruno');
       setProducts({ account: true, cards: true });
       setHomeLoading(false);
@@ -133,7 +134,7 @@ export function HomeScreen() {
     } finally {
       setHomeLoading(false);
     }
-  }, [http, isDemo, user?.name]);
+  }, [http, isLocal, user?.name]);
 
   useEffect(() => {
     void loadHome();
@@ -200,9 +201,9 @@ export function HomeScreen() {
             />
           </Pressable>
         </View>
-        {isDemo ? (
+        {isLocal ? (
           <Text style={[styles.demoNotice, { color: colors.textSecondary }]}>
-            Modo demonstração. Os dados são simulados.
+            {isDemo ? 'Modo demonstração. Os dados são simulados.' : 'Conta local. Operações simuladas neste aparelho.'}
           </Text>
         ) : null}
       </View>
@@ -216,11 +217,7 @@ export function HomeScreen() {
         {homeError ? <ErrorState message={homeError} onRetry={() => void loadHome()} /> : null}
         <View style={styles.shortcutSection}>
           <Text variant="bodyBold">Atalhos</Text>
-          <ShortcutBar
-            actions={products.cards && appConfig.enabledModules.includes('cards')
-              ? { invoice: () => openModule('cards') }
-              : undefined}
-          />
+          <ShortcutBar />
         </View>
         <ValueVisibilityProvider visible={valuesVisible}>
           <View style={styles.moduleCards}>

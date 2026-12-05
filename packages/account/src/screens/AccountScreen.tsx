@@ -15,6 +15,7 @@ import {
   Text,
   TransactionList,
   useHttp,
+  useLedger,
   useResponsiveScale,
   useTheme,
 } from '@dupla4/core';
@@ -55,6 +56,7 @@ export function AccountHomeEntry({ onPress }: { onPress: () => void }) {
     [http, isDemo],
   );
   const { account, loading, error, refresh } = useAccount(service);
+  const ledger = useLedger();
   const { colors } = useTheme();
 
   if (loading && !account) {
@@ -76,23 +78,31 @@ export function AccountHomeEntry({ onPress }: { onPress: () => void }) {
     <CardPressable onPress={onPress}>
       <View style={styles.homeEntryTitle}>
         <Icon name="account-balance-wallet" size={18} color={colors.onPrimarySoft} />
-        <Text variant="label" style={styles.homeEntryTitleText}>Conta corrente</Text>
+        <Text variant="label" style={styles.homeEntryTitleText}>{ledger?.isRegisteredProfile ? 'Conta local' : 'Conta corrente'}</Text>
         <Icon name="chevron-right" color={colors.onPrimarySoft} />
       </View>
       <View style={styles.homeEntryBalance}>
         <View style={styles.homeEntryAmount}>
           <Text variant="label">Saldo</Text>
-          <AmountText value={account.saldo} variant="h2" />
+          <AmountText value={ledger?.isRegisteredProfile ? (ledger.snapshot?.balance ?? 0) / 100
+            : ledger?.isDemo && ledger.snapshot ? ledger.snapshot.balance / 100 : account.saldo} variant="h2" />
         </View>
       </View>
-      <View style={[styles.homeEntryDivider, { backgroundColor: colors.accentLine }]} />
-      <View style={styles.homeEntryLimit}>
-        <Text variant="label">Limite disponível</Text>
-        <AmountText
-          value={account.limiteDisponivel ?? null}
-          variant="bodyLgBold"
-        />
-      </View>
+      {!ledger?.isRegisteredProfile ? (
+        <>
+          <View style={[styles.homeEntryDivider, { backgroundColor: colors.accentLine }]} />
+          <View style={styles.homeEntryLimit}>
+            <Text variant="label">Limite disponível</Text>
+            <AmountText value={account.limiteDisponivel ?? null} variant="bodyLgBold" />
+          </View>
+        </>
+      ) : null}
+      {!ledger?.isDemo && ledger?.snapshot ? (
+        <View style={styles.homeEntryLimit}>
+          <Text>Carteira simulada</Text>
+          <AmountText value={ledger.snapshot.balance / 100} />
+        </View>
+      ) : null}
     </CardPressable>
   );
 }
@@ -118,6 +128,8 @@ function AccountView({
 } & ModuleNavigationProps) {
   const { account, loading, error, refresh } = useAccount(service);
   const transactionsState = useTransactions(service);
+  const ledger = useLedger();
+  const local = ledger?.snapshot;
   const { colors } = useTheme();
   const scale = useResponsiveScale();
   const { width } = useWindowDimensions();
@@ -165,10 +177,12 @@ function AccountView({
         {error ? <ErrorState message={error} onRetry={refresh} /> : null}
         <View style={styles.accountNumber}>
           <View style={styles.accountIdentity}>
-            <Text variant="label">Conta corrente</Text>
-            <Text variant="bodyLgBold" adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail">{account.numero}</Text>
+            <Text variant="label">{ledger?.isRegisteredProfile ? 'Conta local de simulação' : 'Conta corrente'}</Text>
+            {!ledger?.isRegisteredProfile ? (
+              <Text variant="bodyLgBold" adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail">{account.numero}</Text>
+            ) : null}
           </View>
-          <View style={styles.accountActions}>
+          {!ledger?.isRegisteredProfile ? <View style={styles.accountActions}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Copiar agência e conta"
@@ -184,7 +198,7 @@ function AccountView({
             >
               <Icon name="help-outline" color={colors.onPrimarySoft} />
             </IconButton>
-          </View>
+          </View> : null}
         </View>
         {copyFeedback ? (
           <Text
@@ -199,11 +213,18 @@ function AccountView({
         <Card style={styles.balanceCard}>
           <Text variant="label">Saldo da conta</Text>
           <AmountText
-            value={account.saldo}
+            value={ledger?.isRegisteredProfile ? (local?.balance ?? 0) / 100
+              : ledger?.isDemo && local ? local.balance / 100 : account.saldo}
             visible={balanceVisible}
             onToggle={() => setBalanceVisible((visible) => !visible)}
             variant="h2"
           />
+          {!ledger?.isDemo && local ? (
+            <>
+              <Text variant="body">Carteira simulada</Text>
+              <AmountText value={local.balance / 100} visible={balanceVisible} />
+            </>
+          ) : null}
         </Card>
 
         <View style={styles.shortcutSection}>
@@ -212,7 +233,13 @@ function AccountView({
         </View>
 
         <Text variant="label" style={styles.transactionsTitle}>Lançamentos</Text>
-        {transactionsState.error ? (
+        {local?.movements.length ? (
+          <>
+            <Text variant="bodyBold">Operações simuladas neste aparelho</Text>
+            <TransactionList items={local.movements} />
+          </>
+        ) : null}
+        {ledger?.isRegisteredProfile ? (!local?.movements.length ? <EmptyState message="Nenhum lançamento por enquanto." /> : null) : transactionsState.error ? (
           <ErrorState message={transactionsState.error} onRetry={transactionsState.refresh} />
         ) : transactionsState.loading ? (
           <SkeletonState label="Carregando lançamentos..." />

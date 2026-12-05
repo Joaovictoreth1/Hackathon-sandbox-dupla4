@@ -1,6 +1,6 @@
 import {
-  appConfig,
   BrandWordmark,
+  DEMO_CPF,
   Button,
   FeedbackBanner,
   HttpError,
@@ -23,8 +23,8 @@ import {
 import { useSession } from '../auth/AuthProvider';
 import { LoginKeyboardAvoidingView } from './LoginKeyboardAvoidingView';
 
-export function LoginScreen() {
-  const { signIn, enterDemo } = useSession();
+export function LoginScreen({ onCreateAccount }: { onCreateAccount?: () => void }) {
+  const { signIn, enterDemo, restoreNotice, dismissRestoreNotice } = useSession();
   const { colors } = useTheme();
   const [cpf, setCpf] = useState('');
   const [password, setPassword] = useState('');
@@ -36,8 +36,9 @@ export function LoginScreen() {
 
   const submit = async () => {
     if (loading) return;
+    dismissRestoreNotice();
     setAuthError('');
-    const isMockTestCpf = appConfig.useMocks && cpf.replace(/\D/g, '') === '00000000000';
+    const isMockTestCpf = cpf.replace(/\D/g, '') === DEMO_CPF;
     if (!isValidCpf(cpf) && !isMockTestCpf) {
       setCpfError('CPF inválido');
       return;
@@ -90,6 +91,8 @@ export function LoginScreen() {
             <FeedbackBanner message={authError} tone="error" />
           </View>
         ) : null}
+
+        {restoreNotice ? <FeedbackBanner message={restoreNotice} tone="info" /> : null}
 
         <View style={[styles.form, compact ? styles.compactForm : authError ? styles.formAfterError : styles.formDefault]}>
           <TextInput
@@ -150,6 +153,14 @@ export function LoginScreen() {
               onPress={submit}
               loading={loading}
             />
+            {onCreateAccount ? (
+              <Pressable accessibilityRole="link" disabled={loading} onPress={() => {
+                Keyboard.dismiss();
+                onCreateAccount();
+              }} style={styles.signUpLink}>
+                <Text variant="link" style={{ color: colors.link }}>Criar conta</Text>
+              </Pressable>
+            ) : null}
             <Button
               title="Precisa de ajuda?"
               onPress={() => Alert.alert('Precisa de ajuda?', 'Entre em contato com a central de atendimento.')}
@@ -196,6 +207,7 @@ const styles = StyleSheet.create({
   compactForgotPassword: { marginTop: 6 },
   buttons: { gap: 8, marginTop: 16 },
   compactButtons: { marginTop: 6 },
+  signUpLink: { alignSelf: 'center', paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
   spacer: { flex: 1, minHeight: 24 },
   footer: { marginHorizontal: 10, width: '91.5%' },
 });

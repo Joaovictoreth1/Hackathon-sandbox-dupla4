@@ -1,5 +1,6 @@
 import type React from 'react';
 import { createContext, useContext, useState } from 'react';
+import { useLedger } from './ledgerContext';
 import {
   ActivityIndicator,
   Alert,
@@ -86,6 +87,7 @@ export function Text({
   numberOfLines?: number;
   adjustsFontSizeToFit?: boolean;
   ellipsizeMode?: 'head' | 'middle' | 'tail' | 'clip';
+  selectable?: boolean;
   accessibilityLiveRegion?: 'none' | 'polite' | 'assertive';
 }) {
   const { colors } = useTheme();
@@ -431,6 +433,7 @@ export function ShortcutBar({
   actions?: Partial<Record<BankingShortcutId, () => void>>;
 }) {
   const { colors } = useTheme();
+  const ledger = useLedger();
   return (
     <ScrollView
       horizontal
@@ -442,7 +445,10 @@ export function ShortcutBar({
           key={shortcut.id}
           accessibilityRole="button"
           accessibilityLabel={shortcut.label.replace(/\n/g, ' ')}
-          onPress={() => pressShortcut(shortcut.label.replace(/\n/g, ' '), actions?.[shortcut.id])}
+          onPress={() => pressShortcut(
+            shortcut.label.replace(/\n/g, ' '),
+            actions?.[shortcut.id] ?? (ledger ? () => ledger.open(shortcut.id) : undefined),
+          )}
           style={({ pressed }) => [styles.shortcutItem, pressed && styles.shortcutPressed]}
         >
           <View style={[styles.shortcutButton, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}>

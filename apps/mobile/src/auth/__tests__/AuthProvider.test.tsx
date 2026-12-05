@@ -3,6 +3,7 @@ import { fireEvent, renderAsync, screen, waitFor } from '@testing-library/react-
 import * as SecureStore from 'expo-secure-store';
 import { ScrollView, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { openLocalDatabase } from '../../database';
 import { LoginScreen } from '../../screens/LoginScreen';
 import { AuthProvider, useSession } from '../AuthProvider';
 
@@ -12,18 +13,33 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn().mockResolvedValue(undefined),
 }));
 
+jest.mock('../../database', () => ({
+  openLocalDatabase: jest.fn().mockResolvedValue({
+    runAsync: jest.fn().mockResolvedValue(undefined),
+    getFirstAsync: jest.fn(async (_sql, cpf) => cpf === '00000000000'
+      ? { id: 1, nome: 'Bruno', senha_hash: 'demo-hash', senha_salt: 'demo-salt' } : null),
+  }),
+}));
+
+jest.mock('expo-crypto', () => ({
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  digestStringAsync: jest.fn((_algorithm, input) => Promise.resolve(
+    input === 'demo-salt:123456' || input === 'local-salt:test-password' ? 'demo-hash' : 'wrong',
+  )),
+}));
+
 const originalConfig = { ...appConfig };
 const initialMetrics = {
   frame: { x: 0, y: 0, width: 360, height: 800 },
   insets: { top: 24, right: 0, bottom: 24, left: 0 },
 };
 
-function SessionGate() {
+function SessionGate({ onCreateAccount }: { onCreateAccount?: () => void } = {}) {
   const { isRestoring, isDemo, user } = useSession();
   if (isRestoring) return null;
   return user
     ? <Text>{isDemo ? 'Sessão de demonstração' : user.name}</Text>
-    : <SafeAreaProvider initialMetrics={initialMetrics}><LoginScreen /></SafeAreaProvider>;
+    : <SafeAreaProvider initialMetrics={initialMetrics}><LoginScreen onCreateAccount={onCreateAccount} /></SafeAreaProvider>;
 }
 
 beforeEach(() => {
@@ -59,6 +75,16 @@ it('compacts login when the IME shrinks the viewport without resetting the form'
   fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 752 } } });
   expect(screen.getByText('Acesse sua conta para continuar.')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Entrar na demonstração' })).toBeOnTheScreen();
+});
+
+it('descarta um token legado sem identidade e pede novo login', async () => {
+  jest.mocked(SecureStore.getItemAsync)
+    .mockResolvedValueOnce(null).mockResolvedValueOnce('legacy-token').mockResolvedValueOnce(null);
+  await renderAsync(<AuthProvider><SessionGate /></AuthProvider>);
+  expect(await screen.findByText('Entre novamente para recuperar o acesso à sua conta.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Acessar minha conta' })).toBeOnTheScreen();
+  expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('dupla4.session.token');
+  expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('dupla4.session.user');
 });
 
 it('salva a sessão via POST /login + GET /home e libera o conteúdo autenticado', async () => {
@@ -174,7 +200,37 @@ it('mantém a credencial de demonstração do Figma', async () => {
   fireEvent.changeText(screen.getByLabelText('Senha'), '123456');
   fireEvent.press(screen.getByRole('button', { name: 'Acessar minha conta' }));
 
-  expect(await screen.findByText('Sessão de demonstração')).toBeOnTheScreen();
+  expect(await screen.findByText('Sessão de demonstração', {}, { timeout: 8_000 })).toBeOnTheScreen();
   expect(fetch).not.toHaveBeenCalled();
-  expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+  expect(SecureStore.setItemAsync).toHaveBeenCalledWith('dupla4.session.local-profile', '1');
+}, 12_000);
+
+it('abre o cadastro pelo link Criar conta', async () => {
+  const open = jest.fn();
+  await renderAsync(<AuthProvider><SessionGate onCreateAccount={open} /></AuthProvider>);
+  fireEvent.press(screen.getByRole('link', { name: 'Criar conta' }));
+  expect(open).toHaveBeenCalledTimes(1);
+});
+
+it('autentica pelo perfil local antes da API, mesmo no APK API', async () => {
+  const db = await openLocalDatabase();
+  jest.mocked(db.getFirstAsync).mockResolvedValueOnce({ id: 2, nome: 'Pessoa Local', senha_hash: 'demo-hash', senha_salt: 'local-salt' });
+  const fetch = jest.spyOn(globalThis, 'fetch');
+  await submitLogin();
+  expect(await screen.findByText('Pessoa Local', {}, { timeout: 8_000 })).toBeOnTheScreen();
+  expect(fetch).not.toHaveBeenCalled();
+  expect(SecureStore.setItemAsync).toHaveBeenCalledWith('dupla4.session.local-profile', '2');
+  expect(db.runAsync).toHaveBeenCalledWith(
+    'UPDATE perfil SET senha_hash = ? WHERE id = ? AND senha_hash = ?',
+    'pbkdf2-sha256-v1:0d22529c30ce36566a9d2521ad96e8b46290788034d3376be3f1951d0e72d9ec', 2, 'demo-hash',
+  );
+}, 12_000);
+
+it('não encaminha uma senha errada de um perfil local para a API', async () => {
+  const db = await openLocalDatabase();
+  jest.mocked(db.getFirstAsync).mockResolvedValueOnce({ id: 2, nome: 'Pessoa Local', senha_hash: 'demo-hash', senha_salt: 'local-outro' });
+  const fetch = jest.spyOn(globalThis, 'fetch');
+  await submitLogin();
+  expect(await screen.findByText('CPF ou senha inválidos')).toBeOnTheScreen();
+  expect(fetch).not.toHaveBeenCalled();
 });
