@@ -2,12 +2,16 @@ import type React from 'react';
 import { createContext, useContext } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text as NativeText,
   TextInput as NativeTextInput,
+  Vibration,
   View,
+  type LayoutChangeEvent,
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
@@ -35,12 +39,14 @@ export function Screen({
   noPadding = false,
   style,
   contentStyle,
+  onLayout,
 }: {
   children: React.ReactNode;
   scroll?: boolean;
   noPadding?: boolean;
   style?: ViewStyle;
   contentStyle?: ViewStyle;
+  onLayout?: (event: LayoutChangeEvent) => void;
 }) {
   const { colors: themeColors } = useTheme();
   const screenStyle = [styles.screen, { backgroundColor: themeColors.background }, style];
@@ -49,13 +55,14 @@ export function Screen({
   return scroll ? (
     <ScrollView
       keyboardShouldPersistTaps="handled"
+      onLayout={onLayout}
       style={screenStyle}
       contentContainerStyle={styles.screenGrowth}
     >
       <View style={contentStyles}>{children}</View>
     </ScrollView>
   ) : (
-    <View style={screenStyle}>
+    <View style={screenStyle} onLayout={onLayout}>
       <View style={contentStyles}>{children}</View>
     </View>
   );
@@ -206,14 +213,19 @@ export function TextInput({
 }
 
 export function BrandWordmark({ compact = false }: { compact?: boolean }) {
+  const { colors } = useTheme();
   return (
     <View style={styles.brandRow}>
-      <View style={[styles.brandBadge, compact && styles.brandBadgeCompact]}>
-        <Text style={[styles.brandBadgeText, compact && styles.brandBadgeTextCompact]}>S</Text>
+      <View accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.brandBadge, compact && styles.brandBadgeCompact, { backgroundColor: colors.primary }]}>
+        <Text style={[styles.brandBadgeText, compact && styles.brandBadgeTextCompact, { color: colors.onPrimary }]}>S</Text>
       </View>
-      <View>
-        <Text style={[styles.brandTitle, compact && styles.brandTitleCompact]}>Senior Bank</Text>
-      </View>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={[styles.brandTitle, compact && styles.brandTitleCompact, { color: colors.onPrimarySoft }]}
+      >
+        Senior Bank
+      </Text>
     </View>
   );
 }
@@ -238,7 +250,7 @@ export function ShortcutStrip({
             key={shortcut.id}
             accessibilityRole="button"
             accessibilityLabel={shortcut.label.replace(/\n/g, ' ')}
-            onPress={() => onSelect?.(shortcut)}
+            onPress={() => pressShortcut(shortcut.label.replace(/\n/g, ' '), onSelect ? () => onSelect(shortcut) : undefined)}
             style={styles.shortcutPill}
           >
             <View style={styles.shortcutIconBox}>
@@ -388,27 +400,36 @@ export const SHORTCUTS = [
   { id: 'help', label: 'Ajuda', icon: 'help-outline' },
 ] as const;
 
+type BankingShortcutId = (typeof SHORTCUTS)[number]['id'];
+
+export function pressShortcut(label: string, action?: () => void) {
+  if (Platform.OS === 'android') Vibration.vibrate(20);
+  if (action) {
+    action();
+  } else {
+    Alert.alert(label, 'Esta opção estará disponível em breve.');
+  }
+}
+
 export function ShortcutBar({
-  onPress,
-  gap = spacing.homeShortcutsGap,
+  actions,
 }: {
-  onPress?: (shortcutId: string) => void;
-  gap?: number;
+  actions?: Partial<Record<BankingShortcutId, () => void>>;
 }) {
   const { colors } = useTheme();
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={[styles.shortcutBar, { gap }]}
+      contentContainerStyle={styles.shortcutBar}
     >
       {SHORTCUTS.map((shortcut) => (
         <Pressable
           key={shortcut.id}
           accessibilityRole="button"
           accessibilityLabel={shortcut.label}
-          onPress={() => onPress?.(shortcut.id)}
-          style={styles.shortcutItem}
+          onPress={() => pressShortcut(shortcut.label, actions?.[shortcut.id])}
+          style={({ pressed }) => [styles.shortcutItem, pressed && styles.shortcutPressed]}
         >
           <View style={[styles.shortcutButton, { backgroundColor: colors.primarySoft }]}>
             <Icon name={shortcut.icon} size={spacing.shortcutIcon} color={colors.onPrimarySoft} />
@@ -519,15 +540,15 @@ export function TransactionList({ items }: { items: TransactionListItem[] }) {
                 <View style={styles.transactionRow}>
                   <Icon name={transactionIcon(category)} size={18} color={colors.onPrimarySoft} />
                   <View style={styles.transactionCopy}>
-                    <Text variant="body">{category}</Text>
-                    <Text variant="bodyLgBold">{item.descricao}</Text>
+                    <Text variant="body" numberOfLines={1} ellipsizeMode="tail">{category}</Text>
+                    <Text variant="bodyLgBold" numberOfLines={1} ellipsizeMode="tail">{item.descricao}</Text>
                   </View>
                   <Text
                     variant="amount"
                     adjustsFontSizeToFit
                     numberOfLines={1}
                     ellipsizeMode="tail"
-                    style={{ color: isCredit ? colors.success : colors.text }}
+                    style={[styles.transactionAmount, { color: isCredit ? colors.success : colors.text }]}
                   >
                     {amount}
                   </Text>
@@ -648,20 +669,19 @@ const styles = StyleSheet.create({
   skeleton: { width: '100%', gap: spacing.md, padding: spacing.xl },
   skeletonTitle: { width: '48%', height: 16, borderRadius: radius.full, opacity: 0.65 },
   skeletonBar: { width: '100%', height: 16, borderRadius: radius.full, opacity: 0.65 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  brandRow: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: spacing.sm },
   brandBadge: {
     width: 40,
     height: 40,
     borderRadius: radii.md,
-    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   brandBadgeCompact: { width: 32, height: 32, borderRadius: 10 },
-  brandBadgeText: { color: colors.surface, fontSize: 20, fontWeight: '800' },
+  brandBadgeText: { fontSize: 20, fontWeight: '800' },
   brandBadgeTextCompact: { fontSize: 16 },
-  brandTitle: { color: colors.primaryDark, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
-  brandTitleCompact: { fontSize: 16 },
+  brandTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3, flexShrink: 1 },
+  brandTitleCompact: { fontSize: 16, width: 108 },
   brandSubtitle: { color: colors.muted, fontSize: typography.label.fontSize },
   shortcutSection: { gap: spacing.sm },
   shortcutSectionTitle: { color: colors.text, fontSize: typography.label.fontSize, fontWeight: '700' },
@@ -689,8 +709,9 @@ const styles = StyleSheet.create({
   },
   bannerText: { flex: 1 },
   shortcutLabel: { alignSelf: 'stretch', textAlign: 'center', fontSize: 12, lineHeight: 15 },
-  shortcutBar: { flexDirection: 'row', alignItems: 'flex-start' },
-  shortcutItem: { width: spacing.shortcutSize, alignItems: 'center', gap: spacing.xs },
+  shortcutBar: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  shortcutItem: { width: 60, alignItems: 'center', gap: spacing.xs },
+  shortcutPressed: { opacity: 0.72 },
   shortcutButton: {
     width: spacing.shortcutSize,
     height: spacing.shortcutSize,
@@ -713,7 +734,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: { textAlign: 'center' },
   bottomTabs: {
-    height: spacing.tabBarHeight,
+    height: 72,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
@@ -729,7 +750,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screen,
     gap: spacing.sm,
   },
-  transactionCopy: { flex: 1, gap: spacing.xs },
+  transactionCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
+  transactionAmount: { maxWidth: '45%' },
   transactionDivider: { height: 1, width: '100%' },
   amountContainer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   shortcutGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

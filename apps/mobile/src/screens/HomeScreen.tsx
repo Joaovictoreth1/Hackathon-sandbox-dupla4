@@ -4,7 +4,6 @@ import {
   BrandWordmark,
   Card,
   ErrorState,
-  FeedbackBanner,
   Icon,
   LoadingState,
   readBoolean,
@@ -21,7 +20,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Component, lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Vibration, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { RootStackParamList } from '../../App';
 import { useSession } from '../auth/AuthProvider';
 import { loadFeatureModule, moduleRegistry, resetModuleLoad } from '../modules/registry';
@@ -151,14 +150,7 @@ export function HomeScreen() {
       navigation.navigate('Feature', { moduleId: tab });
     }
   };
-  const openModule = (moduleId: string) => {
-    Vibration.vibrate(20);
-    navigation.navigate('Feature', { moduleId });
-  };
-  const openShortcut = (shortcutId: string) => {
-    if (shortcutId === 'transfer') openModule('account');
-    if (['digital-card', 'invoice', 'manage-card'].includes(shortcutId)) openModule('cards');
-  };
+  const openModule = (moduleId: string) => navigation.navigate('Feature', { moduleId });
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -208,6 +200,11 @@ export function HomeScreen() {
             />
           </Pressable>
         </View>
+        {isDemo ? (
+          <Text style={[styles.demoNotice, { color: colors.onPrimarySoft }]}>
+            Modo demonstração. Os dados são simulados.
+          </Text>
+        ) : null}
       </View>
 
       <ScrollView
@@ -215,12 +212,15 @@ export function HomeScreen() {
         contentContainerStyle={styles.homeContent}
         showsVerticalScrollIndicator={false}
       >
-        {isDemo ? <FeedbackBanner tone="info" message="Modo demonstração. Os dados são simulados." /> : null}
         {homeLoading ? <LoadingState label="Carregando sua Home..." /> : null}
         {homeError ? <ErrorState message={homeError} onRetry={() => void loadHome()} /> : null}
         <View style={styles.shortcutSection}>
           <Text variant="bodyBold">Atalhos</Text>
-          <ShortcutBar gap={20} onPress={openShortcut} />
+          <ShortcutBar
+            actions={products.cards && appConfig.enabledModules.includes('cards')
+              ? { invoice: () => openModule('cards') }
+              : undefined}
+          />
         </View>
         <ValueVisibilityProvider visible={valuesVisible}>
           <View style={styles.moduleCards}>
@@ -243,7 +243,7 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { paddingTop: 40, paddingHorizontal: 24, paddingBottom: 20 },
+  header: { paddingTop: 10, paddingHorizontal: 24, paddingBottom: 10 },
   topRow: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   avatar: {
@@ -254,14 +254,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  greeting: { flexDirection: 'row', alignItems: 'center', marginTop: 20, gap: 16 },
+  greeting: { flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 16 },
   greetingCopy: { flex: 1, gap: 4 },
+  demoNotice: { marginTop: 6 },
   visibility: { width: 40, alignItems: 'center', justifyContent: 'center' },
   homeScroll: { flex: 1 },
-  homeContent: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 24, gap: 20 },
+  homeContent: { paddingHorizontal: 24, paddingTop: 14, paddingBottom: 16, gap: 12 },
   shortcutSection: { gap: 7 },
   loadingCard: { minHeight: 140, justifyContent: 'center' },
   unavailableCard: { minHeight: 88, padding: 16, justifyContent: 'center' },
   unavailableRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  moduleCards: { gap: 24 },
+  moduleCards: { gap: 16 },
 });

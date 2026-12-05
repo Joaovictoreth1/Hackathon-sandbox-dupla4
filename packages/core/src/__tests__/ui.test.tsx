@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { ListItem, Screen, ShortcutBar, ShortcutStrip } from '../ui';
+import { Alert, Platform, ScrollView, StyleSheet, Vibration, View } from 'react-native';
+import { ListItem, Screen, ShortcutBar, ShortcutStrip, TransactionList } from '../ui';
 
 it('allows scroll content to grow past the viewport and keeps taps when the keyboard is open', () => {
   render(<Screen scroll><View /></Screen>);
@@ -35,11 +35,40 @@ it('gives shortcut labels the full tile width while retaining two lines', () => 
 
 it('keeps Figma shortcuts readable and dispatches the selected shortcut', () => {
   const onPress = jest.fn();
-  render(<ShortcutBar onPress={onPress} />);
+  render(<ShortcutBar actions={{ 'manage-card': onPress }} />);
 
   const label = screen.getByText('Gestão do Cartão');
   expect(label).toHaveStyle({ alignSelf: 'stretch', textAlign: 'center' });
   expect(label).toHaveProp('numberOfLines', 2);
   fireEvent.press(screen.getByRole('button', { name: 'Gestão do Cartão' }));
-  expect(onPress).toHaveBeenCalledWith('manage-card');
+  expect(onPress).toHaveBeenCalledTimes(1);
+});
+
+it('vibrates for both supported and unavailable shortcuts, explaining unavailable actions', () => {
+  const android = jest.replaceProperty(Platform, 'OS', 'android');
+  const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const openInvoice = jest.fn();
+  try {
+    render(<ShortcutBar actions={{ invoice: openInvoice }} />);
+    fireEvent.press(screen.getByRole('button', { name: 'PIX' }));
+    expect(alert).toHaveBeenCalledWith('PIX', 'Esta opção estará disponível em breve.');
+    fireEvent.press(screen.getByRole('button', { name: 'Minha Fatura' }));
+    expect(openInvoice).toHaveBeenCalledTimes(1);
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(vibrate).toHaveBeenCalledTimes(2);
+  } finally {
+    android.restore();
+    vibrate.mockRestore();
+    alert.mockRestore();
+  }
+});
+
+it('constrains transaction merchant names without wrapping amounts', () => {
+  const merchant = 'Estabelecimento com nome muito longo para uma tela compacta';
+  render(<TransactionList items={[{ id: '1', data: null, descricao: merchant, valor: 12450 }]} />);
+
+  expect(screen.getByText(merchant)).toHaveProp('ellipsizeMode', 'tail');
+  expect(screen.getByText(merchant)).toHaveProp('numberOfLines', 1);
+  expect(screen.getByText(/12\.450,00/)).toHaveProp('numberOfLines', 1);
 });
