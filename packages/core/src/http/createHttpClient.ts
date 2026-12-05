@@ -27,17 +27,23 @@ interface HttpClientOptions {
   getToken?: () => string | null | undefined;
   onUnauthorized?: () => void;
   timeoutMs?: number;
+  maxGetRetries?: number;
 }
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+function isRetryableStatus(status: number): boolean {
+  return status === 0 || status === 502 || status === 503 || status === 504;
+}
 
 export function createHttpClient({
   baseUrl,
   getToken,
   onUnauthorized,
   timeoutMs = 10_000,
+  maxGetRetries = 1,
 }: HttpClientOptions): HttpClient {
-  async function request<T>(method: HttpMethod, path: string, body?: unknown): Promise<T> {
+  async function executeOnce<T>(method: HttpMethod, path: string, body?: unknown): Promise<T> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -48,7 +54,12 @@ export function createHttpClient({
         headers: {
           Accept: 'application/json',
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(token
+            ? {
+                AuthHeader: `Bearer ${token}`,
+                Authorization: `Bearer ${token}`,
+              }
+            : {}),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: controller.signal,
@@ -81,6 +92,28 @@ export function createHttpClient({
     } finally {
       clearTimeout(timeout);
     }
+  }
+
+  async function request<T>(method: HttpMethod, path: string, body?: unknown): Promise<T> {
+    const maxAttempts = method === 'GET' ? Math.max(1, maxGetRetries + 1) : 1;
+    let lastError: unknown;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        return await executeOnce<T>(method, path, body);
+      } catch (error) {
+        lastError = error;
+        const canRetry =
+          attempt < maxAttempts &&
+          error instanceof HttpError &&
+          isRetryableStatus(error.status);
+        if (!canRetry) {
+          throw error;
+        }
+      }
+    }
+
+    throw lastError;
   }
 
   return {

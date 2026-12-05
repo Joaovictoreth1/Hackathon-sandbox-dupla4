@@ -12,6 +12,10 @@ export function readNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+export function readBoolean(value: unknown): boolean | null {
+  return typeof value === 'boolean' ? value : null;
+}
+
 export function mapList<T>(value: unknown, map: (item: unknown) => T | null): T[] {
   return Array.isArray(value) ? value.flatMap((item) => map(item) ?? []) : [];
 }
