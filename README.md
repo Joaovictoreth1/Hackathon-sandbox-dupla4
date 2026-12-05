@@ -6,6 +6,8 @@ Aplicativo bancário Android em React Native com Expo. A demonstração funciona
 
 Fluxo principal: Splash → Login → Home → Minha Conta ou Meus Cartões. A interface está em pt-BR e usa módulos isolados para permitir evolução paralela.
 
+A versão web está em [`apps/web`](apps/web/README.md), com modo demonstração e workflow de GitHub Pages.
+
 ## Checklist de entrega
 
 Os treze itens abaixo organizam a demonstração conforme os requisitos disponíveis no briefing. O edital completo ainda não foi fornecido para conferir esta lista.
