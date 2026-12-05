@@ -1,10 +1,15 @@
-import { colors, formatCurrency, formatDate, ListItem, Text } from '@dupla4/core';
+import { formatCurrency, formatDate, ListItem, Text, useTheme } from '@dupla4/core';
 import type { Transaction } from '../types';
 
 export function TransactionItem({ transaction }: { transaction: Transaction }) {
+  const { colors } = useTheme();
   const parts = transaction.descricao.split(' - ');
-  const title = parts[0] ?? transaction.descricao;
-  const subtitle = parts.length > 1 ? parts.slice(1).join(' - ') : formatDate(transaction.data);
+  const title = transaction.categoria ?? parts[0] ?? transaction.descricao;
+  const subtitle = transaction.categoria
+    ? transaction.descricao
+    : parts.length > 1
+      ? parts.slice(1).join(' - ')
+      : formatDate(transaction.data);
   const prefix =
     transaction.valor === null || !transaction.tipo
       ? ''
