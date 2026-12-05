@@ -1,14 +1,16 @@
 import * as SecureStore from 'expo-secure-store';
-import { appConfig, createHttpClient, HttpProvider, SessionContext } from '@dupla4/core';
-import type { SessionUser } from '@dupla4/core';
+import { appConfig, createHttpClient, DEMO_PROFILE_ID, HttpError, HttpProvider, SessionContext } from '@dupla4/core';
+import type { ProfileCredentials, SessionUser } from '@dupla4/core';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { httpAuthService } from './httpAuthService';
-import { DEMO_SESSION, mockAuthService } from './mockAuthService';
-import type { AuthResult } from './service';
+import { DEMO_SESSION, registerLocal, restoreLocal, signInLocal } from './localAuthService';
 
 const TOKEN_KEY = 'dupla4.session.token';
+const USER_KEY = 'dupla4.session.user';
+const LOCAL_PROFILE_KEY = 'dupla4.session.local-profile';
+const localToken = (id: string) => `local-profile:${id}`;
 
 interface AuthContextValue {
   token: string | null;
@@ -16,8 +18,10 @@ interface AuthContextValue {
   isRestoring: boolean;
   splashComplete: boolean;
   isDemo: boolean;
+  isRegisteredProfile: boolean;
   completeSplash: () => void;
   signIn: (cpf: string, password: string) => Promise<void>;
+  createAccount: (input: ProfileCredentials) => Promise<void>;
   enterDemo: () => void;
   signOut: () => Promise<void>;
 }
@@ -37,17 +41,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [splashComplete, setSplashComplete] = useState(false);
   const tokenRef = useRef(token);
   const signOutRef = useRef<() => Promise<void>>(async () => undefined);
-  const isDemo = token === DEMO_SESSION.token;
-  tokenRef.current = isDemo ? null : token;
+  const isLocal = user !== null && token === localToken(user.id);
+  const isDemo = token === DEMO_SESSION.token || (isLocal && user?.id === DEMO_PROFILE_ID);
+  const isRegisteredProfile = isLocal && !isDemo;
+  tokenRef.current = isDemo || isLocal ? null : token;
 
   useEffect(() => {
     let active = true;
-    (Platform.OS === 'web' ? Promise.resolve(null) : SecureStore.getItemAsync(TOKEN_KEY))
-      .then((savedToken) => {
-        if (!active || !savedToken || savedToken === DEMO_SESSION.token) return;
+    async function restore() {
+      if (Platform.OS === 'web') return;
+      const localId = await SecureStore.getItemAsync(LOCAL_PROFILE_KEY);
+      if (localId) {
+        const profile = await restoreLocal(localId);
+        if (active && profile) {
+          setUser(profile);
+          setToken(localToken(profile.id));
+        }
+        return;
+      }
+      const savedToken = await SecureStore.getItemAsync(TOKEN_KEY);
+      if (active && savedToken && savedToken !== DEMO_SESSION.token) {
+        const savedUser = await SecureStore.getItemAsync(USER_KEY);
+        if (!active) return;
+        const restoredUser: SessionUser | null = savedUser ? JSON.parse(savedUser) : null;
         setToken(savedToken);
-        setUser({ id: 'restored-user', name: 'Bruno' });
-      })
+        setUser(restoredUser?.id ? restoredUser : { id: 'restored-user', name: 'Bruno' });
+      }
+    }
+    void restore()
       .catch(() => undefined)
       .finally(() => {
         if (active) setIsRestoring(false);
@@ -62,16 +83,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(DEMO_SESSION.user);
   }, []);
 
-  const signIn = useCallback(async (cpf: string, password: string) => {
-    const service = appConfig.useMocks ? mockAuthService : httpAuthService;
-    const result: AuthResult = await service.signIn(cpf, password);
-    if (!appConfig.useMocks && Platform.OS !== 'web') await SecureStore.setItemAsync(TOKEN_KEY, result.token);
-    setToken(result.token);
-    setUser(result.user);
+  const startLocalSession = useCallback(async (profile: SessionUser) => {
+    if (Platform.OS !== 'web') await SecureStore.setItemAsync(LOCAL_PROFILE_KEY, profile.id);
+    setUser(profile);
+    setToken(localToken(profile.id));
   }, []);
 
+  const createAccount = useCallback(async (input: ProfileCredentials) => {
+    await startLocalSession(await registerLocal(input));
+  }, [startLocalSession]);
+
+  const signIn = useCallback(async (cpf: string, password: string) => {
+    const profile = await signInLocal(cpf, password);
+    if (profile) return startLocalSession(profile);
+    if (profile === null || appConfig.useMocks) throw new HttpError(401, 'INVALID_CREDENTIALS', 'CPF ou senha inválidos');
+    const result = await httpAuthService.signIn(cpf, password);
+    if (Platform.OS !== 'web') {
+      await SecureStore.setItemAsync(USER_KEY, JSON.stringify(result.user));
+      await SecureStore.setItemAsync(TOKEN_KEY, result.token);
+    }
+    setToken(result.token);
+    setUser(result.user);
+  }, [startLocalSession]);
+
   const signOut = useCallback(async () => {
-    if (Platform.OS !== 'web') await SecureStore.deleteItemAsync(TOKEN_KEY);
+    if (Platform.OS !== 'web') {
+      await SecureStore.deleteItemAsync(LOCAL_PROFILE_KEY);
+      await SecureStore.deleteItemAsync(TOKEN_KEY);
+      await SecureStore.deleteItemAsync(USER_KEY);
+    }
     setToken(null);
     setUser(null);
   }, []);
@@ -93,16 +133,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isRestoring,
       splashComplete,
       isDemo,
+      isRegisteredProfile,
       completeSplash: () => setSplashComplete(true),
       signIn,
+      createAccount,
       signOut,
       enterDemo,
     }),
-    [token, user, isRestoring, splashComplete, isDemo, signIn, signOut, enterDemo],
+    [token, user, isRestoring, splashComplete, isDemo, isRegisteredProfile, signIn, createAccount, signOut, enterDemo],
   );
 
   return (
-    <SessionContext.Provider value={{ token, user, isDemo, signIn, signOut }}>
+    <SessionContext.Provider value={{ token, user, isDemo: isDemo || isRegisteredProfile, signIn, signOut }}>
       <AuthContext.Provider value={contextValue}>
         <HttpProvider client={httpClient}>{children}</HttpProvider>
       </AuthContext.Provider>

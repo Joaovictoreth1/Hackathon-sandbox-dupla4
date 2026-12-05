@@ -1,6 +1,19 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert, Platform, ScrollView, StyleSheet, Vibration, View } from 'react-native';
+import { LedgerContext } from '../ledgerContext';
 import { ListItem, Screen, ShortcutBar, ShortcutStrip, TransactionList } from '../ui';
+
+it('routes every mobile shortcut to its working ledger flow', () => {
+  const open = jest.fn();
+  render(
+    <LedgerContext.Provider value={{ snapshot: null, isDemo: true, open }}>
+      <ShortcutBar />
+    </LedgerContext.Provider>,
+  );
+  const labels = ['Pagar', 'PIX', 'Cartão Digital', 'Transferir', 'Investir', 'Minha Fatura', 'Gestão do Cartão', 'Ajuda'];
+  labels.forEach((label) => fireEvent.press(screen.getByRole('button', { name: label })));
+  expect(open.mock.calls.flat()).toEqual(['pay', 'pix', 'digital-card', 'transfer', 'invest', 'invoice', 'manage-card', 'help']);
+});
 
 it('allows scroll content to grow past the viewport and keeps taps when the keyboard is open', () => {
   render(<Screen scroll><View /></Screen>);

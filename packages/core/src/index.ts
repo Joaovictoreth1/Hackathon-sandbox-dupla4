@@ -1,4 +1,8 @@
 export { appConfig } from './config';
+export * from './ledger';
+export { LedgerContext, useLedger } from './ledgerContext';
+export { authenticateLocalProfile, createLocalProfile, DEMO_CPF, DEMO_PROFILE_ID, migrateLedger, openLedger, readLocalProfile, validateProfile } from './ledgerRepository';
+export type { LedgerDatabase, LedgerRepository, ProfileCredentials } from './ledgerRepository';
 export { mapList, readBoolean, readNumber, readRecord, readText } from './dto';
 export { appEventBus, createEventBus } from './eventBus';
 export type { BankingEventMap, EventBus } from './eventBus';
