@@ -75,7 +75,7 @@ function CardDetails({ card, service, onError }: ModuleProps<CardModuleContract>
       <ShortcutStrip />
       <Card>
         <h2 id="faturas" className="mb-4 text-xl font-bold">Faturas anteriores</h2>
-        <RecordList entries={card.invoices.map((invoice) => ({ ...invoice, description: 'Fatura' }))} empty="Não há faturas anteriores para mostrar." />
+        <RecordList entries={card.invoices.map((invoice) => ({ ...invoice, description: 'Fatura', dateLabel: invoice.monthLabel }))} empty="Não há faturas anteriores para mostrar." />
       </Card>
       <Card>
         <h2 className="mb-4 text-xl font-bold">Movimentações</h2>

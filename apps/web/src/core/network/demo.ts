@@ -27,9 +27,9 @@ export const demoBanking: BankingService = {
       currentInvoice: 259.9,
       dueDate: '2026-10-10T00:00:00.000Z',
       invoices: [
-        { id: 'fatura-1', date: 'Agosto', amount: 800 },
-        { id: 'fatura-10', date: 'Outubro', amount: 100 },
-        { id: 'fatura-11', date: 'Novembro', amount: 100 },
+        { id: 'fatura-1', date: null, monthLabel: 'Agosto', amount: 800 },
+        { id: 'fatura-10', date: null, monthLabel: 'Outubro', amount: 100 },
+        { id: 'fatura-11', date: null, monthLabel: 'Novembro', amount: 100 },
       ],
     },
   ],

@@ -33,7 +33,7 @@ export interface BankCard {
   availableLimit: number | null;
   dueDate: string | null;
   currentInvoice: number | null;
-  invoices: { id: string; date: string | null; amount: number | null }[];
+  invoices: { id: string; date: string | null; monthLabel: string | null; amount: number | null }[];
 }
 
 export interface AccountModuleContract {

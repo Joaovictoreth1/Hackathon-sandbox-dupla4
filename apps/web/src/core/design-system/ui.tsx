@@ -111,7 +111,7 @@ export function PageHeading({ section, title, description }: { section: string; 
   );
 }
 
-export function RecordList({ entries, empty }: { entries: RecordEntry[]; empty: string }) {
+export function RecordList({ entries, empty }: { entries: (RecordEntry & { dateLabel?: string | null })[]; empty: string }) {
   if (!entries.length) return <Empty message={empty} />;
   return (
     <ul className="divide-y divide-line">
@@ -124,7 +124,7 @@ export function RecordList({ entries, empty }: { entries: RecordEntry[]; empty: 
             <span className="grid size-9 place-items-center rounded-full bg-soft text-brand"><Icon size={17} aria-hidden="true" /></span>
             <span className="min-w-0 wrap-anywhere">
               <span className="block font-semibold">{entry.description}</span>
-              <span className="text-sm text-muted">{date(entry.date)}{entry.installments ? ` · ${entry.installments} parcelas` : ''}</span>
+              <span className="text-sm text-muted">{entry.dateLabel ?? date(entry.date)}{entry.installments ? ` · ${entry.installments} parcelas` : ''}</span>
             </span>
             <span className={`text-right font-bold wrap-anywhere tabular-nums ${credit ? 'text-positive' : ''}`}>{amount}</span>
           </li>

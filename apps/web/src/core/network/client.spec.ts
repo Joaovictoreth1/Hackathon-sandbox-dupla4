@@ -114,3 +114,17 @@ it('mapeia listas e campos nulos sem substituir valores financeiros por zero', (
   });
   expect(mapCard({ id: 'card', validade: '10/29', status: 'Ativo' })).toMatchObject({ expiry: '10/29', status: 'Ativo' });
 });
+
+it('mantém o mês da fatura separado da data, aceitando números e texto', () => {
+  const card = mapCard({ id: 'card' }, undefined, [
+    { id: 'a', mes: '08', data: '2026-08-15' },
+    { id: 'b', mes: 10 },
+    { id: 'c', mes: 'novembro' },
+  ]);
+
+  expect(card?.invoices).toMatchObject([
+    { id: 'a', monthLabel: 'Agosto', date: '2026-08-15' },
+    { id: 'b', monthLabel: 'Outubro', date: null },
+    { id: 'c', monthLabel: 'Novembro', date: null },
+  ]);
+});
