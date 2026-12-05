@@ -8,6 +8,7 @@ export {
   formatCurrency,
   formatDate,
   formatDateGroupLabel,
+  formatDateLong,
   formatMonthName,
   formatSensitiveCurrency,
   isValidCpf,
@@ -24,10 +25,16 @@ export { HttpProvider, SessionContext, useHttp, useSessionContract } from './ses
 export type { SessionUser, SessionValue } from './session';
 export { scale, useResponsiveScale } from './responsive';
 export { colors, darkColors, radii, spacing, typography } from './theme';
+export { ThemeProvider, lightColors, radius, useTheme } from './theme';
+export type { ThemeColors, TypographyVariant } from './theme';
+export { Icon } from './icon';
+export type { BankingTab, ModuleNavigationProps } from './module';
 export {
   BANKING_SHORTCUTS,
   BrandWordmark,
+  AmountText,
   Button,
+  BottomTabBar,
   Card,
   EmptyState,
   ErrorState,
@@ -35,8 +42,14 @@ export {
   ListItem,
   LoadingState,
   Screen,
+  ScreenHeader,
+  ShortcutBar,
   ShortcutGrid,
   ShortcutStrip,
   Text,
   TextInput,
+  TransactionList,
+  SHORTCUTS,
+  ValueVisibilityProvider,
 } from './ui';
+export type { TransactionListItem } from './ui';

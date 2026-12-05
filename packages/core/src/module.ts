@@ -3,6 +3,13 @@ import type { SessionValue } from './session';
 
 export type SessionPort = Pick<SessionValue, 'token' | 'user' | 'signOut'>;
 
+export type BankingTab = 'home' | 'account' | 'cards';
+
+export interface ModuleNavigationProps {
+  onBack: () => void;
+  onTab: (tab: BankingTab) => void;
+}
+
 export interface FeatureModule {
   id: 'account' | 'cards' | string;
   title: string;

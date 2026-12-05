@@ -1,4 +1,4 @@
-import { formatDate, isValidCpf, maskCpf } from '../formatters';
+import { formatDate, formatDateLong, isValidCpf, maskCpf } from '../formatters';
 
 describe('CPF helpers', () => {
   it('formata e valida um CPF', () => {
@@ -15,5 +15,16 @@ describe('CPF helpers', () => {
 describe('formatDate', () => {
   it('mantém o dia de datas sem horário independente do fuso', () => {
     expect(formatDate('2026-11-05')).toMatch(/^05/);
+  });
+});
+
+describe('formatDateLong', () => {
+  it('formata datas por extenso em pt-BR', () => {
+    expect(formatDateLong('2026-11-12')).toBe('12 de novembro de 2026');
+  });
+
+  it('retorna um fallback para datas ausentes ou inválidas', () => {
+    expect(formatDateLong(null)).toBe('—');
+    expect(formatDateLong('not-a-date')).toBe('—');
   });
 });
