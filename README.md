@@ -91,7 +91,7 @@ As versões abaixo são as declaradas nos manifestos dos workspaces ou usadas no
 | **Cliente HTTP** | `fetch` nativo + `AbortController` (`@dupla4/core`) | `packages/core/src/http/createHttpClient.ts` |
 | **Testes (`jest` / `jest-expo` / RNTL)** | `^29.7.0` / `~54.0.0` / `13.3.3` | `package.json` / `apps/mobile/package.json` |
 | **Lint (`eslint` / `typescript-eslint`)** | `^9.35.0` / `^8.42.0` | `package.json` |
-| **Android Build (Expo CNG / Gradle)** | JDK `17` · SDK `36` · Build Tools `36.0.0` · NDK `27.1.12297006` | Gerado sob demanda via `npx expo prebuild -p android` |
+| **Android Build (Expo CNG / Gradle)** | JDK `17` · Gradle `8.14.3` · AGP `8.11.0` · Kotlin `2.1.20` · compile/target SDK `36` · min SDK `24` · Build Tools `36.0.0` · NDK `27.1.12297006` | Gerado sob demanda via `npx expo prebuild -p android` |
 | **Web (React / Vite / Tailwind CSS / Vitest)** | `19.1.0` / `^7.3.8` / `^4.3.5` / `^5.1.2` | `apps/web/package.json` |
 
 > **Observação sobre Android/Gradle:** O projeto utiliza **Expo Continuous Native Generation (CNG)**. Gere `apps/mobile/android/` a partir de `apps/mobile/app.json` (pacote `br.com.dupla4.digitalbanking`) via `npx expo prebuild -p android`. O código nativo que mede o teclado fica versionado em `apps/mobile/modules/login-keyboard-insets/android/`; os binários e diretórios de build não são versionados.
@@ -206,17 +206,18 @@ npm run export:android --workspace @dupla4/mobile
 Com `ANDROID_HOME` e `JAVA_HOME` (JDK 17) configurados:
 
 ```bash
-# 1. Gere o diretório nativo Android a partir da configuração Expo
+# 1. Gere o diretório nativo Android do zero a partir da configuração Expo
 cd apps/mobile
-npx expo prebuild -p android --no-install
+npx expo prebuild -p android --clean --no-install
 cd android
 
 # 2. Gerar APK de Debug (requer Metro ativo para carregar o JS bundle)
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 
-# 3. Gerar APK de Release (bundle JS embutido, sem Metro)
+# 3. Gerar APK de Release para testes (bundle JS embutido, sem Metro)
 ./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
 Os artefatos gerados ficam em:
@@ -474,13 +475,7 @@ A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackath
 ### 12.2 Para a Equipe (Publicação de Novas Builds)
 
 1. No **Firebase Console**, selecione o projeto da equipe, garanta o registro do app Android com `applicationId` `br.com.dupla4.digitalbanking` e cadastre o grupo de testadores (ex.: banca avaliadora).
-2. Gere o APK de release assinado (com bundle JS embutido, sem dependência do Metro) utilizando a keystore configurada fora do Git:
-   ```bash
-   cd apps/mobile
-   npx expo prebuild -p android --no-install
-   cd android
-   ./gradlew assembleRelease
-   ```
+2. Gere e teste o APK de release seguindo a [Seção 6.4](#64-gerar-pacote-apk-debug-e-release-via-gradle). Para distribuição fora do hackathon, configure uma chave de assinatura dedicada fora do Git.
 3. De volta à raiz do repositório, publique o APK via Firebase CLI em ambiente autenticado (sem versionar credenciais ou tokens no repositório):
    ```bash
    firebase appdistribution:distribute \
