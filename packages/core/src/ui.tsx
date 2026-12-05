@@ -48,7 +48,7 @@ export function Button({
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'outline';
 }) {
   return (
     <Pressable
@@ -57,14 +57,46 @@ export function Button({
       accessibilityState={{ busy: loading }}
       disabled={disabled || loading}
       onPress={onPress}
-      style={[styles.button, variant === 'secondary' && styles.buttonSecondary, (disabled || loading) && styles.disabled]}
+      style={[
+        styles.button,
+        variant === 'secondary' && styles.buttonSecondary,
+        variant === 'outline' && styles.buttonOutline,
+        (disabled || loading) && styles.disabled,
+      ]}
     >
       {loading ? (
         <ActivityIndicator color={variant === 'primary' ? colors.surface : colors.primary} />
       ) : (
-        <Text style={variant === 'primary' ? styles.buttonText : styles.buttonSecondaryText}>{title}</Text>
+        <Text
+          style={
+            variant === 'primary'
+              ? styles.buttonText
+              : variant === 'outline'
+                ? styles.buttonOutlineText
+                : styles.buttonSecondaryText
+          }
+        >
+          {title}
+        </Text>
       )}
     </Pressable>
+  );
+}
+
+export function FeedbackBanner({
+  message,
+  variant = 'info',
+}: {
+  message: string;
+  variant?: 'info' | 'error';
+}) {
+  return (
+    <View
+      accessibilityLiveRegion={variant === 'error' ? 'polite' : 'none'}
+      style={[styles.banner, variant === 'error' ? styles.bannerError : styles.bannerInfo]}
+    >
+      <Text style={variant === 'error' ? styles.bannerErrorText : styles.bannerInfoText}>{message}</Text>
+    </View>
   );
 }
 
@@ -157,10 +189,17 @@ const styles = StyleSheet.create({
   heading: { color: colors.text, fontSize: typography.heading, fontWeight: '700' },
   body: { color: colors.text, fontSize: typography.body },
   caption: { color: colors.muted, fontSize: typography.caption },
-  button: { minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, backgroundColor: colors.primary },
+  button: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, backgroundColor: colors.primary },
   buttonSecondary: { backgroundColor: colors.primaryLight },
+  buttonOutline: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.primaryHover },
   buttonText: { color: colors.surface, fontSize: typography.body, fontWeight: '700' },
-  buttonSecondaryText: { color: colors.primary, fontSize: typography.body, fontWeight: '700' },
+  buttonSecondaryText: { color: colors.primaryDark, fontSize: typography.body, fontWeight: '700' },
+  buttonOutlineText: { color: colors.primary, fontSize: typography.body, fontWeight: '700' },
+  banner: { borderRadius: 12, paddingHorizontal: spacing.md, paddingVertical: 12 },
+  bannerInfo: { backgroundColor: colors.infoBg },
+  bannerError: { backgroundColor: colors.dangerBg },
+  bannerInfoText: { color: colors.infoText, fontSize: 14, lineHeight: 20 },
+  bannerErrorText: { color: colors.dangerText, fontSize: 14, fontWeight: '600', lineHeight: 20 },
   disabled: { opacity: 0.55 },
   inputWrap: { gap: spacing.xs },
   input: { minHeight: 54, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface, color: colors.text },

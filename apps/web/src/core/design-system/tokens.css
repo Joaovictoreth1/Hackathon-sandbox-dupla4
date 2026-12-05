@@ -1,24 +1,28 @@
 @import "tailwindcss";
 
 :root {
-  --bank-brand: #123b35;
-  --bank-ink: #17211f;
+  --bank-brand: #6200ff;
+  --bank-brand-dark: #29008a;
+  --bank-ink: #141316;
   --bank-surface: #ffffff;
-  --bank-canvas: #f5f7f6;
-  --bank-muted: #566762;
-  --bank-line: #dce6e0;
-  --bank-soft: #e4f0ec;
-  --bank-accent: #d9f36a;
-  --bank-danger: #9f241c;
-  --bank-danger-soft: #fff0ee;
-  --bank-positive: #146447;
+  --bank-canvas: #ffffff;
+  --bank-muted: #5e5b6b;
+  --bank-line: #e9e9ff;
+  --bank-soft: #e9e9ff;
+  --bank-accent: #6820ff;
+  --bank-danger: #570508;
+  --bank-danger-soft: #ffe8d7;
+  --bank-info: #0f2e7f;
+  --bank-info-soft: #cfdcff;
+  --bank-positive: #2b8624;
   --bank-radius: 1.25rem;
   --bank-font: Inter, "Segoe UI", system-ui, sans-serif;
-  --bank-shadow: 0 18px 52px #123b3510;
+  --bank-shadow: 0 14px 40px #29008a12;
 }
 
 @theme inline {
   --color-brand: var(--bank-brand);
+  --color-brand-dark: var(--bank-brand-dark);
   --color-ink: var(--bank-ink);
   --color-surface: var(--bank-surface);
   --color-canvas: var(--bank-canvas);
@@ -28,6 +32,8 @@
   --color-accent: var(--bank-accent);
   --color-danger: var(--bank-danger);
   --color-danger-soft: var(--bank-danger-soft);
+  --color-info: var(--bank-info);
+  --color-info-soft: var(--bank-info-soft);
   --color-positive: var(--bank-positive);
   --radius-panel: var(--bank-radius);
   --font-sans: var(--bank-font);
@@ -44,20 +50,20 @@
 
 .login-art {
   background:
-    radial-gradient(ellipse at 86% 24%, #7aa87856, transparent 53%),
-    linear-gradient(142deg, #103b35, #16342d 64%, #0d2b27);
+    radial-gradient(ellipse at 86% 24%, #a4acff44, transparent 53%),
+    linear-gradient(142deg, #6200ff, #4200c4 64%, #29008a);
 }
 
 .account-tile {
-  background: linear-gradient(130deg, #103b35, #245448);
+  background: linear-gradient(130deg, #6200ff, #29008a);
 }
 
 .login-lines {
-  background: repeating-radial-gradient(ellipse at 85% 63%, transparent 0 27px, #d9f36a35 28px 29px, transparent 30px 39px);
+  background: repeating-radial-gradient(ellipse at 85% 63%, transparent 0 27px, #e9e9ff30 28px 29px, transparent 30px 39px);
   mask-image: linear-gradient(180deg, transparent, black 30%, black 80%, transparent);
 }
 
-.main-nav a[aria-current="page"] { @apply bg-soft text-brand font-semibold; }
+.main-nav a[aria-current="page"] { @apply bg-soft text-brand-dark font-semibold; }
 .mobile-safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
 
 @media (prefers-reduced-motion: reduce) {

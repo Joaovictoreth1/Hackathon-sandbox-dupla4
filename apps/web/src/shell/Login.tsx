@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Mode } from '../core/contracts';
 import { Alert, Brand, Button, Input } from '../core/design-system/ui';
-import { isValidCpf, maskCpf } from './cpf';
+import { cpfDigits, maskCpf } from './cpf';
 
 interface LoginProps {
   mode: Mode;
@@ -24,14 +24,14 @@ export function Login({ mode, canUseApi, notice, onLogin, onDemo, onModeChange }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    if (!isValidCpf(cpf)) return setError('Informe um CPF válido.');
+    if (cpfDigits(cpf).length !== 11) return setError('CPF inválido');
     if (!password) return setError('Informe sua senha.');
     setError('');
     setBusy(true);
     try {
       await onLogin(cpf, password);
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Não foi possível acessar sua conta.');
+      setError(error instanceof Error ? error.message : 'CPF ou senha inválidos.');
     } finally {
       setPassword('');
       setBusy(false);
@@ -54,24 +54,27 @@ export function Login({ mode, canUseApi, notice, onLogin, onDemo, onModeChange }
       <div className="flex min-w-0 items-center justify-center px-1 py-8 sm:px-6 md:px-2">
         <div className="w-full max-w-md">
           <div className="mb-10 md:hidden"><Brand /></div>
-          <p className="mb-3 text-xs font-bold tracking-[0.18em] text-positive uppercase">Área do cliente</p>
-          <h1 className="text-4xl font-extrabold tracking-tight">Bem-vindo(a)</h1>
-          <p className="mt-2 text-muted">{mode === 'demo' ? 'Conheça o Digital Banking com dados simulados.' : 'Entre para acessar sua conta com segurança.'}</p>
-          <div className="mt-7 space-y-4 rounded-panel border border-line bg-surface p-5 shadow-panel sm:p-7">
+          <p className="mb-3 text-xs font-bold tracking-[0.18em] text-brand uppercase">Portal do Cartão</p>
+          <h1 className="text-4xl font-extrabold tracking-tight">Bem-vindo!</h1>
+          <p className="mt-2 text-muted">{mode === 'demo' ? 'Conheça o Digital Banking com dados simulados.' : 'Acesse sua conta para continuar.'}</p>
+          <div className="mt-5 rounded-xl bg-info-soft p-4 text-sm font-medium text-info">
+            Seus dados estão protegidos com criptografia e segurança avançada.
+          </div>
+          <div className="mt-5 space-y-4 rounded-panel border border-line bg-surface p-5 shadow-panel sm:p-7">
             {notice ? <Alert message={notice} /> : null}
             {mode === 'api' ? (
               <form onSubmit={(event) => void submit(event)} className="space-y-4" noValidate>
                 <Input id="cpf" label="CPF" value={cpf} onChange={(event) => setCpf(maskCpf(event.target.value))}
                   placeholder="000.000.000-00" inputMode="numeric" autoComplete="username" maxLength={14} disabled={busy} />
                 <Input id="senha" label="Senha" value={password} onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Sua senha" type={visible ? 'text' : 'password'} autoComplete="current-password" disabled={busy}>
+                  placeholder="Senha" type={visible ? 'text' : 'password'} autoComplete="current-password" disabled={busy}>
                   <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? 'Ocultar senha' : 'Mostrar senha'}
                     className="absolute inset-y-0 right-1 grid w-11 place-items-center rounded-xl text-muted">
                     {visible ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
                   </button>
                 </Input>
                 {error ? <Alert message={error} /> : null}
-                <Button type="submit" busy={busy} className="w-full">Acessar minha conta <ArrowRight size={18} aria-hidden="true" /></Button>
+                <Button type="submit" busy={busy} className="w-full">Entrar <ArrowRight size={18} aria-hidden="true" /></Button>
               </form>
             ) : (
               <>

@@ -22,7 +22,7 @@ export default function AccountPage({ service, onError }: ModuleProps<AccountMod
         </Card>
       ) : <Empty message="Nenhuma conta foi encontrada." />) : null}
       <Card className="mt-5">
-        <h2 id="movimentacoes" className="mb-4 text-xl font-bold">Últimas movimentações</h2>
+        <h2 id="movimentacoes" className="mb-4 text-xl font-bold">Lançamentos</h2>
         {transactions.state.status === 'loading' ? <Skeleton label="Carregando movimentações…" /> : null}
         {transactions.state.status === 'error' ? <Alert message={transactions.state.message} onRetry={transactions.retry} /> : null}
         {transactions.state.status === 'success' ? <RecordList entries={transactions.state.data} empty="Não há movimentações para mostrar." /> : null}

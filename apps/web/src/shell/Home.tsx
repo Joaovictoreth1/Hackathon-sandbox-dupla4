@@ -15,7 +15,7 @@ export function Home({ session, service, onError }: ModuleProps & { session: Ses
 
   return (
     <>
-      <PageHeading section="Visão geral" title={`Olá, ${session.user.name}`} description="Acompanhe seus produtos e organize sua vida financeira." />
+      <PageHeading section="Portal do Cartão" title={`Olá, ${session.user.name}`} description="Que bom te ver por aqui." />
       {state.status === 'loading' ? <Skeleton label="Carregando resumo da conta…" /> : null}
       {state.status === 'error' ? <Alert message={state.message} onRetry={retry} /> : null}
       {state.status === 'success' ? (

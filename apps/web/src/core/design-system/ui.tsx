@@ -5,13 +5,13 @@ import { date, money } from './format';
 
 export function Brand({ inverse = false }: { inverse?: boolean }) {
   return (
-    <div className={`flex items-center gap-3 ${inverse ? 'text-surface' : 'text-brand'}`}>
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-brand">
+    <div className={`flex items-center gap-3 ${inverse ? 'text-surface' : 'text-brand-dark'}`}>
+      <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${inverse ? 'bg-white/15 text-surface' : 'bg-brand text-surface'}`}>
         <Landmark size={22} aria-hidden="true" />
       </span>
       <span className="leading-tight">
-        <span className="block text-base font-extrabold tracking-tight">Credsystem</span>
-        <span className={`block text-xs ${inverse ? 'text-white/75' : 'text-muted'}`}>Digital Banking</span>
+        <span className="block text-base font-extrabold tracking-tight">Portal do Cartão</span>
+        <span className={`block text-xs ${inverse ? 'text-white/75' : 'text-muted'}`}>Credsystem</span>
       </span>
     </div>
   );

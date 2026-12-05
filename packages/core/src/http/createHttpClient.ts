@@ -48,7 +48,12 @@ export function createHttpClient({
         headers: {
           Accept: 'application/json',
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(token
+            ? {
+                AuthHeader: `Bearer ${token}`,
+                Authorization: `Bearer ${token}`,
+              }
+            : {}),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: controller.signal,

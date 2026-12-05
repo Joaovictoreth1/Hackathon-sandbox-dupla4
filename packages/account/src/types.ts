@@ -2,7 +2,9 @@ export interface Account {
   id: string;
   agencia: string;
   numero: string;
+  nomeTitular: string;
   saldo: number | null;
+  limite: number | null;
 }
 
 export interface Transaction {

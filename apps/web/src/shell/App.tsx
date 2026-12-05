@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import type { Mode, Session } from '../core/contracts';
 import { Brand, Skeleton } from '../core/design-system/ui';
-import { ApiUnavailable, createBankingApi, normalizeBaseUrl } from '../core/network/client';
+import { ApiUnavailable, createBankingApi, DEFAULT_API_BASE_URL, normalizeBaseUrl } from '../core/network/client';
 import { demoBanking, demoSession } from '../core/network/demo';
 import { Home } from './Home';
 import { Layout } from './Layout';
@@ -11,7 +11,8 @@ import { ModuleSlot } from './ModuleSlot';
 
 const loadAccount = () => import('../modules/account/AccountPage');
 const loadCard = () => import('../modules/card/CardPage');
-const baseUrl = normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL as string | undefined);
+const configuredBaseUrl = normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL as string | undefined);
+const baseUrl = configuredBaseUrl || (import.meta.env.DEV ? '/api' : DEFAULT_API_BASE_URL);
 const initialMode: Mode = baseUrl && import.meta.env.VITE_USE_MOCKS !== 'true' ? 'api' : 'demo';
 const fallback = 'Não foi possível acessar a API. O modo demonstração está ativo; os dados exibidos são simulados.';
 
