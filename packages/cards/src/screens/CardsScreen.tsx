@@ -19,6 +19,7 @@ import {
   Text,
   TransactionList,
   useHttp,
+  useLedger,
   useTheme,
 } from '@dupla4/core';
 import type { ModuleNavigationProps } from '@dupla4/core';
@@ -41,16 +42,33 @@ import type { BankCard, HomeCardSummary } from '../types';
 
 export function CardsScreen({ onBack, onTab }: ModuleNavigationProps) {
   const http = useHttp();
+  const ledger = useLedger();
   const isDemo = useContext(SessionContext)?.isDemo;
   const service = useMemo(
     () => (isDemo || appConfig.useMocks ? mockCardsService : createHttpCardsService(http)),
     [http, isDemo],
   );
-  return <CardsView service={service} onBack={onBack} onTab={onTab} />;
+  if (!ledger?.isRegisteredProfile) return <CardsView service={service} onBack={onBack} onTab={onTab} />;
+  return (
+    <View style={{ flex: 1 }}>
+      <Screen scroll>
+        <ScreenHeader title="Meu cartão" onBack={onBack} />
+        <Card>
+          <Text variant="h3">Cartão virtual de simulação</Text>
+          <Text>{ledger.snapshot?.card.blocked ? 'Bloqueado' : 'Ativo'}</Text>
+          <Text>Final {ledger.snapshot?.card.number.slice(-4) ?? '—'}</Text>
+        </Card>
+        <Button title="Ver cartão digital" onPress={() => pressShortcut('Cartão Digital', () => ledger.open('digital-card'))} />
+        <ShortcutBar />
+      </Screen>
+      <BottomTabBar activeTab="cards" onPress={onTab} />
+    </View>
+  );
 }
 
 export function CardsHomeEntry({ onPress }: { onPress: () => void }) {
   const http = useHttp();
+  const ledger = useLedger();
   const isDemo = useContext(SessionContext)?.isDemo;
   const service = useMemo(
     () => (isDemo || appConfig.useMocks ? mockCardsService : createHttpCardsService(http)),
@@ -76,6 +94,17 @@ export function CardsHomeEntry({ onPress }: { onPress: () => void }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  if (ledger?.isRegisteredProfile) {
+    return (
+      <Card style={styles.homeCard}>
+        <Pressable accessibilityRole="button" onPress={onPress}>
+          <Text variant="bodyBold">Cartão virtual de simulação</Text>
+          <Text>Final {ledger.snapshot?.card.number.slice(-4) ?? '—'}</Text>
+        </Pressable>
+      </Card>
+    );
+  }
 
   if (loading && !summary) {
     return <Card style={styles.homeLoading}><SkeletonState label="Carregando cartão..." /></Card>;
@@ -107,18 +136,24 @@ export function CardsHomeEntry({ onPress }: { onPress: () => void }) {
       </Pressable>
       <View style={styles.homeInvoice}>
         <Text variant="label">Fatura aberta</Text>
-        <AmountText value={summary.faturaAtual} variant="h2" />
+        <AmountText value={ledger?.isDemo && ledger.snapshot ? ledger.snapshot.due / 100 : summary.faturaAtual} variant="h2" />
+        {!ledger?.isDemo && ledger?.snapshot ? (
+          <View>
+            <Text>Fatura simulada</Text>
+            <AmountText value={ledger.snapshot.due / 100} variant="body" />
+          </View>
+        ) : null}
         <Text variant="body">Anuidade Bonificada</Text>
       </View>
       <View style={styles.homeCardButtons}>
         <Button
           title="Pagar fatura"
-          onPress={() => pressShortcut('Pagar fatura')}
+          onPress={() => pressShortcut('Pagar fatura', ledger ? () => ledger.open('invoice-pay') : undefined)}
           style={styles.homeActionButton}
         />
         <Button
           title="Parcelar fatura"
-          onPress={() => pressShortcut('Parcelar fatura')}
+          onPress={() => pressShortcut('Parcelar fatura', ledger ? () => ledger.open('invoice-plan') : undefined)}
           variant="outline"
           style={styles.homeActionButton}
         />

@@ -75,7 +75,7 @@ const cards: BankCard[] = [
 ];
 
 const homeSummary: HomeCardSummary = {
-  final: '0976',
+  final: cards[0].final,
   faturaAtual: 1540.32,
   limiteDisponivel: 604.1,
 };
