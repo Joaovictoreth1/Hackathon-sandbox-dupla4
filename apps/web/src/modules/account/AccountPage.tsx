@@ -22,33 +22,36 @@ export default function AccountPage({ service, onError }: ModuleProps<AccountMod
 
   return (
     <>
-      <PageHeading section="Produtos" title="Minha conta" description="Consulte seu saldo, os dados da conta e as últimas movimentações." />
+      <PageHeading section="Seu dinheiro" title="Minha conta" description="Veja quanto tem disponível e entenda o que entrou e saiu da sua conta." />
       {account.state.status === 'loading' ? <Skeleton label="Carregando conta…" /> : null}
       {account.state.status === 'error' ? <Alert message={account.state.message} onRetry={account.retry} /> : null}
       {account.state.status === 'success' ? (data ? (
-        <div className="mb-5 space-y-4">
-          <Card>
-            <h2 className="text-sm font-semibold">Conta corrente</h2>
-            <p className="mt-1 text-lg font-bold wrap-anywhere">Agência {data.agency ?? '—'} · Conta {data.number ?? '—'}</p>
-            {data.agency && data.number ? <Button kind="secondary" className="mt-3" onClick={() => {
+        <div className="mb-5 grid gap-4 md:grid-cols-[1.1fr_1fr] sm:gap-5">
+          <Card className="vela-mint border-transparent">
+            <span className="mb-5 grid size-11 place-items-center rounded-full bg-surface text-positive"><Wallet size={22} aria-hidden="true" /></span>
+            <h2 className="text-sm font-extrabold">Saldo da conta</h2>
+            <p className="mt-1 font-display text-4xl font-bold tracking-tight wrap-anywhere tabular-nums sm:text-5xl">{money(data.balance)}</p>
+          </Card>
+          <Card className="flex flex-col justify-center">
+            <h2 className="font-display text-2xl font-bold tracking-tight">Conta corrente</h2>
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+              <div><dt className="text-muted">Agência</dt><dd className="font-extrabold wrap-anywhere">{data.agency ?? '—'}</dd></div>
+              <div><dt className="text-muted">Conta</dt><dd className="font-extrabold wrap-anywhere">{data.number ?? '—'}</dd></div>
+            </dl>
+            {data.agency && data.number ? <Button kind="secondary" className="mt-4 self-start" onClick={() => {
               if (data.agency && data.number) void copyAccount(data.agency, data.number);
             }}><Copy size={18} aria-hidden="true" />Copiar agência e conta</Button> : null}
             {copyFeedback ? <p role="status" className="mt-2 text-sm text-muted">{copyFeedback}</p> : null}
           </Card>
-          <Card className="account-tile border-0">
-            <span className="mb-4 grid size-11 place-items-center rounded-xl bg-accent text-soft"><Wallet size={22} aria-hidden="true" /></span>
-            <p className="text-sm">Saldo da conta</p>
-            <p className="mt-1 text-2xl font-bold wrap-anywhere tabular-nums">{money(data.balance)}</p>
-          </Card>
-          <ShortcutStrip />
         </div>
       ) : <Empty message="Nenhuma conta foi encontrada." />) : null}
       <Card className="mt-5">
-        <h2 id="movimentacoes" className="mb-4 text-lg font-bold">Lançamentos</h2>
+        <h2 id="movimentacoes" className="mb-4 font-display text-2xl font-bold tracking-tight">Lançamentos</h2>
         {transactions.state.status === 'loading' ? <Skeleton label="Carregando movimentações…" /> : null}
         {transactions.state.status === 'error' ? <Alert message={transactions.state.message} onRetry={transactions.retry} /> : null}
         {transactions.state.status === 'success' ? <RecordList entries={transactions.state.data} empty="Não há movimentações para mostrar." /> : null}
       </Card>
+      {data ? <div className="mt-5"><ShortcutStrip /></div> : null}
     </>
   );
 }
