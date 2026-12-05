@@ -15,6 +15,7 @@
 - **Validação de Fronteiras entre Módulos:** [`scripts/check-boundaries.mjs`](./scripts/check-boundaries.mjs)
 - **Variáveis de Ambiente de Referência:** [Android](./.env.example) · [Web](./apps/web/.env.example)
 - **Web:** [Senior Bank ao vivo no GitHub Pages](https://joaovictoreth1.github.io/Hackathon-sandbox-dupla4/) · [Guia do workspace](./apps/web/README.md) · [Workflow de GitHub Pages](./.github/workflows/deploy-pages.yml)
+- **Figma:** [Gerador do design editável do Senior Bank](./design/figma-senior-bank/)
 
 ---
 
