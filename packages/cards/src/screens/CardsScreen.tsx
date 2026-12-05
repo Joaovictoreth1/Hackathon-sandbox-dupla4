@@ -211,8 +211,9 @@ function CardsView({
 
 function CardHero({ card, width }: { card: BankCard; width: number }) {
   const { colors } = useTheme();
-  const active = /ativo/i.test(card.status ?? '');
-  const status = active ? 'Ativo' : card.status?.trim() || 'Bloqueado';
+  const raw = card.status?.trim() ?? '';
+  const active = /^(ativo|ativado|active)$/i.test(raw);
+  const label = active ? 'Ativo' : raw;
   return (
     <Card style={[styles.cardHero, {
       width,
@@ -248,9 +249,11 @@ function CardHero({ card, width }: { card: BankCard; width: number }) {
           <Text variant="body" style={{ color: colors.text }}>{card.bandeira}</Text>
           <Text variant="body" style={{ color: colors.text }}>Validade {card.validade ?? '—'}</Text>
         </View>
-        <View style={[styles.statusTag, { backgroundColor: active ? colors.primary : colors.frozen }]}>
-          <Text variant="label" style={{ color: active ? colors.onPrimary : colors.text }}>{status}</Text>
-        </View>
+        {raw ? (
+          <View testID="card-status" style={[styles.statusTag, { backgroundColor: active ? colors.primary : colors.frozen }]}>
+            <Text variant="label" style={{ color: active ? colors.onPrimary : colors.text }}>{label}</Text>
+          </View>
+        ) : null}
       </View>
     </Card>
   );
