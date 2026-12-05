@@ -1,4 +1,4 @@
-# Digital Banking · Web
+# CredFlow · Web
 
 Frontend estático em React 19, TypeScript, Vite e Tailwind. O modo demonstração não requer credenciais e não envia dados. A interface é separada em shell, contratos, design system, rede e módulos de conta e cartão.
 

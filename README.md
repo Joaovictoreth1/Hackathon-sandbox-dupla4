@@ -1,6 +1,6 @@
-# Credsystem Digital Banking — Hackathon 2026
+# CredFlow — Hackathon Credsystem 2026
 
-> **Dupla4 Banking** reúne um app Android (React Native 0.81.5 e Expo SDK 54) e um frontend web (React 19, Vite e Tailwind CSS). Ambos usam TypeScript, módulos de conta e cartões isolados, carregamento sob demanda, contenção de falhas por módulo e uma Anti-Corruption Layer (ACL) para os dados da API.
+> **CredFlow** é o projeto de banco digital para o Hackathon Credsystem. Reúne um app Android (React Native 0.81.5 e Expo SDK 54) e um frontend web (React 19, Vite e Tailwind CSS). Ambos usam TypeScript, módulos de conta e cartões isolados, carregamento sob demanda, contenção de falhas por módulo e uma Anti-Corruption Layer (ACL) para os dados da API.
 
 ![React Native](https://img.shields.io/badge/React%20Native-0.81.5-61DAFB?logo=react&logoColor=white)
 ![Expo SDK](https://img.shields.io/badge/Expo%20SDK-54-000020?logo=expo&logoColor=white)
@@ -38,7 +38,7 @@
 
 ## 1. Visão Geral da Solução
 
-O **Dupla4 Banking** oferece consulta de conta e cartões em dois clientes. No Android, o fluxo principal é:
+O **CredFlow** oferece consulta de conta e cartões em dois clientes. No Android, o fluxo principal é:
 
 ```text
 Splash Screen ──► Login (CPF + Senha) ──► Home ──┬──► Minha Conta (@dupla4/account)
@@ -407,7 +407,7 @@ Roteiro objetivo de validação para a banca avaliadora:
 ### 11.1 Checklist de Fluxos no Aplicativo
 
 1. **Splash Screen:**
-   - Abra o aplicativo e observe a exibição da tela inicial (`Dupla4` + indicador de carregamento) durante a restauração da sessão local (`SecureStore`) antes do redirecionamento automático.
+   - Abra o aplicativo e observe a exibição da tela inicial (logotipos Portal do Cartão e Credsystem + indicador de carregamento) durante a restauração da sessão local (`SecureStore`) antes do redirecionamento automático.
 2. **Login (validação, loading, erro e sucesso):**
    - Teste `000.000.000-00` ou `529.982.247-24` → verifique a mensagem `"CPF inválido"` sem chamada à API.
    - Informe `529.982.247-25` sem senha → verifique `"Informe sua senha para continuar."` no Android.
@@ -464,9 +464,9 @@ A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackath
 
 1. Abra no dispositivo Android o e-mail de convite enviado pelo **Firebase App Distribution** para a conta cadastrada pela organização e toque em **Aceitar convite** (*Accept invitation*).
 2. Siga o redirecionamento para instalar e autenticar-se no aplicativo **Firebase App Tester** com a mesma conta Google convidada.
-3. No **App Tester**, localize o aplicativo **Dupla4 Banking** (`br.com.dupla4.digitalbanking`), selecione a versão mais recente publicada e toque em **Download**.
+3. No **App Tester**, localize o aplicativo pelo identificador `br.com.dupla4.digitalbanking`, selecione a versão mais recente publicada e toque em **Download**.
 4. Quando o Android solicitar permissão, habilite **"Instalar apps desconhecidos"** / **"Fontes confiáveis"** para o App Tester e conclua a instalação do APK.
-5. Abra o **Dupla4 Banking** no aparelho e siga o roteiro da [Seção 7 (Dados de Teste)](#7-dados-de-teste) e da [Seção 11 (Fluxos Obrigatórios)](#11-instruções-para-testar-os-fluxos-obrigatórios).
+5. Abra o aplicativo no aparelho e siga o roteiro da [Seção 7 (Dados de Teste)](#7-dados-de-teste) e da [Seção 11 (Fluxos Obrigatórios)](#11-instruções-para-testar-os-fluxos-obrigatórios).
 
 ### 12.2 Para a Equipe (Publicação de Novas Builds)
 
@@ -484,7 +484,7 @@ A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackath
      apps/mobile/android/app/build/outputs/apk/release/app-release.apk \
      --app "$FIREBASE_APP_ID" \
      --groups "$FIREBASE_TESTER_GROUP" \
-     --release-notes "Build Hackathon Credsystem 2026 - Dupla4 Banking"
+     --release-notes "Build Hackathon Credsystem 2026 - CredFlow"
    ```
 
 ---

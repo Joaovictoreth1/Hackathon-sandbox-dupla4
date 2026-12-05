@@ -32,7 +32,7 @@ export function Layout({ session, notice, canUseApi, signOut, toggleMode }: {
       </aside>
       <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pt-5 pb-28 outline-none sm:px-8 lg:px-12 lg:pt-8 lg:pb-10">
         <div className="mb-7 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
-          <p className="text-sm font-semibold text-muted">Digital Banking</p>
+          <p className="text-sm font-semibold text-muted">CredFlow</p>
           <div className="flex flex-wrap items-center gap-3">
             <span className="rounded-full bg-soft px-3 py-1 text-xs font-bold text-brand">{session.mode === 'demo' ? 'Modo demonstração' : 'API real'}</span>
             {canUseApi ? <button type="button" className="min-h-10 text-sm font-semibold text-brand underline" onClick={toggleMode}>Trocar modo</button> : null}
