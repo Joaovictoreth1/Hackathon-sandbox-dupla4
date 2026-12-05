@@ -13,6 +13,7 @@ export interface LedgerDatabase extends Connection {
   withExclusiveTransactionAsync(task: (connection: Connection) => Promise<void>): Promise<void>;
 }
 
+const starterInvoice = 3_250;
 const migrations = [
   `CREATE TABLE accounts (owner TEXT PRIMARY KEY, balance INTEGER NOT NULL CHECK(balance >= 0),
       invested INTEGER NOT NULL CHECK(invested >= 0));
@@ -36,11 +37,18 @@ const migrations = [
         '87ae1c9322796f142501506131ede4a44be5db48a56aae2aa264afdd84825616',
         '99f6ce803f3aca46f3550877aa35577d');
     UPDATE accounts SET perfil_id = (SELECT id FROM perfil WHERE cpf = '00000000000') WHERE owner = 'demo';`,
+  `UPDATE invoices SET due = ${starterInvoice} WHERE due = 0 AND owner LIKE 'profile:%'
+     AND NOT EXISTS (SELECT 1 FROM transactions WHERE transactions.owner = invoices.owner AND kind = 'invoice-pay');`,
 ];
 
 export const DEMO_CPF = '00000000000';
 export const DEMO_PROFILE_ID = '1';
 export type ProfileCredentials = { name: string; cpf: string; password: string; confirmation: string };
+type ProfilePasswordDerivation = {
+  derive: (password: string, salt: string) => Promise<string>;
+  legacyDigest: (value: string) => Promise<string>;
+};
+const passwordHashPrefix = 'pbkdf2-sha256-v1:';
 
 export function validateProfile({ name, cpf, password, confirmation }: ProfileCredentials) {
   if (name.trim().length < 2 || name.trim().length > 50) throw new Error('Informe um nome entre 2 e 50 caracteres.');
@@ -59,7 +67,7 @@ export async function authenticateLocalProfile(
   db: LedgerDatabase,
   input: string,
   password: string,
-  digest: (value: string) => Promise<string>,
+  { derive, legacyDigest }: ProfilePasswordDerivation,
 ) {
   if (!/^(?:\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(input)) return undefined;
   const cpf = input.replace(/\D/g, '');
@@ -67,7 +75,14 @@ export async function authenticateLocalProfile(
     'SELECT id, nome, senha_hash, senha_salt FROM perfil WHERE cpf = ?', cpf,
   );
   if (!profile) return undefined;
-  if (await digest(`${profile.senha_salt}:${password}`) !== profile.senha_hash) return null;
+  const { senha_hash: storedHash, senha_salt: salt } = profile;
+  if (storedHash.startsWith(passwordHashPrefix)) {
+    if (passwordHashPrefix + await derive(password, salt) !== storedHash) return null;
+  } else {
+    if (await legacyDigest(`${salt}:${password}`) !== storedHash) return null;
+    const upgradedHash = passwordHashPrefix + await derive(password, salt);
+    await db.runAsync('UPDATE perfil SET senha_hash = ? WHERE id = ? AND senha_hash = ?', upgradedHash, profile.id, storedHash);
+  }
   return { id: String(profile.id), name: profile.nome };
 }
 
@@ -82,7 +97,7 @@ async function seedWallet(tx: Connection, owner: string, profileId: number | nul
   } else {
     await tx.runAsync('INSERT OR IGNORE INTO accounts(owner, balance, invested, perfil_id) VALUES (?, ?, 0, ?)', owner, sample ? 43_000 : 10_000, profileId);
   }
-  await tx.runAsync('INSERT OR IGNORE INTO invoices VALUES (?, ?)', owner, sample ? 154_032 : 0);
+  await tx.runAsync('INSERT OR IGNORE INTO invoices VALUES (?, ?)', owner, sample ? 154_032 : starterInvoice);
   await tx.runAsync('INSERT OR IGNORE INTO cards VALUES (?, ?, 0)', owner, newVirtualNumber());
   if (sample) await tx.runAsync('INSERT OR IGNORE INTO contacts VALUES (?, ?)', owner, 'jorge@example.com');
 }
@@ -91,10 +106,10 @@ export async function createLocalProfile(
   db: LedgerDatabase,
   input: ProfileCredentials,
   salt: string,
-  digest: (value: string) => Promise<string>,
+  { derive }: ProfilePasswordDerivation,
 ) {
   const { name, cpf } = validateProfile(input);
-  const hash = await digest(`${salt}:${input.password}`);
+  const hash = passwordHashPrefix + await derive(input.password, salt);
   let id = 0;
   await db.withExclusiveTransactionAsync(async (tx) => {
     if (await tx.getFirstAsync('SELECT 1 FROM perfil WHERE cpf = ?', cpf)) throw new Error('Já existe uma conta local com este CPF.');
@@ -142,7 +157,7 @@ export async function openLedger(db: LedgerDatabase, owner: string) {
     return {
       ...balance, card, keys: keys.map(({ key }) => key), favorites: favorites.map(({ key }) => key), receipts,
       movements: receipts.map(({ id, kind, detail, cents, date }) => ({
-        id: `local-${id}`, data: date.slice(0, 10), tipo: kind === 'redeem' ? 'credito' : 'debito',
+        id: `local-${id}`, data: date, tipo: kind === 'redeem' || kind === 'deposit' ? 'credito' : 'debito',
         categoria: 'Simulação local', descricao: kind === 'pay' ? ledgerLabels.pay : detail, valor: cents / 100,
       })),
     };
@@ -160,7 +175,7 @@ export async function openLedger(db: LedgerDatabase, owner: string) {
       )) throw new Error('Este boleto já foi pago nesta carteira.');
       const savings = kind === 'invest' ? cents : kind === 'redeem' ? -cents : 0;
       await tx.runAsync('UPDATE accounts SET balance = balance + ?, invested = invested + ? WHERE owner = ?',
-        kind === 'redeem' ? cents : -cents, savings, owner);
+        kind === 'redeem' || kind === 'deposit' ? cents : -cents, savings, owner);
       if (kind === 'invoice-pay') await tx.runAsync('UPDATE invoices SET due = due - ? WHERE owner = ?', cents, owner);
       if (kind === 'pix' && command.favorite) await tx.runAsync('INSERT OR IGNORE INTO contacts VALUES (?, ?)', owner, detail);
       const date = new Date().toISOString();

@@ -137,7 +137,12 @@ export function CardsHomeEntry({ onPress }: { onPress: () => void }) {
       <View style={styles.homeInvoice}>
         <Text variant="body">Fatura aberta</Text>
         <AmountText value={ledger?.isDemo && ledger.snapshot ? ledger.snapshot.due / 100 : summary.faturaAtual} variant="h2" />
-        {!ledger?.isDemo && ledger?.snapshot ? <Text>Fatura simulada: {formatCurrency(ledger.snapshot.due / 100)}</Text> : null}
+        {!ledger?.isDemo && ledger?.snapshot ? (
+          <View>
+            <Text>Fatura simulada</Text>
+            <AmountText value={ledger.snapshot.due / 100} variant="body" />
+          </View>
+        ) : null}
         <Text variant="body">Anuidade Bonificada</Text>
       </View>
       <View style={styles.homeCardButtons}>

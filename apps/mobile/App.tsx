@@ -48,7 +48,7 @@ function AppNavigator() {
   }
 
   const owner = isDemo ? 'demo' : isRegisteredProfile && user ? `profile:${user.id}`
-    : user && user.id !== 'restored-user' ? `api:${user.id}` : null;
+    : user ? `api:${user.id}` : null;
   return (
     <NavigationContainer ref={navigation}>
       <LedgerProvider key={owner ?? 'no-wallet'} owner={owner} isDemo={isDemo || isRegisteredProfile}

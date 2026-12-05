@@ -52,6 +52,7 @@ function Action({ shortcut, open, onDone, ...props }: ActionProps & {
         </Card>
         <Button title="Pagar fatura" disabled={!snapshot.due} onPress={() => open('invoice-pay')} />
         <Button title="Simular parcelamento" disabled={snapshot.due < 2} variant="outline" onPress={() => open('invoice-plan')} />
+        <Button title={ledgerLabels.deposit} variant="outline" onPress={() => open('deposit')} />
         <Text variant="h3">Pagamentos da fatura</Text>
         {snapshot.receipts.filter(({ kind }) => kind === 'invoice-pay').map((receipt) => (
           <Card key={receipt.id}>
@@ -185,7 +186,7 @@ function VirtualCard({ snapshot, repository, refresh }: ActionProps) {
   );
 }
 
-type MoneyShortcut = 'pay' | 'pix' | 'transfer' | 'invest' | 'invoice-pay';
+type MoneyShortcut = 'pay' | 'pix' | 'transfer' | 'invest' | 'invoice-pay' | 'deposit';
 
 function MoneyFlow({ shortcut, snapshot, repository, refresh, open, onDone }: ActionProps & {
   shortcut: MoneyShortcut;
@@ -266,6 +267,7 @@ function MoneyFlow({ shortcut, snapshot, repository, refresh, open, onDone }: Ac
         {shortcut === 'invest' ? <Text>Aplicado em CDB simulado: {formatCurrency(snapshot.invested / 100)}. Sem rendimentos reais.</Text> : null}
         {shortcut === 'invoice-pay' ? <Text>Restante da fatura simulada: {formatCurrency(snapshot.due / 100)}. Você pode fazer um pagamento parcial.</Text> : null}
       </Card>
+      {shortcut === 'invoice-pay' ? <Button title={ledgerLabels.deposit} variant="outline" onPress={() => open('deposit')} /> : null}
       {shortcut === 'pay' ? <TextInput label="Código do boleto" accessibilityLabel="Código do boleto" value={destination} onChangeText={updateBoleto} keyboardType="number-pad" maxLength={64} /> : null}
       {shortcut === 'pix' ? (
         <>

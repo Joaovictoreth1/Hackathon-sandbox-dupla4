@@ -16,6 +16,8 @@ interface AuthContextValue {
   token: string | null;
   user: SessionUser | null;
   isRestoring: boolean;
+  restoreNotice: string;
+  dismissRestoreNotice: () => void;
   splashComplete: boolean;
   isDemo: boolean;
   isRegisteredProfile: boolean;
@@ -38,6 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<SessionUser | null>(null);
   const [isRestoring, setIsRestoring] = useState(true);
+  const [restoreNotice, setRestoreNotice] = useState('');
+  const dismissRestoreNotice = useCallback(() => setRestoreNotice(''), []);
   const [splashComplete, setSplashComplete] = useState(false);
   const tokenRef = useRef(token);
   const signOutRef = useRef<() => Promise<void>>(async () => undefined);
@@ -63,9 +67,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (active && savedToken && savedToken !== DEMO_SESSION.token) {
         const savedUser = await SecureStore.getItemAsync(USER_KEY);
         if (!active) return;
-        const restoredUser: SessionUser | null = savedUser ? JSON.parse(savedUser) : null;
+        let restoredUser: SessionUser | null = null;
+        try { restoredUser = savedUser ? JSON.parse(savedUser) : null; } catch { /* Invalid persisted session. */ }
+        if (typeof restoredUser?.id !== 'string' || !restoredUser.id.trim() || restoredUser.id === 'restored-user') {
+          setRestoreNotice('Entre novamente para recuperar o acesso à sua conta.');
+          await Promise.all([SecureStore.deleteItemAsync(TOKEN_KEY), SecureStore.deleteItemAsync(USER_KEY)]);
+          return;
+        }
         setToken(savedToken);
-        setUser(restoredUser?.id ? restoredUser : { id: 'restored-user', name: 'Bruno' });
+        setUser(restoredUser);
       }
     }
     void restore()
@@ -131,6 +141,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token,
       user,
       isRestoring,
+      restoreNotice,
+      dismissRestoreNotice,
       splashComplete,
       isDemo,
       isRegisteredProfile,
@@ -140,7 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       enterDemo,
     }),
-    [token, user, isRestoring, splashComplete, isDemo, isRegisteredProfile, signIn, createAccount, signOut, enterDemo],
+    [token, user, isRestoring, restoreNotice, dismissRestoreNotice, splashComplete, isDemo, isRegisteredProfile, signIn, createAccount, signOut, enterDemo],
   );
 
   return (

@@ -1,13 +1,13 @@
 import { isValidCpf } from './formatters';
 import type { TransactionListItem } from './ui';
 
-export type LedgerShortcut = 'pay' | 'pix' | 'digital-card' | 'transfer' | 'invest' | 'invoice' | 'manage-card' | 'help' | 'invoice-pay' | 'invoice-plan' | 'pix-keys';
-export type MoneyKind = 'pay' | 'pix' | 'transfer' | 'invest' | 'redeem' | 'invoice-pay';
+export type LedgerShortcut = 'pay' | 'pix' | 'digital-card' | 'transfer' | 'invest' | 'invoice' | 'manage-card' | 'help' | 'invoice-pay' | 'invoice-plan' | 'pix-keys' | 'deposit';
+export type MoneyKind = 'pay' | 'pix' | 'transfer' | 'invest' | 'redeem' | 'invoice-pay' | 'deposit';
 export type LedgerCommand =
   | { kind: 'pay'; destination: string; cents: number }
   | { kind: 'pix'; destination: string; cents: number; favorite?: boolean }
   | { kind: 'transfer'; name: string; agency: string; account: string; cents: number }
-  | { kind: 'invest' | 'redeem' | 'invoice-pay'; cents: number };
+  | { kind: 'invest' | 'redeem' | 'invoice-pay' | 'deposit'; cents: number };
 export type Receipt = { id: string; kind: MoneyKind; detail: string; cents: number; date: string };
 export type LedgerSnapshot = {
   balance: number;
@@ -24,6 +24,7 @@ export const ledgerLabels: Record<LedgerShortcut, string> = {
   pay: 'Pagar boleto', pix: 'PIX', transfer: 'Transferir', 'digital-card': 'Cartão Digital',
   'manage-card': 'Gestão do Cartão', invest: 'Investir', invoice: 'Minha Fatura', help: 'Ajuda',
   'invoice-pay': 'Pagar fatura', 'invoice-plan': 'Parcelar fatura', 'pix-keys': 'Minhas chaves PIX',
+  deposit: 'Adicionar saldo simulado',
 };
 
 export function parseMoney(value: string) {
@@ -96,7 +97,7 @@ export function validateCommand(command: LedgerCommand, state: Pick<LedgerSnapsh
     detail = 'Resgate de investimento';
     if (cents > state.invested) throw new Error('Saldo investido insuficiente.');
   }
-  if (kind !== 'redeem' && cents > state.balance) throw new Error('Saldo disponível insuficiente.');
+  if (kind !== 'redeem' && kind !== 'deposit' && cents > state.balance) throw new Error('Saldo disponível insuficiente.');
   return detail;
 }
 

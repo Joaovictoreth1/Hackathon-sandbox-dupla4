@@ -24,7 +24,7 @@ import { useSession } from '../auth/AuthProvider';
 import { LoginKeyboardAvoidingView } from './LoginKeyboardAvoidingView';
 
 export function LoginScreen({ onCreateAccount }: { onCreateAccount?: () => void }) {
-  const { signIn, enterDemo } = useSession();
+  const { signIn, enterDemo, restoreNotice, dismissRestoreNotice } = useSession();
   const { colors } = useTheme();
   const [cpf, setCpf] = useState('');
   const [password, setPassword] = useState('');
@@ -36,6 +36,7 @@ export function LoginScreen({ onCreateAccount }: { onCreateAccount?: () => void 
 
   const submit = async () => {
     if (loading) return;
+    dismissRestoreNotice();
     setAuthError('');
     const isMockTestCpf = cpf.replace(/\D/g, '') === DEMO_CPF;
     if (!isValidCpf(cpf) && !isMockTestCpf) {
@@ -90,6 +91,8 @@ export function LoginScreen({ onCreateAccount }: { onCreateAccount?: () => void 
             <FeedbackBanner message={authError} tone="error" />
           </View>
         ) : null}
+
+        {restoreNotice ? <FeedbackBanner message={restoreNotice} tone="info" /> : null}
 
         <View style={[styles.form, compact ? styles.compactForm : authError ? styles.formAfterError : styles.formDefault]}>
           <TextInput

@@ -1,11 +1,17 @@
 /// <reference types="node" />
 
 import { installmentAmounts, normalizePixKey, parseMoney, readBoleto } from '../ledger';
+import { formatDateLong } from '../formatters';
 import { authenticateLocalProfile, createLocalProfile, migrateLedger, openLedger, readLocalProfile } from '../ledgerRepository';
 import type { LedgerDatabase } from '../ledgerRepository';
 
 const sqlite = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
 const crypto = process.getBuiltinModule('node:crypto') as typeof import('node:crypto');
+const hash = async (value: string) => crypto.createHash('sha256').update(value).digest('hex');
+const passwords = {
+  legacyDigest: hash,
+  derive: async (password: string, salt: string) => crypto.pbkdf2Sync(password, salt, 2, 32, 'sha256').toString('hex'),
+};
 const barcode = '00195000000000015001234567890123456789012345';
 
 function inMemoryDatabase() {
@@ -44,20 +50,26 @@ it('validates Brazilian values, Pix key formats and boleto check digits', () => 
 
 it('links the demo wallet to its profile, preserves leading zeroes and rejects duplicate CPFs', async () => {
   const { db, close } = inMemoryDatabase();
-  const hash = async (value: string) => crypto.createHash('sha256').update(value).digest('hex');
   try {
     await migrateLedger(db);
     await openLedger(db, 'demo');
-    const demo = await authenticateLocalProfile(db, '000.000.000-00', '123456', hash);
+    const demo = await authenticateLocalProfile(db, '000.000.000-00', '123456', passwords);
     expect(demo).toMatchObject({ id: '1', name: 'Bruno' });
-    expect(await authenticateLocalProfile(db, '000.000.000-00', 'errada', hash)).toBeNull();
+    expect(await authenticateLocalProfile(db, '000.000.000-00', 'errada', passwords)).toBeNull();
     expect(await db.getFirstAsync('SELECT perfil_id FROM accounts WHERE owner = ?', 'demo')).toEqual({ perfil_id: 1 });
     const cpf = '01234567890';
     const insert = 'INSERT INTO perfil(nome, cpf, senha_hash, senha_salt) VALUES (?, ?, ?, ?)';
     await db.runAsync(insert, 'Pessoa Teste', cpf, await hash('salt:teste'), 'salt');
     expect(await db.getFirstAsync('SELECT cpf, typeof(cpf) AS tipo FROM perfil WHERE cpf = ?', cpf))
       .toEqual({ cpf, tipo: 'text' });
-    expect(await authenticateLocalProfile(db, '012.345.678-90', 'teste', hash)).toMatchObject({ name: 'Pessoa Teste' });
+    expect(await authenticateLocalProfile(db, '012.345.678-90', 'errada', passwords)).toBeNull();
+    expect(await db.getFirstAsync('SELECT senha_hash FROM perfil WHERE cpf = ?', cpf)).toEqual({ senha_hash: await hash('salt:teste') });
+    expect(await authenticateLocalProfile(db, '012.345.678-90', 'teste', passwords)).toMatchObject({ name: 'Pessoa Teste' });
+    expect(await db.getFirstAsync('SELECT senha_hash FROM perfil WHERE cpf = ?', cpf))
+      .toEqual({ senha_hash: 'pbkdf2-sha256-v1:' + await passwords.derive('teste', 'salt') });
+    expect(await authenticateLocalProfile(db, '012.345.678-90', 'teste', {
+      ...passwords, legacyDigest: jest.fn().mockRejectedValue(new Error('legacy digest called')),
+    })).toMatchObject({ name: 'Pessoa Teste' });
     await expect(db.runAsync(insert, 'Duplicado', cpf, 'hash', 'salt')).rejects.toThrow('UNIQUE');
   } finally {
     close();
@@ -66,24 +78,26 @@ it('links the demo wallet to its profile, preserves leading zeroes and rejects d
 
 it('validates sign-up, salts credentials and starts an isolated local wallet', async () => {
   const { db, close } = inMemoryDatabase();
-  const hash = async (value: string) => crypto.createHash('sha256').update(value).digest('hex');
   const signup = { name: 'Pessoa Local', cpf: '529.982.247-25', password: 'teste123', confirmation: 'teste123' };
   try {
     await migrateLedger(db);
-    await expect(createLocalProfile(db, { ...signup, cpf: '111.111.111-11' }, 'salt', hash)).rejects.toThrow('CPF inválido');
-    await expect(createLocalProfile(db, { ...signup, password: '12345' }, 'salt', hash)).rejects.toThrow('6 a 128');
-    await expect(createLocalProfile(db, { ...signup, confirmation: 'outra' }, 'salt', hash)).rejects.toThrow('não coincidem');
-    const profile = await createLocalProfile(db, signup, 'salt-novo', hash);
+    await expect(createLocalProfile(db, { ...signup, cpf: '111.111.111-11' }, 'salt', passwords)).rejects.toThrow('CPF inválido');
+    await expect(createLocalProfile(db, { ...signup, password: '12345' }, 'salt', passwords)).rejects.toThrow('6 a 128');
+    await expect(createLocalProfile(db, { ...signup, confirmation: 'outra' }, 'salt', passwords)).rejects.toThrow('não coincidem');
+    const profile = await createLocalProfile(db, signup, 'salt-novo', passwords);
     expect(await readLocalProfile(db, profile.id)).toEqual(profile);
-    expect(await authenticateLocalProfile(db, '52998224725', signup.password, hash)).toEqual(profile);
-    expect(await authenticateLocalProfile(db, '52998224725', 'errada', hash)).toBeNull();
-    expect(await authenticateLocalProfile(db, '99999999999', 'errada', hash)).toBeUndefined();
+    expect(await authenticateLocalProfile(db, '52998224725', signup.password, passwords)).toEqual(profile);
+    expect(await authenticateLocalProfile(db, '52998224725', 'errada', passwords)).toBeNull();
+    expect(await authenticateLocalProfile(db, '99999999999', 'errada', passwords)).toBeUndefined();
     expect(await db.getFirstAsync('SELECT senha_hash, senha_salt FROM perfil WHERE id = ?', profile.id))
-      .toEqual({ senha_hash: await hash('salt-novo:teste123'), senha_salt: 'salt-novo' });
-    await expect(createLocalProfile(db, { ...signup, cpf: '52998224725' }, 'outro-salt', hash)).rejects.toThrow('Já existe');
-    expect(await (await openLedger(db, `profile:${profile.id}`)).snapshot()).toMatchObject({
-      balance: 10_000, due: 0, favorites: [], receipts: [], card: { blocked: 0, number: expect.stringMatching(/^0000 /) },
+      .toEqual({ senha_hash: 'pbkdf2-sha256-v1:' + await passwords.derive('teste123', 'salt-novo'), senha_salt: 'salt-novo' });
+    await expect(createLocalProfile(db, { ...signup, cpf: '52998224725' }, 'outro-salt', passwords)).rejects.toThrow('Já existe');
+    const wallet = await openLedger(db, `profile:${profile.id}`);
+    expect(await wallet.snapshot()).toMatchObject({
+      balance: 10_000, due: 3_250, favorites: [], receipts: [], card: { blocked: 0, number: expect.stringMatching(/^0000 /) },
     });
+    await wallet.execute({ kind: 'invoice-pay', cents: 3_250 }, 'first-payment');
+    expect(await wallet.snapshot()).toMatchObject({ balance: 6_750, due: 0 });
   } finally {
     close();
   }
@@ -109,6 +123,38 @@ it('persists receipts and balances per owner, and refuses duplicate or overdraft
       balance: 41000, receipts: [{ id: 'c' }, { id: 'a' }], movements: [{ valor: 5 }, { valor: 15 }],
     });
     expect(await (await openLedger(db, 'api:other')).snapshot()).toMatchObject({ balance: 43000, receipts: [] });
+  } finally {
+    close();
+  }
+});
+
+it('tops up an existing simulated wallet and settles its full invoice in multiple payments', async () => {
+  const { db, close } = inMemoryDatabase();
+  try {
+    await migrateLedger(db);
+    const repo = await openLedger(db, 'api:customer');
+    await repo.execute({ kind: 'deposit', cents: 100_000 }, 'deposit');
+    await repo.execute({ kind: 'deposit', cents: 100_000 }, 'deposit');
+    expect(await repo.snapshot()).toMatchObject({ balance: 143_000, movements: [{ tipo: 'credito', valor: 1000 }] });
+    await repo.execute({ kind: 'invoice-pay', cents: 100_000 }, 'part-1');
+    await repo.execute({ kind: 'deposit', cents: 20_000 }, 'deposit-2');
+    await repo.execute({ kind: 'invoice-pay', cents: 54_032 }, 'part-2');
+    expect(await repo.snapshot()).toMatchObject({ balance: 8_968, due: 0 });
+  } finally {
+    close();
+  }
+});
+
+it('keeps the receipt timestamp so the statement groups it by the device-local day', async () => {
+  const { db, close } = inMemoryDatabase();
+  try {
+    await migrateLedger(db);
+    const repo = await openLedger(db, 'demo');
+    const date = '2026-04-01T01:30:00.000Z';
+    await db.runAsync('INSERT INTO transactions VALUES (?, ?, ?, ?, ?, ?)', 'demo', 'late', 'invoice-pay', 'Fatura', 100, date);
+    const { movements } = await repo.snapshot();
+    expect(movements[0].data).toBe(date);
+    expect(formatDateLong(movements[0].data)).toBe(formatDateLong(date));
   } finally {
     close();
   }
