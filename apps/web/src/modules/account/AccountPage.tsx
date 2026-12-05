@@ -27,7 +27,7 @@ export default function AccountPage({ service, onError }: ModuleProps<AccountMod
       {account.state.status === 'error' ? <Alert message={account.state.message} onRetry={account.retry} /> : null}
       {account.state.status === 'success' ? (data ? (
         <div className="mb-5 grid gap-4 md:grid-cols-[1.1fr_1fr] sm:gap-5">
-          <Card className="vela-mint border-transparent">
+          <Card className="senior-mint border-transparent">
             <span className="mb-5 grid size-11 place-items-center rounded-full bg-surface text-positive"><Wallet size={22} aria-hidden="true" /></span>
             <h2 className="text-sm font-extrabold">Saldo da conta</h2>
             <p className="mt-1 font-display text-4xl font-bold tracking-tight wrap-anywhere tabular-nums sm:text-5xl">{money(data.balance)}</p>

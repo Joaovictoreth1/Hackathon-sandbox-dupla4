@@ -91,7 +91,7 @@ export function Button({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? colors.text : colors.primaryDark} />
+        <ActivityIndicator color={variant === 'primary' ? colors.onPrimary : colors.primaryDark} />
       ) : (
         <Text style={variant === 'primary' ? styles.buttonText : styles.buttonSecondaryText}>{title}</Text>
       )}
@@ -155,16 +155,13 @@ export function FeedbackBanner({
   );
 }
 
-export function BrandWordmark({ compact = false }: { compact?: boolean }) {
+export function BrandWordmark({ compact = false, onDark = false }: { compact?: boolean; onDark?: boolean }) {
   return (
     <View style={styles.brandRow}>
-      <View style={[styles.brandBadge, compact && styles.brandBadgeCompact]}>
-        <Text style={[styles.brandBadgeText, compact && styles.brandBadgeTextCompact]}>P</Text>
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.brandBadge, compact && styles.brandBadgeCompact]}>
+        <Text style={[styles.brandBadgeText, compact && styles.brandBadgeTextCompact]}>S</Text>
       </View>
-      <View>
-        <Text style={[styles.brandTitle, compact && styles.brandTitleCompact]}>Portal do Cartão</Text>
-        {!compact ? <Text variant="caption" style={styles.brandSubtitle}>Credsystem Digital</Text> : null}
-      </View>
+      <Text style={[styles.brandTitle, compact && styles.brandTitleCompact, onDark && styles.onDark]}>Senior Bank</Text>
     </View>
   );
 }
@@ -205,8 +202,8 @@ export function ShortcutStrip({
   );
 }
 
-export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+export function Card({ children, style, tone = 'plain' }: { children: React.ReactNode; style?: ViewStyle; tone?: 'plain' | 'night' | 'warm' | 'mint' }) {
+  return <View style={[styles.card, styles[tone], style]}>{children}</View>;
 }
 
 export function ListItem({
@@ -273,20 +270,20 @@ const styles = StyleSheet.create({
   screenContent: { flex: 1, padding: spacing.lg, gap: spacing.md },
   noPadding: { padding: 0 },
   screenScroll: { flexGrow: 1 },
-  title: { color: colors.text, fontSize: typography.title, fontWeight: '700' },
+  title: { color: colors.text, fontSize: typography.title, fontWeight: '800', letterSpacing: -1.3 },
   heading: { color: colors.text, fontSize: typography.heading, fontWeight: '700' },
   body: { color: colors.text, fontSize: typography.body },
   caption: { color: colors.muted, fontSize: typography.caption },
   button: {
-    minHeight: loginDesign.fieldHeight,
-    borderRadius: loginDesign.radius,
+    minHeight: 48,
+    borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
     backgroundColor: colors.primary,
   },
   buttonSecondary: { backgroundColor: colors.primaryLight },
-  buttonText: { color: colors.text, fontSize: typography.body, fontWeight: '600' },
+  buttonText: { color: colors.onPrimary, fontSize: typography.body, fontWeight: '700' },
   buttonSecondaryText: { color: colors.primaryDark, fontSize: typography.body, fontWeight: '700' },
   disabled: { opacity: 0.55 },
   inputWrap: { gap: spacing.xs },
@@ -296,18 +293,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: loginDesign.radius,
-    backgroundColor: colors.background,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
     color: colors.text,
     fontSize: loginDesign.fieldSize,
   },
-  inputFocused: { borderColor: colors.accent },
+  inputFocused: { borderColor: colors.brand },
   inputError: { borderColor: colors.danger, borderWidth: 1.5 },
   errorText: { color: colors.danger, fontSize: typography.caption, fontWeight: '600' },
   banner: {
     width: '100%',
-    borderRadius: loginDesign.radius,
-    padding: spacing.sm,
+    borderRadius: radii.lg,
+    borderBottomLeftRadius: 5,
+    padding: spacing.md,
   },
   bannerInfo: { backgroundColor: colors.infoBg },
   bannerError: { backgroundColor: colors.errorBg },
@@ -318,17 +316,17 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radii.md,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.peach,
     alignItems: 'center',
     justifyContent: 'center',
   },
   brandBadgeCompact: { width: 32, height: 32, borderRadius: 10 },
-  brandBadgeText: { color: colors.text, fontSize: 20, fontWeight: '800' },
+  brandBadgeText: { color: colors.primary, fontSize: 20, fontWeight: '800' },
   brandBadgeTextCompact: { fontSize: 16 },
-  brandTitle: { color: colors.primaryDark, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
-  brandTitleCompact: { fontSize: 16 },
-  brandSubtitle: { color: colors.muted, fontSize: typography.small },
-  shortcutSection: { gap: spacing.sm },
+  brandTitle: { color: colors.text, fontSize: 28, fontWeight: '800', letterSpacing: -1.2 },
+  brandTitleCompact: { fontSize: 20, letterSpacing: -0.5 },
+  onDark: { color: colors.onPrimary },
+  shortcutSection: { gap: spacing.sm, backgroundColor: colors.surface, padding: spacing.md, borderRadius: 22, borderBottomLeftRadius: 8 },
   shortcutSectionTitle: { color: colors.text, fontSize: typography.label, fontWeight: '700' },
   shortcutStrip: { gap: 12, paddingVertical: 2 },
   shortcutPill: { width: 72, alignItems: 'center', gap: 6 },
@@ -343,10 +341,29 @@ const styles = StyleSheet.create({
   shortcutIconText: { color: colors.primaryDark, fontSize: 20, fontWeight: '700' },
   shortcutLabel: { color: colors.text, fontSize: 12, textAlign: 'center', lineHeight: 15 },
   card: {
-    borderRadius: radii.lg,
+    borderRadius: 26,
+    borderBottomLeftRadius: 8,
     padding: spacing.md,
-    backgroundColor: colors.surfaceTint,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
     gap: spacing.sm,
+  },
+  plain: {},
+  night: {
+    backgroundColor: colors.night,
+    borderColor: 'transparent',
+    experimental_backgroundImage: `linear-gradient(135deg, ${colors.night}, ${colors.nightEnd})`,
+  },
+  warm: {
+    backgroundColor: colors.warm,
+    borderColor: 'transparent',
+    experimental_backgroundImage: `linear-gradient(135deg, ${colors.warm}, ${colors.warmEnd})`,
+  },
+  mint: {
+    backgroundColor: colors.mint,
+    borderColor: 'transparent',
+    experimental_backgroundImage: `linear-gradient(135deg, ${colors.mint}, ${colors.mintEnd})`,
   },
   listItem: {
     minHeight: 60,
@@ -363,7 +380,7 @@ const styles = StyleSheet.create({
   listTrailing: { maxWidth: '50%', alignItems: 'flex-end' },
   listTrailingText: { fontSize: typography.label, fontWeight: '700', color: colors.text },
   muted: { color: colors.muted },
-  state: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.lg },
+  state: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.lg, backgroundColor: colors.surface, borderRadius: 22, borderBottomLeftRadius: 8 },
   skeleton: { gap: spacing.md, padding: spacing.lg, borderRadius: radii.md, backgroundColor: colors.surface },
   skeletonTitle: { width: '42%', height: 16, borderRadius: radii.sm, backgroundColor: colors.surfaceElevated },
   skeletonBar: { height: 32, borderRadius: radii.sm, backgroundColor: colors.surfaceElevated },

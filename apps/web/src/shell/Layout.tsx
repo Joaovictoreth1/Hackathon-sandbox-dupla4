@@ -17,12 +17,12 @@ export function Layout({ session, notice, canUseApi, signOut, toggleMode }: {
       <a className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:m-3 focus:rounded-lg focus:bg-surface focus:p-3" href="#main-content"
         onClick={(event) => { event.preventDefault(); document.getElementById('main-content')?.focus(); }}>Pular para o conteúdo</a>
       <aside className="lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:p-4">
-        <div className="vela-night flex min-h-full flex-col lg:rounded-[1.8rem_1.8rem_1.8rem_0.65rem]">
+        <div className="senior-night flex min-h-full flex-col lg:rounded-[1.8rem_1.8rem_1.8rem_0.65rem]">
         <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-7 lg:px-6 lg:pt-8">
           <Brand />
           <button type="button" onClick={signOut} className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20 lg:hidden" aria-label="Sair"><LogOut size={19} aria-hidden="true" /></button>
         </div>
-        <nav aria-label="Menu principal" className="main-nav vela-glass mobile-safe-bottom fixed inset-x-2 bottom-1 z-10 grid grid-cols-3 gap-1 rounded-[1.35rem] border border-line p-1.5 text-ink shadow-lg lg:static lg:mx-4 lg:mt-9 lg:flex lg:flex-col lg:border-white/15 lg:bg-transparent lg:p-1 lg:text-on-primary lg:shadow-none">
+        <nav aria-label="Menu principal" className="main-nav senior-glass mobile-safe-bottom fixed inset-x-2 bottom-1 z-10 grid grid-cols-3 gap-1 rounded-[1.35rem] border border-line p-1.5 text-ink shadow-lg lg:static lg:mx-4 lg:mt-9 lg:flex lg:flex-col lg:border-white/15 lg:bg-transparent lg:p-1 lg:text-on-primary lg:shadow-none">
           {links.map(({ to, label, icon: Icon }) => (
             <NavLink to={to} key={to} end={to === '/'} className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center text-xs font-bold transition hover:bg-soft hover:text-brand lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-sm">
               <Icon size={20} aria-hidden="true" />{label}

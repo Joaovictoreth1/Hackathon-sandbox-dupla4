@@ -1,21 +1,21 @@
 @import "tailwindcss";
 
-@theme {
-  --color-canvas: #f8f4ed;
-  --color-surface: #fffdf8;
-  --color-ink: #251d2d;
-  --color-muted: #655968;
-  --color-brand: #533681;
-  --color-primary: #36224d;
-  --color-on-primary: #fffaf4;
-  --color-line: #ded3cb;
-  --color-soft: #eee5f8;
-  --color-accent: #ead9ff;
-  --color-peach: #ffdac6;
-  --color-mint: #e3f1e7;
-  --color-danger: #8a2838;
-  --color-danger-soft: #fde8e8;
-  --color-positive: #255b46;
+@theme inline {
+  --color-canvas: var(--senior-canvas);
+  --color-surface: var(--senior-surface);
+  --color-ink: var(--senior-ink);
+  --color-muted: var(--senior-muted);
+  --color-brand: var(--senior-brand);
+  --color-primary: var(--senior-primary);
+  --color-on-primary: var(--senior-onPrimary);
+  --color-line: var(--senior-line);
+  --color-soft: var(--senior-soft);
+  --color-accent: var(--senior-accent);
+  --color-peach: var(--senior-peach);
+  --color-mint: var(--senior-mint);
+  --color-danger: var(--senior-danger);
+  --color-danger-soft: var(--senior-dangerSoft);
+  --color-positive: var(--senior-positive);
   --radius-panel: 1.75rem;
   --font-sans: "Manrope", system-ui, sans-serif;
   --font-display: "Space Grotesk", system-ui, sans-serif;
@@ -30,28 +30,28 @@
 }
 
 .bubble { border-radius: 1.75rem 1.75rem 1.75rem 0.6rem; }
-.vela-glass { background: color-mix(in srgb, var(--color-surface) 88%, transparent); backdrop-filter: blur(14px); }
-.vela-panel { box-shadow: 0 18px 48px -40px rgb(48 27 67 / 45%); }
-.vela-night {
-  color: var(--color-on-primary);
-  background: radial-gradient(ellipse at 90% 100%, #62477a 0, transparent 65%), #2c2038;
+.senior-glass { background: color-mix(in srgb, var(--senior-surface) 88%, transparent); backdrop-filter: blur(14px); }
+.senior-panel { box-shadow: 0 18px 48px -40px rgb(48 27 67 / 45%); }
+.senior-night {
+  color: var(--senior-onPrimary);
+  background: radial-gradient(ellipse at 90% 100%, var(--senior-nightEnd) 0, transparent 65%), var(--senior-night);
 }
-.vela-warm { background: linear-gradient(135deg, #f7e5fa 0%, #f8e9e0 58%, #ffdbc8 100%); }
-.vela-mint { background: linear-gradient(138deg, #edf6e8, #d5ebdf); }
-.vela-card-art {
+.senior-warm { background: linear-gradient(135deg, var(--senior-warm) 0%, #f8e9e0 58%, var(--senior-warmEnd) 100%); }
+.senior-mint { background: linear-gradient(138deg, var(--senior-mint), var(--senior-mintEnd)); }
+.senior-card-art {
   background:
     radial-gradient(ellipse at 110% 130%, #b982a6, transparent 64%),
     repeating-radial-gradient(ellipse at 106% 128%, transparent 0 20px, rgb(255 255 255 / 13%) 21px 22px, transparent 23px 31px),
     linear-gradient(135deg, #30223b, #5a3d72);
-  color: var(--color-on-primary);
+  color: var(--senior-onPrimary);
 }
-.vela-orbit {
+.senior-orbit {
   border-radius: 50%;
   background: repeating-radial-gradient(ellipse at center, transparent 0 11%, rgb(255 245 239 / 47%) 11.5% 12%, transparent 12.5% 17%),
     radial-gradient(circle at 28% 24%, #ffe3bb 3%, #efa3b1 46%, #8e6ab3 78%);
   box-shadow: 0 0 60px rgb(243 186 213 / 35%);
 }
-.vela-night :focus-visible { outline-color: var(--color-accent); }
+.senior-night :focus-visible { outline-color: var(--senior-accent); }
 .screen-reveal { animation: screen-reveal 300ms ease-out both; }
 @keyframes screen-reveal {
   from { opacity: 0; transform: translateY(6px); }
@@ -59,12 +59,12 @@
 }
 
 .main-nav a[aria-current="page"] { @apply bg-soft text-brand font-extrabold; }
-.main-nav a:focus-visible { outline-color: var(--color-brand); }
+.main-nav a:focus-visible { outline-color: var(--senior-brand); }
 .mobile-safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
 
 @media (min-width: 64rem) {
-  .main-nav.vela-glass { background: rgb(255 255 255 / 5%); }
-  .main-nav a:focus-visible { outline-color: var(--color-accent); }
+  .main-nav.senior-glass { background: rgb(255 255 255 / 5%); }
+  .main-nav a:focus-visible { outline-color: var(--senior-accent); }
 }
 
 @media (prefers-reduced-motion: reduce) {

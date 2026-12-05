@@ -1,6 +1,6 @@
-# Senior bank — Hackathon Credsystem 2026
+# Senior Bank — Hackathon Credsystem 2026
 
-> *Senior bank é o projeto de banco digital para o Hackathon Credsystem. Reúne um app Android (React Native 0.81.5 e Expo SDK 54) e um frontend web (React 19, Vite e Tailwind CSS). Ambos usam TypeScript, módulos de conta e cartões isolados, carregamento sob demanda, contenção de falhas por módulo e uma Anti-Corruption Layer (ACL) para os dados da API.
+> **Senior Bank** é o projeto de banco digital para o Hackathon Credsystem. Reúne um app Android (React Native 0.81.5 e Expo SDK 54) e um frontend web (React 19, Vite e Tailwind CSS). Ambos usam TypeScript, módulos de conta e cartões isolados, carregamento sob demanda, contenção de falhas por módulo e uma Anti-Corruption Layer (ACL) para os dados da API.
 
 ![React Native](https://img.shields.io/badge/React%20Native-0.81.5-61DAFB?logo=react&logoColor=white)
 ![Expo SDK](https://img.shields.io/badge/Expo%20SDK-54-000020?logo=expo&logoColor=white)
@@ -14,7 +14,7 @@
 - **Pipeline de CI (GitHub Actions):** [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)
 - **Validação de Fronteiras entre Módulos:** [`scripts/check-boundaries.mjs`](./scripts/check-boundaries.mjs)
 - **Variáveis de Ambiente de Referência:** [Android](./.env.example) · [Web](./apps/web/.env.example)
-- **Web:** [Guia do workspace](./apps/web/README.md) · [Workflow de GitHub Pages](./.github/workflows/deploy-pages.yml)
+- **Web:** [Senior Bank ao vivo no GitHub Pages](https://joaovictoreth1.github.io/Hackathon-sandbox-dupla4/) · [Guia do workspace](./apps/web/README.md) · [Workflow de GitHub Pages](./.github/workflows/deploy-pages.yml)
 
 ---
 
@@ -38,18 +38,18 @@
 
 ## 1. Visão Geral da Solução
 
-O **Vela** oferece consulta de conta e cartões em dois clientes. No Android, o fluxo principal é:
+O **Senior Bank** oferece consulta de conta e cartões em dois clientes. No Android, o fluxo principal é:
 
 ```text
 Splash Screen ──► Login (CPF + Senha) ──► Home ──┬──► Minha Conta (@dupla4/account)
                                                  └──► Meus Cartões (@dupla4/cards)
 ```
 
-- **Experiência em PT-BR:** o Android mantém o protótipo escuro oficial, do splash (`12841:13007`) ao login (`12841:12770`) e ao erro (`12841:12783`). A web tem um layout próprio da Vela, com os mesmos fluxos de autenticação, privacidade de valores, conta e cartões.
+- **Experiência em PT-BR:** Android e web usam a identidade Senior Bank. O splash (`12841:13007`), o login (`12841:12770`) e o erro (`12841:12783`) mantêm os fluxos, as mensagens de autenticação e as marcas parceiras do protótipo oficial.
 - **Integração oficial com a API Credsystem + ACL:** todos os payloads da API oficial (`POST /login`, `GET /home`, `GET /contas`, `GET /contas/{id}/saldo`, `GET /contas/{id}/transacoes`, `GET /cartoes`, `GET /cartoes/{id}`, `GET /cartoes/{id}/faturas-anteriores`) usam `AuthHeader: Bearer <token>` e passam por uma *Anti-Corruption Layer* (`packages/core/src/dto.ts` e mappers de domínio) que normaliza respostas desconhecidas, descarta registros inválidos e preserva valores monetários ausentes como desconhecidos (`—`) em vez de mascará-los como `R$ 0,00`.
-- **Modo Demo opcional para fallback/offline:** definindo `EXPO_PUBLIC_USE_MOCKS=true` (ou na web via botão de modo demonstração), o app opera com adaptadores locais determinísticos alinhados ao contrato real da API.
+- **Modo Demo opcional para fallback/offline:** ambos os clientes oferecem acesso à demonstração com adaptadores locais determinísticos. No Android, uma falha de rede oferece a opção sem substituir automaticamente a sessão real.
 - **Responsividade Android:** proteção de áreas seguras (`SafeAreaProvider` / `SafeAreaView`), ajuste de teclado (`KeyboardAvoidingView`), escala fluida (`useResponsiveScale`), listagem performática com `FlatList` e prevenção de quebra/overflow em valores monetários e numerações de cartão (`adjustsFontSizeToFit` + `numberOfLines={1}`).
-- **Design System:** o Android mantém a identidade do Figma; a web usa a identidade visual Vela com as mensagens de autenticação e marcas parceiras do protótipo.
+- **Design System:** a paleta quente, os gradientes suaves e os cartões com cantos assimétricos da web agora também aparecem no Android.
 - **Web responsiva:** o fluxo vai da tela de login ao **Início**, com os módulos **Minha conta** e **Meus cartões** conectados à API real (com proxy `/api` em desenvolvimento local e fallback automático para demonstração caso haja bloqueio de CORS no navegador).
 
 ---
@@ -215,13 +215,15 @@ cd android
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 
-# 3. Gerar APK de Release (bundle JS embutido; exige keystore de assinatura configurada fora do Git)
+# 3. Gerar APK de Release (bundle JS embutido, sem Metro)
 ./gradlew assembleRelease
 ```
 
 Os artefatos gerados ficam em:
 - **Debug:** `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`
 - **Release:** `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`
+
+Para instalar no celular, transfira o APK **release** e abra o arquivo no Android. Se solicitado, permita temporariamente a instalação de apps dessa origem. Via USB com depuração habilitada, use `adb install -r app/build/outputs/apk/release/app-release.apk` a partir da pasta `apps/mobile/android`. O projeto gerado pelo Expo usa a chave de debug para instalação de demonstração; para distribuição de produção, configure uma chave de release fora do Git. Uma versão instalada com outra assinatura precisa ser desinstalada antes de instalar este APK.
 
 ---
 
@@ -236,9 +238,9 @@ Fluxo oficial consumido após autenticação (`POST /login` + header `AuthHeader
 - **Conta (`GET /contas`, `GET /contas/{contaId}/saldo`, `GET /contas/{contaId}/transacoes`):** conta corrente, saldo, limite e lançamentos (`ENTRADA`/`SAIDA`).
 - **Cartões (`GET /cartoes`, `GET /cartoes/{id}`, `GET /cartoes/{id}/faturas-anteriores`):** cartão, parceiro, limites total e disponível, vencimento, melhor dia de compra, gastos da fatura atual e faturas anteriores.
 
-### 7.2 Modo Demo / Mock (Opcional via `EXPO_PUBLIC_USE_MOCKS=true`)
+### 7.2 Modo Demo / Mock
 
-Para testes offline ou demonstração sem rede, defina `EXPO_PUBLIC_USE_MOCKS=true` em `apps/mobile/.env` e use:
+Para testes offline ou demonstração sem rede, toque em **Entrar na demonstração** na tela de login; não é preciso preencher CPF ou senha. Para testar o formulário com dados simulados, defina `EXPO_PUBLIC_USE_MOCKS=true` em `apps/mobile/.env` e use:
 
 | Campo | Valor de Teste (Mock) |
 | --- | --- |
@@ -332,7 +334,7 @@ Hackathon-sandbox-dupla4/
 
 ### 9.2 Design System Tokenizado
 
-- O Android aplica os tokens do Figma em `packages/core/src/theme.ts`. A web usa os tokens próprios da Vela em `apps/web/src/core/design-system/tokens.css` e reutiliza textos de autenticação e marcas parceiras de `packages/core-design-system`.
+- A paleta Senior Bank em `packages/core-design-system/tokens.ts` abastece o Android por `packages/core/src/theme.ts` e a web por `apps/web/src/core/design-system/tokens.css`. A cópia de autenticação e os logotipos Credsystem e Portal do Cartão vêm do design system do protótipo.
 - O Figma especifica Averta Std; sem o arquivo da fonte, o Android usa a fonte do sistema. A web usa Manrope e Space Grotesk, com fallback para a fonte do sistema.
 
 ### 9.3 Responsividade Android
@@ -484,7 +486,7 @@ A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackath
      apps/mobile/android/app/build/outputs/apk/release/app-release.apk \
      --app "$FIREBASE_APP_ID" \
      --groups "$FIREBASE_TESTER_GROUP" \
-     --release-notes "Build Hackathon Credsystem 2026 - Vela"
+     --release-notes "Build Hackathon Credsystem 2026 - Senior Bank"
    ```
 
 ---

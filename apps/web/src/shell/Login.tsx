@@ -50,8 +50,8 @@ export function Login({ mode, canUseApi, notice, onLogin, onDemo, onModeChange }
 
   return (
     <main className="mx-auto grid min-h-dvh max-w-[96rem] items-stretch gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-      <div className="vela-night relative isolate flex min-h-40 flex-col justify-between overflow-hidden rounded-[2rem_2rem_2rem_0.8rem] p-5 sm:p-8 lg:sticky lg:top-6 lg:min-h-[calc(100dvh-3rem)] lg:self-start lg:p-12">
-        <div className="vela-orbit pointer-events-none absolute -top-8 -right-11 -z-10 size-44 opacity-65 lg:top-auto lg:-right-8 lg:bottom-[13%] lg:size-[clamp(15rem,29vw,30rem)]" aria-hidden="true" />
+      <div className="senior-night relative isolate flex min-h-40 flex-col justify-between overflow-hidden rounded-[2rem_2rem_2rem_0.8rem] p-5 sm:p-8 lg:sticky lg:top-6 lg:min-h-[calc(100dvh-3rem)] lg:self-start lg:p-12">
+        <div className="senior-orbit pointer-events-none absolute -top-8 -right-11 -z-10 size-44 opacity-65 lg:top-auto lg:-right-8 lg:bottom-[13%] lg:size-[clamp(15rem,29vw,30rem)]" aria-hidden="true" />
         <Brand />
         <div className="mt-5 lg:my-auto lg:max-w-[28rem] lg:py-10">
           <p className="mb-4 hidden items-center gap-2 text-xs font-extrabold tracking-[0.19em] text-accent uppercase lg:flex"><Sparkles size={15} aria-hidden="true" /> Seu dinheiro, seu ritmo</p>
@@ -61,8 +61,8 @@ export function Login({ mode, canUseApi, notice, onLogin, onDemo, onModeChange }
         <div className="hidden lg:block"><PartnerMarks /></div>
       </div>
       <div className="screen-reveal mx-auto flex w-full max-w-lg min-w-0 flex-col justify-center px-1 py-3 sm:px-5 lg:py-12">
-        <div className="bubble vela-panel border border-line bg-surface p-5 sm:p-8">
-          <p className="mb-3 text-xs font-extrabold tracking-[0.15em] text-brand uppercase">{mode === 'api' ? 'Acesso à Vela' : 'Conheça a Vela'}</p>
+        <div className="bubble senior-panel border border-line bg-surface p-5 sm:p-8">
+          <p className="mb-3 text-xs font-extrabold tracking-[0.15em] text-brand uppercase">{mode === 'api' ? 'Acesso ao Senior Bank' : 'Conheça o Senior Bank'}</p>
           <h1 className="font-display text-[clamp(2.4rem,6vw,3.8rem)] leading-[0.95] font-bold tracking-[-0.07em]">{loginDesign.title}</h1>
           <p className="mt-3 text-sm leading-relaxed text-muted">{loginDesign.subtitle}</p>
           <div className="mt-6 space-y-4">
@@ -91,7 +91,7 @@ export function Login({ mode, canUseApi, notice, onLogin, onDemo, onModeChange }
               </form>
             ) : (
               <>
-                <p className="bubble bg-mint p-4 text-sm leading-relaxed text-positive">Explore a Vela com dados fictícios. Não é preciso informar CPF nem senha.</p>
+                <p className="bubble bg-mint p-4 text-sm leading-relaxed text-positive">Explore o Senior Bank com dados fictícios. Não é preciso informar CPF nem senha.</p>
                 <Button className="w-full" onClick={onDemo}>Entrar na demonstração</Button>
               </>
             )}
@@ -108,7 +108,7 @@ export function Login({ mode, canUseApi, notice, onLogin, onDemo, onModeChange }
             {helpVisible ? 'Para recuperar sua senha, acesse o Portal do Cartão Credsystem.' : loginDesign.security}
           </p>
         ) : null}
-        <div className="vela-night mt-4 rounded-2xl p-3 lg:hidden"><PartnerMarks /></div>
+        <div className="senior-night mt-4 rounded-2xl p-3 lg:hidden"><PartnerMarks /></div>
       </div>
     </main>
   );

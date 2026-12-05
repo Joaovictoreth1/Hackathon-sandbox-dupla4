@@ -45,7 +45,7 @@ function CardDetails({ card, service, onError }: ModuleProps<CardModuleContract>
   return (
     <div className="space-y-5">
       <div className="grid gap-4 md:grid-cols-[1.05fr_1fr] sm:gap-5">
-        <Card className="vela-card-art flex min-h-52 flex-col justify-between border-transparent">
+        <Card className="senior-card-art flex min-h-52 flex-col justify-between border-transparent">
           <div className="flex items-center justify-between gap-2">
             <span className="flex min-w-0 items-center gap-2 font-display text-xl font-bold wrap-anywhere"><CreditCard size={24} className="shrink-0 text-accent" aria-hidden="true" />{card.brand}</span>
             <span className="rounded-full bg-mint px-3 py-1 text-xs font-extrabold text-positive wrap-anywhere">{card.status ?? 'Status indisponível'}</span>

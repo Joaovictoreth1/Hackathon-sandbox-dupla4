@@ -69,9 +69,9 @@ export function App() {
   }
 
   if (booting) return (
-    <main className="vela-night grid min-h-dvh grid-rows-[1fr_auto] place-items-center gap-8 p-8">
+    <main className="senior-night grid min-h-dvh grid-rows-[1fr_auto] place-items-center gap-8 p-8">
       <div className="screen-reveal flex flex-col items-center gap-5">
-        <div className="vela-orbit size-32 sm:size-44" aria-hidden="true" />
+        <div className="senior-orbit size-32 sm:size-44" aria-hidden="true" />
         <Brand />
         <p role="status" className="flex items-center gap-2 text-sm text-accent">
           <LoaderCircle size={18} className="motion-safe:animate-spin" aria-hidden="true" /> Preparando seu espaço…

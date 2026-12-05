@@ -1,4 +1,4 @@
-import { colors } from '@dupla4/core';
+import { BrandWordmark, Card, colors } from '@dupla4/core';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Image, StyleSheet, View } from 'react-native';
 
@@ -29,19 +29,25 @@ export function SplashScreen({ ready, onFinish }: { ready: boolean; onFinish: ()
 
   return (
     <View style={styles.screen}>
-      <Animated.View style={[styles.content, { opacity: reveal, transform: [{ scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] }]}>
-        <Image source={portalLogo} style={styles.logo} accessibilityLabel="Portal do Cartão" />
-        <View style={styles.loader}><ActivityIndicator color={colors.accent} size="large" accessibilityLabel="Iniciando" /></View>
-      </Animated.View>
-      <Animated.Image source={credsystemLogo} style={[styles.footer, { opacity: reveal }]} accessibilityLabel="Credsystem" />
+      <Card tone="night" style={styles.panel}>
+        <Animated.View style={[styles.content, { opacity: reveal, transform: [{ scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] }]}>
+          <BrandWordmark onDark />
+          <ActivityIndicator color={colors.accent} size="large" accessibilityLabel="Iniciando" />
+          <View style={styles.partners}>
+            <Image source={portalLogo} style={styles.portal} accessibilityLabel="Portal do Cartão" />
+            <Image source={credsystemLogo} style={styles.credsystem} accessibilityLabel="Credsystem" />
+          </View>
+        </Animated.View>
+      </Card>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, alignItems: 'center' },
-  content: { position: 'absolute', top: '33%', alignItems: 'center', gap: 44 },
-  logo: { width: 249, height: 73, resizeMode: 'contain' },
-  loader: { width: 80, height: 80, justifyContent: 'center' },
-  footer: { position: 'absolute', bottom: '8%', width: 150, height: 44, resizeMode: 'contain' },
+  screen: { flex: 1, backgroundColor: colors.background, padding: 16 },
+  panel: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  content: { alignItems: 'center', gap: 36 },
+  partners: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  portal: { width: 102, height: 30, resizeMode: 'contain' },
+  credsystem: { width: 82, height: 24, resizeMode: 'contain' },
 });

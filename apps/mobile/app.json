@@ -1,13 +1,13 @@
 {
   "expo": {
-    "name": "Vela",
+    "name": "Senior Bank",
     "slug": "dupla4-banking",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
     "scheme": "dupla4banking",
     "android": {
-      "package": "br.com.dupla4.digitalbanking"
+      "package": "br.com.dupla4.digitalbanking",
+      "softwareKeyboardLayoutMode": "resize"
     },
     "plugins": ["expo-secure-store"],
     "experiments": {

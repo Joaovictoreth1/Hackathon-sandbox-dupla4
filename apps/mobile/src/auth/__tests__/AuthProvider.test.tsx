@@ -14,9 +14,9 @@ jest.mock('expo-secure-store', () => ({
 const originalConfig = { ...appConfig };
 
 function SessionGate() {
-  const { isRestoring, user } = useSession();
+  const { isRestoring, isDemo, user } = useSession();
   if (isRestoring) return null;
-  return user ? <Text>{user.name}</Text> : <LoginScreen />;
+  return user ? <Text>{isDemo ? 'Sessão de demonstração' : user.name}</Text> : <LoginScreen />;
 }
 
 beforeEach(() => {
@@ -82,6 +82,18 @@ it('mostra a falha de autenticação sem salvar uma sessão e volta a permitir e
   expect(await screen.findByText('CPF ou Senha invávlidos')).toBeOnTheScreen();
   expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled());
+});
+
+it('oferece uma sessão demo local após falha de rede, sem enviar nem salvar o token demo', async () => {
+  const fetch = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
+
+  await submitLogin();
+  expect(await screen.findByText('Não foi possível conectar à API. Tente novamente ou entre na demonstração.')).toBeOnTheScreen();
+  expect(screen.queryByText('Sessão de demonstração')).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'Entrar na demonstração' }));
+  expect(await screen.findByText('Sessão de demonstração')).toBeOnTheScreen();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
 });
 
 it('não inicia uma sessão quando o servidor não devolve um token', async () => {

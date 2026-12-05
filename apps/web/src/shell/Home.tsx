@@ -16,8 +16,8 @@ export function Home({ session, service, onError }: ModuleProps & { session: Ses
 
   return (
     <>
-      <header className="bubble vela-night relative isolate mb-6 flex flex-wrap items-end justify-between gap-5 overflow-hidden p-5 sm:p-9">
-        <div className="vela-orbit pointer-events-none absolute -top-18 -right-14 -z-10 size-52 opacity-35 sm:-top-34 sm:right-8 sm:size-80" aria-hidden="true" />
+      <header className="bubble senior-night relative isolate mb-6 flex flex-wrap items-end justify-between gap-5 overflow-hidden p-5 sm:p-9">
+        <div className="senior-orbit pointer-events-none absolute -top-18 -right-14 -z-10 size-52 opacity-35 sm:-top-34 sm:right-8 sm:size-80" aria-hidden="true" />
         <div className="min-w-0">
           <p className="mb-3 flex items-center gap-2 text-xs font-bold tracking-[0.15em] text-accent uppercase"><Sparkles size={15} aria-hidden="true" /> Visão geral</p>
           <h1 className="font-display text-[clamp(2.7rem,6vw,5.2rem)] leading-[0.93] font-bold tracking-[-0.065em]">Olá, {session.user.name}.</h1>
@@ -32,7 +32,7 @@ export function Home({ session, service, onError }: ModuleProps & { session: Ses
       {state.status === 'error' ? <Alert message={state.message} onRetry={retry} /> : null}
       {state.status === 'success' ? (
         <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
-          <Link to="/conta" onClick={vibrateShortcut} className="account-tile bubble vela-warm group min-w-0 p-5 shadow-sm transition motion-safe:hover:-translate-y-1 hover:shadow-md sm:p-7">
+          <Link to="/conta" onClick={vibrateShortcut} className="account-tile bubble senior-warm group min-w-0 p-5 shadow-sm transition motion-safe:hover:-translate-y-1 hover:shadow-md sm:p-7">
             <div className="mb-6 flex items-center justify-between">
               <span className="grid size-11 place-items-center rounded-full bg-surface text-brand"><Wallet size={22} aria-hidden="true" /></span><ArrowUpRight size={22} className="transition motion-safe:group-hover:translate-x-1" aria-hidden="true" />
             </div>
@@ -40,7 +40,7 @@ export function Home({ session, service, onError }: ModuleProps & { session: Ses
             <p className="font-display text-3xl font-bold wrap-anywhere tabular-nums sm:text-4xl">{state.data.account ? valuesVisible ? money(state.data.account.balance) : '•••••' : 'Conta indisponível'}</p>
             <p className="mt-3 text-sm font-semibold text-muted">Consultar conta e transações</p>
           </Link>
-          <Link to="/cartoes" onClick={vibrateShortcut} className="account-tile bubble vela-mint group min-w-0 p-5 shadow-sm transition motion-safe:hover:-translate-y-1 hover:shadow-md sm:p-7">
+          <Link to="/cartoes" onClick={vibrateShortcut} className="account-tile bubble senior-mint group min-w-0 p-5 shadow-sm transition motion-safe:hover:-translate-y-1 hover:shadow-md sm:p-7">
             <div className="mb-6 flex items-center justify-between">
               <span className="grid size-11 place-items-center rounded-full bg-surface text-positive"><CreditCard size={23} aria-hidden="true" /></span><ArrowUpRight size={22} className="transition motion-safe:group-hover:translate-x-1" aria-hidden="true" />
             </div>

@@ -10,7 +10,7 @@ export function Brand() {
       <span className="grid size-10 shrink-0 place-items-center rounded-[14px_14px_14px_4px] bg-peach text-primary">
         <Sailboat size={23} strokeWidth={2.2} aria-hidden="true" />
       </span>
-      <span className="font-display text-3xl leading-none font-bold tracking-[-0.07em]">Vela</span>
+      <span className="font-display text-2xl leading-none font-bold tracking-[-0.055em] sm:text-3xl">Senior Bank</span>
     </div>
   );
 }
@@ -38,7 +38,7 @@ export function Input({ label, id, children, ...props }: InputHTMLAttributes<HTM
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`bubble vela-panel min-w-0 border border-line bg-surface p-5 sm:p-7 ${className}`}>{children}</section>;
+  return <section className={`bubble senior-panel min-w-0 border border-line bg-surface p-5 sm:p-7 ${className}`}>{children}</section>;
 }
 
 export function Skeleton({ label = 'Carregando conteúdo…' }: { label?: string }) {
@@ -82,7 +82,7 @@ export function ShortcutStrip({ accountPath, cardPath }: { accountPath?: string;
   ];
 
   return (
-    <section aria-label="Atalhos" className="bubble vela-panel border border-line bg-surface p-4 sm:p-6">
+    <section aria-label="Atalhos" className="bubble senior-panel border border-line bg-surface p-4 sm:p-6">
       <h2 className="mb-3 font-display text-xl font-bold tracking-tight">Atalhos</h2>
       <ul className="grid grid-cols-4 gap-x-1 gap-y-3 sm:gap-x-3 xl:grid-cols-8">
         {shortcuts.map(({ label, Icon, to }) => {

@@ -4,6 +4,7 @@ import {
   Card,
   colors,
   ErrorState,
+  FeedbackBanner,
   formatSensitiveCurrency,
   LoadingState,
   radii,
@@ -49,18 +50,15 @@ const DEMO_SUMMARY: HomeSummary = {
 
 export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { user, signOut } = useSession();
+  const { user, isDemo, signOut } = useSession();
   const http = useHttp();
-  const [summary, setSummary] = useState<HomeSummary>({
-    ...DEMO_SUMMARY,
-    nome: user?.name ?? DEMO_SUMMARY.nome,
-  });
-  const [loading, setLoading] = useState(!appConfig.useMocks);
+  const [summary, setSummary] = useState<HomeSummary | null>(isDemo ? DEMO_SUMMARY : null);
+  const [loading, setLoading] = useState(!isDemo);
   const [error, setError] = useState<string | null>(null);
   const [valuesVisible, setValuesVisible] = useState(true);
 
   const loadHome = useCallback(async () => {
-    if (appConfig.useMocks) {
+    if (isDemo) {
       setSummary({ ...DEMO_SUMMARY, nome: user?.name ?? DEMO_SUMMARY.nome });
       setLoading(false);
       setError(null);
@@ -129,7 +127,7 @@ export function HomeScreen() {
     } finally {
       setLoading(false);
     }
-  }, [http, user?.name]);
+  }, [http, isDemo, user?.name]);
 
   useEffect(() => {
     void loadHome();
@@ -146,9 +144,9 @@ export function HomeScreen() {
   return (
     <View style={styles.root}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.heroHeader}>
+        <Card tone="night" style={styles.heroHeader}>
           <View style={styles.topBar}>
-            <BrandWordmark compact />
+            <BrandWordmark compact onDark />
             <View style={styles.topBarActions}>
               <Pressable
                 accessibilityRole="button"
@@ -169,13 +167,14 @@ export function HomeScreen() {
           </View>
           <View style={styles.greeting}>
             <Text style={styles.greetingTitle} adjustsFontSizeToFit numberOfLines={1}>
-              Olá, {summary.nome}
+              {summary ? `Olá, ${summary.nome}` : 'Olá!'}
             </Text>
             <Text style={styles.greetingSubtitle}>Que bom te ver por aqui.</Text>
           </View>
-        </View>
+        </Card>
 
         <View style={styles.body}>
+          {isDemo ? <FeedbackBanner variant="info" message="Modo demonstração. Os dados são simulados." /> : null}
           {loading ? <LoadingState label="Carregando sua Home..." /> : null}
           {error ? <ErrorState message={error} onRetry={() => void loadHome()} /> : null}
 
@@ -187,14 +186,14 @@ export function HomeScreen() {
             }}
           />
 
-          {summary.possuiConta ? (
+          {summary?.possuiConta ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Abrir Minha Conta"
               onPress={() => openModule('account')}
               style={[!accountEnabled && styles.disabledCard]}
             >
-              <Card style={styles.productCard}>
+              <Card tone="warm" style={styles.productCard}>
                 <View style={styles.productHeader}>
                   <Text style={styles.productTitle}>Conta corrente</Text>
                   <Text style={styles.productAction}>
@@ -218,14 +217,14 @@ export function HomeScreen() {
             </Pressable>
           ) : null}
 
-          {summary.possuiCartao ? (
+          {summary?.possuiCartao ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Abrir Meus Cartões"
               onPress={() => openModule('cards')}
               style={[!cardsEnabled && styles.disabledCard]}
             >
-              <Card style={styles.productCard}>
+              <Card tone="mint" style={styles.productCard}>
                 <View style={styles.productHeader}>
                   <View>
                     <Text style={styles.productTitle}>{summary.cardName}</Text>
@@ -281,7 +280,8 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: spacing.xl },
   heroHeader: {
-    backgroundColor: colors.surfaceTint,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     paddingBottom: spacing.lg,
@@ -299,14 +299,14 @@ const styles = StyleSheet.create({
   },
   headerChipText: { color: colors.primaryDark, fontWeight: '700', fontSize: 12 },
   greeting: { gap: 2 },
-  greetingTitle: { color: colors.primaryDark, fontSize: typography.title, fontWeight: '700' },
-  greetingSubtitle: { color: colors.primaryDark, fontSize: typography.body },
+  greetingTitle: { color: colors.onPrimary, fontSize: 38, letterSpacing: -1.8, fontWeight: '800' },
+  greetingSubtitle: { color: colors.onPrimary, fontSize: typography.body },
   body: { padding: spacing.lg, gap: spacing.md },
   productCard: { padding: 20, gap: 12 },
   disabledCard: { opacity: 0.55 },
   productHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   productTitle: { color: colors.text, fontSize: typography.label, fontWeight: '700' },
-  productAction: { color: colors.accent, fontSize: 13, fontWeight: '700' },
+  productAction: { color: colors.brand, fontSize: 13, fontWeight: '700' },
   metricBlock: { gap: 2 },
   metricLabel: { color: colors.text },
   metricValue: { color: colors.text, fontSize: typography.value, fontWeight: '700' },

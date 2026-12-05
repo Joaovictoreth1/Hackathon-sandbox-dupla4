@@ -53,7 +53,7 @@ export default function App() {
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <AuthProvider>
           <AppNavigator />
         </AuthProvider>
