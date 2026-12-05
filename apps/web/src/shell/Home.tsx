@@ -1,9 +1,10 @@
 import { ArrowUpRight, CreditCard, Eye, EyeOff, Sparkles, Wallet } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ModuleProps, Session } from '../core/contracts';
 import { money } from '../core/design-system/format';
 import { Alert, Button, ShortcutStrip, Skeleton, vibrateShortcut } from '../core/design-system/ui';
+import { useSimulatedLedger } from '../core/ledger/context';
 import { useResource } from '../core/network/useResource';
 
 export function Home({ session, service, onError }: ModuleProps & { session: Session }) {
@@ -13,6 +14,16 @@ export function Home({ session, service, onError }: ModuleProps & { session: Ses
     return { account, cards };
   }, [service]);
   const { state, retry } = useResource(readSummary, onError);
+  const ledger = useSimulatedLedger();
+  const seedAccount = ledger?.seedAccount;
+  const accountBalance = state.status === 'success' ? state.data.account?.balance ?? null : null;
+  const displayedBalance = ledger?.balanceCents !== null && ledger?.balanceCents !== undefined
+    ? ledger.balanceCents / 100
+    : accountBalance;
+
+  useEffect(() => {
+    if (accountBalance !== null) seedAccount?.(accountBalance);
+  }, [accountBalance, seedAccount]);
 
   return (
     <>
@@ -36,8 +47,8 @@ export function Home({ session, service, onError }: ModuleProps & { session: Ses
             <div className="mb-6 flex items-center justify-between">
               <span className="grid size-11 place-items-center rounded-[10px] border border-line bg-soft text-primary"><Wallet size={22} aria-hidden="true" /></span><ArrowUpRight size={22} className="transition motion-safe:group-hover:translate-x-1" aria-hidden="true" />
             </div>
-            <p className="mb-1 text-sm">{state.data.account ? 'Saldo' : 'Minha conta'}</p>
-            <p className="font-display text-3xl font-bold wrap-anywhere tabular-nums sm:text-4xl">{state.data.account ? valuesVisible ? money(state.data.account.balance) : '•••••' : 'Conta indisponível'}</p>
+            <p className="mb-1 text-sm">{state.data.account ? ledger?.balanceCents !== null && ledger?.balanceCents !== undefined ? 'Saldo simulado' : 'Saldo' : 'Minha conta'}</p>
+            <p className="font-display text-3xl font-bold wrap-anywhere tabular-nums sm:text-4xl">{state.data.account ? valuesVisible ? money(displayedBalance) : '•••••' : 'Conta indisponível'}</p>
             <p className="mt-3 text-sm font-semibold text-muted">Consultar conta e transações</p>
           </Link>
           <Link to="/cartoes" onClick={vibrateShortcut} className="account-tile bubble senior-mint group min-w-0 p-5 shadow-sm transition motion-safe:hover:-translate-y-1 hover:shadow-md sm:p-7">
