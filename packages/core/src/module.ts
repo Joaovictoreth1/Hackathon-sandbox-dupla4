@@ -1,4 +1,7 @@
 import type React from 'react';
+import type { SessionValue } from './session';
+
+export type SessionPort = Pick<SessionValue, 'token' | 'user' | 'signOut'>;
 
 export interface FeatureModule {
   id: 'account' | 'cards' | string;
@@ -11,4 +14,19 @@ export interface FeatureModule {
     options?: { title?: string };
   }[];
   homeEntry?: React.ComponentType<{ onPress: () => void }>;
+}
+
+export interface AccountModuleContract extends FeatureModule {
+  id: 'account';
+}
+
+export interface CardModuleContract extends FeatureModule {
+  id: 'cards';
+}
+
+export interface DomainShortcut {
+  id: string;
+  label: string;
+  icon: string;
+  targetModule?: 'account' | 'cards';
 }

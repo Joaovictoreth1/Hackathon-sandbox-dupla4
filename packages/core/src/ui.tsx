@@ -1,4 +1,5 @@
 import type React from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -11,12 +12,38 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import { colors, spacing, typography } from './theme';
+import type { DomainShortcut } from './module';
+import { colors, loginDesign, radii, spacing, typography } from './theme';
 
-export function Screen({ children, scroll = false }: { children: React.ReactNode; scroll?: boolean }) {
-  const content = <View style={[styles.screenContent, scroll ? styles.grow : styles.fill]}>{children}</View>;
+export const BANKING_SHORTCUTS: DomainShortcut[] = [
+  { id: 'pagar', label: 'Pagar', icon: '▤' },
+  { id: 'pix', label: 'PIX', icon: '❖' },
+  { id: 'cartao-digital', label: 'Cartão\nDigital', icon: '▣', targetModule: 'cards' },
+  { id: 'transferir', label: 'Transferir', icon: '⇄', targetModule: 'account' },
+  { id: 'investir', label: 'Investir', icon: '↗' },
+  { id: 'minha-fatura', label: 'Minha\nFatura', icon: '☰', targetModule: 'cards' },
+  { id: 'gestao-cartao', label: 'Gestão do\nCartão', icon: '⚙', targetModule: 'cards' },
+  { id: 'ajuda', label: 'Ajuda', icon: '?' },
+];
+
+export function Screen({
+  children,
+  scroll = false,
+  noPadding = false,
+}: {
+  children: React.ReactNode;
+  scroll?: boolean;
+  noPadding?: boolean;
+}) {
+  const content = (
+    <View style={[styles.screenContent, scroll ? styles.screenScroll : styles.fill, noPadding && styles.noPadding]}>{children}</View>
+  );
   return scroll ? (
-    <ScrollView keyboardShouldPersistTaps="handled" style={styles.screen} contentContainerStyle={styles.grow}>
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      style={styles.screen}
+      contentContainerStyle={styles.screenScroll}
+    >
       {content}
     </ScrollView>
   ) : (
@@ -57,10 +84,14 @@ export function Button({
       accessibilityState={{ busy: loading }}
       disabled={disabled || loading}
       onPress={onPress}
-      style={[styles.button, variant === 'secondary' && styles.buttonSecondary, (disabled || loading) && styles.disabled]}
+      style={[
+        styles.button,
+        variant === 'secondary' && styles.buttonSecondary,
+        (disabled || loading) && styles.disabled,
+      ]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? colors.surface : colors.primary} />
+        <ActivityIndicator color={variant === 'primary' ? colors.text : colors.primaryDark} />
       ) : (
         <Text style={variant === 'primary' ? styles.buttonText : styles.buttonSecondaryText}>{title}</Text>
       )}
@@ -70,18 +101,106 @@ export function Button({
 
 export function TextInput({
   error,
+  label,
   ...props
 }: TextInputProps & {
   error?: string;
+  label?: string;
 }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.inputWrap}>
+      {label ? <Text variant="caption" style={styles.inputLabel}>{label}</Text> : null}
       <NativeTextInput
         placeholderTextColor={colors.muted}
         {...props}
-        style={[styles.input, props.style, error ? styles.inputError : undefined]}
+        onFocus={(event) => { setFocused(true); props.onFocus?.(event); }}
+        onBlur={(event) => { setFocused(false); props.onBlur?.(event); }}
+        style={[styles.input, props.style, focused && styles.inputFocused, error && styles.inputError]}
       />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
+    </View>
+  );
+}
+
+export function SkeletonState({ label }: { label: string }) {
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={styles.skeleton}>
+      <View style={styles.skeletonTitle} />
+      <View style={styles.skeletonBar} />
+      <View style={styles.skeletonBar} />
+    </View>
+  );
+}
+
+export function FeedbackBanner({
+  message,
+  variant = 'info',
+}: {
+  message: string;
+  variant?: 'info' | 'error';
+}) {
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={[styles.banner, variant === 'error' ? styles.bannerError : styles.bannerInfo]}
+    >
+      <Text
+        variant="caption"
+        style={variant === 'error' ? styles.bannerErrorText : styles.bannerInfoText}
+      >
+        {message}
+      </Text>
+    </View>
+  );
+}
+
+export function BrandWordmark({ compact = false }: { compact?: boolean }) {
+  return (
+    <View style={styles.brandRow}>
+      <View style={[styles.brandBadge, compact && styles.brandBadgeCompact]}>
+        <Text style={[styles.brandBadgeText, compact && styles.brandBadgeTextCompact]}>P</Text>
+      </View>
+      <View>
+        <Text style={[styles.brandTitle, compact && styles.brandTitleCompact]}>Portal do Cartão</Text>
+        {!compact ? <Text variant="caption" style={styles.brandSubtitle}>Credsystem Digital</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+export function ShortcutStrip({
+  shortcuts = BANKING_SHORTCUTS,
+  onSelect,
+}: {
+  shortcuts?: DomainShortcut[];
+  onSelect?: (shortcut: DomainShortcut) => void;
+}) {
+  return (
+    <View style={styles.shortcutSection}>
+      <Text style={styles.shortcutSectionTitle}>Atalhos</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.shortcutStrip}
+      >
+        {shortcuts.map((shortcut) => (
+          <Pressable
+            key={shortcut.id}
+            accessibilityRole="button"
+            accessibilityLabel={shortcut.label.replace(/\n/g, ' ')}
+            onPress={() => onSelect?.(shortcut)}
+            style={styles.shortcutPill}
+          >
+            <View style={styles.shortcutIconBox}>
+              <Text style={styles.shortcutIconText}>{shortcut.icon}</Text>
+            </View>
+            <Text style={styles.shortcutLabel} numberOfLines={2}>
+              {shortcut.label}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
     </View>
   );
 }
@@ -104,13 +223,13 @@ export function ListItem({
   const content = (
     <View style={styles.listItem}>
       <View style={styles.listCopy}>
-        <Text numberOfLines={1} ellipsizeMode="tail">{title}</Text>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={styles.listTitle}>{title}</Text>
         {subtitle ? <Text variant="caption" style={styles.muted}>{subtitle}</Text> : null}
       </View>
       {trailing != null ? (
         <View style={styles.listTrailing}>
           {typeof trailing === 'string' || typeof trailing === 'number'
-            ? <Text adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail">{trailing}</Text>
+            ? <Text adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail" style={styles.listTrailingText}>{trailing}</Text>
             : trailing}
         </View>
       ) : null}
@@ -122,7 +241,7 @@ export function ListItem({
 export function LoadingState({ label = 'Carregando...' }: { label?: string }) {
   return (
     <View style={styles.state}>
-      <ActivityIndicator color={colors.primary} />
+      <ActivityIndicator color={colors.primary} size="large" />
       <Text style={styles.muted}>{label}</Text>
     </View>
   );
@@ -131,7 +250,7 @@ export function LoadingState({ label = 'Carregando...' }: { label?: string }) {
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <View style={styles.state}>
-      <Text style={styles.errorText}>{message}</Text>
+      <FeedbackBanner message={message} variant="error" />
       <Button title="Tentar novamente" onPress={onRetry} variant="secondary" />
     </View>
   );
@@ -152,26 +271,102 @@ export function ShortcutGrid({ children }: { children: React.ReactNode }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   screenContent: { padding: spacing.lg, gap: spacing.md },
-  grow: { flexGrow: 1 },
   fill: { flex: 1 },
+  noPadding: { padding: 0 },
+  screenScroll: { flexGrow: 1 },
   title: { color: colors.text, fontSize: typography.title, fontWeight: '700' },
   heading: { color: colors.text, fontSize: typography.heading, fontWeight: '700' },
   body: { color: colors.text, fontSize: typography.body },
   caption: { color: colors.muted, fontSize: typography.caption },
-  button: { minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, backgroundColor: colors.primary },
+  button: {
+    minHeight: loginDesign.fieldHeight,
+    borderRadius: loginDesign.radius,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.primary,
+  },
   buttonSecondary: { backgroundColor: colors.primaryLight },
-  buttonText: { color: colors.surface, fontSize: typography.body, fontWeight: '700' },
-  buttonSecondaryText: { color: colors.primary, fontSize: typography.body, fontWeight: '700' },
+  buttonText: { color: colors.text, fontSize: typography.body, fontWeight: '600' },
+  buttonSecondaryText: { color: colors.primaryDark, fontSize: typography.body, fontWeight: '700' },
   disabled: { opacity: 0.55 },
   inputWrap: { gap: spacing.xs },
-  input: { minHeight: 54, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface, color: colors.text },
-  inputError: { borderColor: colors.danger },
-  errorText: { color: colors.danger },
-  card: { borderRadius: 18, padding: spacing.md, backgroundColor: colors.surface, gap: spacing.sm, borderWidth: 1, borderColor: colors.border },
-  listItem: { minHeight: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  listCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
-  listTrailing: { maxWidth: '55%', alignItems: 'flex-end' },
+  inputLabel: { color: colors.text, fontWeight: '600' },
+  input: {
+    minHeight: loginDesign.fieldHeight,
+    paddingHorizontal: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: loginDesign.radius,
+    backgroundColor: colors.background,
+    color: colors.text,
+    fontSize: loginDesign.fieldSize,
+  },
+  inputFocused: { borderColor: colors.accent },
+  inputError: { borderColor: colors.danger, borderWidth: 1.5 },
+  errorText: { color: colors.danger, fontSize: typography.caption, fontWeight: '600' },
+  banner: {
+    width: '100%',
+    borderRadius: loginDesign.radius,
+    padding: spacing.sm,
+  },
+  bannerInfo: { backgroundColor: colors.infoBg },
+  bannerError: { backgroundColor: colors.errorBg },
+  bannerInfoText: { color: colors.infoText, fontSize: loginDesign.bodySize, lineHeight: loginDesign.bodyLineHeight },
+  bannerErrorText: { color: colors.errorText, fontSize: loginDesign.bodySize, lineHeight: loginDesign.bodyLineHeight },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.md,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandBadgeCompact: { width: 32, height: 32, borderRadius: 10 },
+  brandBadgeText: { color: colors.text, fontSize: 20, fontWeight: '800' },
+  brandBadgeTextCompact: { fontSize: 16 },
+  brandTitle: { color: colors.primaryDark, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
+  brandTitleCompact: { fontSize: 16 },
+  brandSubtitle: { color: colors.muted, fontSize: typography.small },
+  shortcutSection: { gap: spacing.sm },
+  shortcutSectionTitle: { color: colors.text, fontSize: typography.label, fontWeight: '700' },
+  shortcutStrip: { gap: 12, paddingVertical: 2 },
+  shortcutPill: { width: 72, alignItems: 'center', gap: 6 },
+  shortcutIconBox: {
+    width: 52,
+    height: 52,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surfaceTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shortcutIconText: { color: colors.primaryDark, fontSize: 20, fontWeight: '700' },
+  shortcutLabel: { color: colors.text, fontSize: 12, textAlign: 'center', lineHeight: 15 },
+  card: {
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    backgroundColor: colors.surfaceTint,
+    gap: spacing.sm,
+  },
+  listItem: {
+    minHeight: 60,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  listCopy: { flex: 1, gap: 2 },
+  listTitle: { color: colors.text, fontSize: typography.label, fontWeight: '600' },
+  listTrailing: { maxWidth: '50%', alignItems: 'flex-end' },
+  listTrailingText: { fontSize: typography.label, fontWeight: '700', color: colors.text },
   muted: { color: colors.muted },
   state: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.lg },
+  skeleton: { gap: spacing.md, padding: spacing.lg, borderRadius: radii.md, backgroundColor: colors.surface },
+  skeletonTitle: { width: '42%', height: 16, borderRadius: radii.sm, backgroundColor: colors.surfaceElevated },
+  skeletonBar: { height: 32, borderRadius: radii.sm, backgroundColor: colors.surfaceElevated },
   shortcutGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

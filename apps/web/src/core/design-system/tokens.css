@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bank-radius: 0.5rem;
+  --bank-font: "Averta Std", system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-brand: var(--figma-accent);
+  --color-primary: var(--figma-primary);
+  --color-ink: var(--figma-text);
+  --color-surface: var(--figma-surface);
+  --color-canvas: var(--figma-background);
+  --color-muted: var(--figma-muted);
+  --color-line: var(--figma-border);
+  --color-soft: var(--figma-tint);
+  --color-accent: var(--figma-accent);
+  --color-danger: var(--figma-errorText);
+  --color-danger-soft: var(--figma-errorBackground);
+  --color-positive: var(--figma-success);
+  --radius-panel: var(--bank-radius);
+  --font-sans: var(--bank-font);
+}
+
+@layer base {
+  body { @apply m-0 min-w-64 bg-canvas font-sans text-ink antialiased; }
+  :focus-visible { @apply outline-2 outline-offset-4 outline-brand; }
+  button:not(:disabled) { cursor: pointer; }
+  button:disabled { cursor: wait; }
+  h1, h2, h3 { overflow-wrap: anywhere; }
+}
+
+.account-tile { background: var(--figma-tint); }
+.screen-reveal { animation: screen-reveal 340ms ease-out both; }
+@keyframes screen-reveal {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.main-nav a[aria-current="page"] { @apply bg-soft text-brand font-semibold; }
+.mobile-safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -4,7 +4,7 @@
     "slug": "dupla4-banking",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "scheme": "dupla4banking",
     "android": {
       "package": "br.com.dupla4.digitalbanking",
@@ -12,7 +12,7 @@
       "softwareKeyboardLayoutMode": "resize"
     },
     "androidStatusBar": {
-      "barStyle": "dark-content",
+      "barStyle": "light-content",
       "translucent": true
     },
     "plugins": ["expo-secure-store"],

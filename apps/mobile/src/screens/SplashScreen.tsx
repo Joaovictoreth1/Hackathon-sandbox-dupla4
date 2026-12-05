@@ -1,22 +1,47 @@
-import { colors, Screen, Text } from '@dupla4/core';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { colors } from '@dupla4/core';
+import { useEffect, useRef } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Animated, Image, StyleSheet, View } from 'react-native';
 
-export function SplashScreen() {
+const portalLogo = require('../../../../packages/core-design-system/portal-do-cartao.png');
+const credsystemLogo = require('../../../../packages/core-design-system/credsystem.png');
+
+export function SplashScreen({ ready, onFinish }: { ready: boolean; onFinish: () => void }) {
+  const reveal = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    let active = true;
+    const animation = Animated.timing(reveal, { toValue: ready ? 0 : 1, duration: ready ? 220 : 380, useNativeDriver: true });
+    void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
+      if (!active) return;
+      if (reduced) {
+        if (ready) onFinish();
+      } else {
+        if (!ready) reveal.setValue(0);
+        animation.start(({ finished }) => {
+          if (finished && active && ready) onFinish();
+        });
+      }
+    });
+    return () => {
+      active = false;
+      animation.stop();
+    };
+  }, [onFinish, ready, reveal]);
+
   return (
-    <Screen>
-      <View style={styles.content}>
-        <View style={styles.logo}><Text style={styles.logoText}>d4</Text></View>
-        <Text variant="title">Dupla4</Text>
-        <Text style={styles.subtitle}>Seu banco, do seu jeito.</Text>
-        <ActivityIndicator color={colors.primary} />
-      </View>
-    </Screen>
+    <View style={styles.screen}>
+      <Animated.View style={[styles.content, { opacity: reveal, transform: [{ scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] }]}>
+        <Image source={portalLogo} style={styles.logo} accessibilityLabel="Portal do Cartão" />
+        <View style={styles.loader}><ActivityIndicator color={colors.accent} size="large" accessibilityLabel="Iniciando" /></View>
+      </Animated.View>
+      <Animated.Image source={credsystemLogo} style={[styles.footer, { opacity: reveal }]} accessibilityLabel="Credsystem" />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
-  logo: { width: 72, height: 72, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  logoText: { color: colors.primary, fontSize: 28, fontWeight: '800' },
-  subtitle: { color: colors.muted },
+  screen: { flex: 1, backgroundColor: colors.background, alignItems: 'center' },
+  content: { position: 'absolute', top: '33%', alignItems: 'center', gap: 44 },
+  logo: { width: 249, height: 73, resizeMode: 'contain' },
+  loader: { width: 80, height: 80, justifyContent: 'center' },
+  footer: { position: 'absolute', bottom: '8%', width: 150, height: 44, resizeMode: 'contain' },
 });

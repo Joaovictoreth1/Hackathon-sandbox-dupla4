@@ -1,6 +1,6 @@
 # Credsystem Digital Banking — Hackathon 2026
 
-> Aplicativo mobile Android de serviços financeiros digitais (**Dupla4 Banking**), construído em **React Native 0.81.5** com **Expo SDK 54**, **TypeScript** e **arquitetura modular desacoplada** em monorepo (`npm workspaces`), com isolamento estático de domínios, carregamento dinâmico (*lazy loading*), contenção de falhas por módulo e Anti-Corruption Layer (ACL) resiliente.
+> **Dupla4 Banking** reúne um app Android (React Native 0.81.5 e Expo SDK 54) e um frontend web (React 19, Vite e Tailwind CSS). Ambos usam TypeScript, módulos de conta e cartões isolados, carregamento sob demanda, contenção de falhas por módulo e uma Anti-Corruption Layer (ACL) para os dados da API.
 
 ![React Native](https://img.shields.io/badge/React%20Native-0.81.5-61DAFB?logo=react&logoColor=white)
 ![Expo SDK](https://img.shields.io/badge/Expo%20SDK-54-000020?logo=expo&logoColor=white)
@@ -13,7 +13,8 @@
 - **Repositório:** [Joaovictoreth1/Hackathon-sandbox-dupla4](https://github.com/Joaovictoreth1/Hackathon-sandbox-dupla4)
 - **Pipeline de CI (GitHub Actions):** [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)
 - **Validação de Fronteiras entre Módulos:** [`scripts/check-boundaries.mjs`](./scripts/check-boundaries.mjs)
-- **Variáveis de Ambiente de Referência:** [`.env.example`](./.env.example)
+- **Variáveis de Ambiente de Referência:** [Android](./.env.example) · [Web](./apps/web/.env.example)
+- **Web:** [Guia do workspace](./apps/web/README.md) · [Workflow de GitHub Pages](./.github/workflows/deploy-pages.yml)
 
 ---
 
@@ -37,18 +38,19 @@
 
 ## 1. Visão Geral da Solução
 
-O **Dupla4 Banking** é um aplicativo mobile Android de serviços financeiros digitais projetado para entregar o fluxo completo de banco digital com foco em qualidade de engenharia, modularização real e resiliência:
+O **Dupla4 Banking** oferece consulta de conta e cartões em dois clientes. No Android, o fluxo principal é:
 
 ```text
 Splash Screen ──► Login (CPF + Senha) ──► Home ──┬──► Minha Conta (@dupla4/account)
                                                  └──► Meus Cartões (@dupla4/cards)
 ```
 
-- **Experiência completa em PT-BR:** inicialização com restauração segura de sessão (`SplashScreen`), autenticação com máscara e validação de CPF + alternância de visibilidade de senha (`LoginScreen`), tela inicial com saudação e atalhos para produtos (`HomeScreen`), consulta de conta e extrato (`AccountScreen`) e gestão de cartões, limites, faturas e movimentações (`CardsScreen`).
-- **Resiliência na integração com API (ACL):** todos os payloads HTTP passam por uma *Anti-Corruption Layer* (`packages/core/src/dto.ts` e mappers de domínio) que normaliza respostas desconhecidas, descarta registros inválidos e preserva valores monetários ausentes como desconhecidos (`—`) em vez de mascará-los como `R$ 0,00`.
-- **Modo Demo pronto para avaliação:** na ausência de URL de API ou com `EXPO_PUBLIC_USE_MOCKS=true`, o app opera com adaptadores locais determinísticos, permitindo testar todos os fluxos ponta a ponta imediatamente.
+- **Experiência em PT-BR baseada no protótipo escuro oficial:** Splash (`12841:13007`) com as marcas Portal do Cartão e Credsystem, login (`12841:12770`) com CPF mascarado e alternância de senha, e banner de erro do frame `12841:12783`. A Home inclui controle de privacidade, atalhos e cards de produtos; os módulos oferecem cópia dos dados da conta, lançamentos, limite utilizado e faturas anteriores.
+- **Integração oficial com a API Credsystem + ACL:** todos os payloads da API oficial (`POST /login`, `GET /home`, `GET /contas`, `GET /contas/{id}/saldo`, `GET /contas/{id}/transacoes`, `GET /cartoes`, `GET /cartoes/{id}`, `GET /cartoes/{id}/faturas-anteriores`) usam `AuthHeader: Bearer <token>` e passam por uma *Anti-Corruption Layer* (`packages/core/src/dto.ts` e mappers de domínio) que normaliza respostas desconhecidas, descarta registros inválidos e preserva valores monetários ausentes como desconhecidos (`—`) em vez de mascará-los como `R$ 0,00`.
+- **Modo Demo opcional para fallback/offline:** definindo `EXPO_PUBLIC_USE_MOCKS=true` (ou na web via botão de modo demonstração), o app opera com adaptadores locais determinísticos alinhados ao contrato real da API.
 - **Responsividade Android:** proteção de áreas seguras (`SafeAreaProvider` / `SafeAreaView`), ajuste de teclado (`KeyboardAvoidingView`), escala fluida (`useResponsiveScale`), listagem performática com `FlatList` e prevenção de quebra/overflow em valores monetários e numerações de cartão (`adjustsFontSizeToFit` + `numberOfLines={1}`).
-- **Design System tokenizado:** cores, tipografia e espaçamentos centralizados em `@dupla4/core` para garantir consistência visual e troca direta pelos tokens finais do Figma.
+- **Design System compartilhado:** Android e web consomem as cores escuras, os textos do login e os logotipos em `packages/core-design-system`.
+- **Web responsiva:** o fluxo vai da tela de login ao **Início**, com os módulos **Minha conta** e **Meus cartões** conectados à API real (com proxy `/api` em desenvolvimento local e fallback automático para demonstração caso haja bloqueio de CORS no navegador).
 
 ---
 
@@ -56,7 +58,7 @@ Splash Screen ──► Login (CPF + Senha) ──► Home ──┬──► Mi
 
 Para executar e compilar o projeto do zero em ambiente local:
 
-- **Node.js:** `>= 20.19.4` (o pipeline de CI utiliza **Node 22**)
+- **Node.js:** use **22.12+** para instalar e executar ambos os workspaces (os workflows usam **Node 22**).
 - **Gerenciador de pacotes:** `npm >= 10` (com suporte a `npm workspaces`)
 - **Git:** para clonagem e versionamento do repositório
 - **JDK 17:** obrigatório para geração de builds nativos Android via Gradle (`JAVA_HOME` configurado)
@@ -72,11 +74,11 @@ Para executar e compilar o projeto do zero em ambiente local:
 
 ## 3. Versões Utilizadas
 
-Todas as versões abaixo foram extraídas diretamente dos arquivos `package.json`, `apps/mobile/package.json`, `packages/*/package.json` e `.github/workflows/ci.yml`:
+As versões abaixo são as declaradas nos manifestos dos workspaces ou usadas nos workflows:
 
 | Componente / Biblioteca | Versão | Origem no Repositório |
 | --- | --- | --- |
-| **Node.js** | `>= 20.19.4` (CI: `22`) | `.github/workflows/ci.yml` |
+| **Node.js** | `22` (CI e deploy) | `.github/workflows/ci.yml` / `.github/workflows/deploy-pages.yml` |
 | **React Native** | `0.81.5` (peer `>= 0.80`) | `package.json` / `apps/mobile/package.json` |
 | **Expo SDK** | `~54.0.0` | `apps/mobile/package.json` |
 | **React** | `19.1.0` (peer `>= 19`) | `package.json` / `apps/mobile/package.json` |
@@ -90,6 +92,7 @@ Todas as versões abaixo foram extraídas diretamente dos arquivos `package.json
 | **Testes (`jest` / `jest-expo` / RNTL)** | `^29.7.0` / `~54.0.0` / `13.3.3` | `package.json` / `apps/mobile/package.json` |
 | **Lint (`eslint` / `typescript-eslint`)** | `^9.35.0` / `^8.42.0` | `package.json` |
 | **Android Build (Expo CNG / Gradle)** | JDK `17` · Gradle `8.14.3` · AGP `8.11.0` · Kotlin `2.1.20` · compile/target SDK `36` · min SDK `24` · Build Tools `36.0.0` · NDK `27.1.12297006` | Gerado sob demanda via `npx expo prebuild -p android` |
+| **Web (React / Vite / Tailwind CSS / Vitest)** | `19.1.0` / `^7.3.8` / `^4.3.5` / `^5.1.2` | `apps/web/package.json` |
 
 > **Observação sobre Android/Gradle:** O projeto utiliza o fluxo **Expo Continuous Native Generation (CNG)**. A pasta `apps/mobile/android/` não é versionada no Git e é gerada automaticamente a partir de `apps/mobile/app.json` (pacote `br.com.dupla4.digitalbanking`) via `npx expo prebuild -p android`.
 
@@ -97,7 +100,7 @@ Todas as versões abaixo foram extraídas diretamente dos arquivos `package.json
 
 ## 4. Instalação das Dependências
 
-O projeto utiliza **npm workspaces** (`apps/*` e `packages/*`), instalando todas as dependências do shell mobile e dos pacotes de domínio em um único comando na raiz:
+O projeto utiliza **npm workspaces** (`apps/*` e `packages/*`), instalando as dependências dos apps Android e web e dos pacotes de domínio em um único comando na raiz:
 
 ```bash
 # 1. Clone o repositório
@@ -109,6 +112,9 @@ npm ci
 
 # 3. Crie o arquivo de variáveis de ambiente dentro do app Expo
 cp .env.example apps/mobile/.env
+
+# 4. Crie o arquivo de variáveis de ambiente da web (opcional para a demonstração)
+cp apps/web/.env.example apps/web/.env
 ```
 
 > Caso prefira instalar atualizando o lockfile localmente, `npm install` também é suportado na raiz.
@@ -120,23 +126,31 @@ cp .env.example apps/mobile/.env
 O Expo carrega automaticamente variáveis prefixadas com `EXPO_PUBLIC_*` a partir de `apps/mobile/.env`, criado a partir do modelo `.env.example` na raiz:
 
 ```env
-# Public settings only. An empty URL always enables demo mode.
-EXPO_PUBLIC_API_BASE_URL=
+EXPO_PUBLIC_API_BASE_URL=https://hacktowncredback2026-sandbox.mxapps.io/rest/digitalbanking/v1
 EXPO_PUBLIC_USE_MOCKS=false
 EXPO_PUBLIC_ENABLED_MODULES=account,cards
 ```
 
 | Variável | Padrão | Descrição |
 | --- | --- | --- |
-| `EXPO_PUBLIC_API_BASE_URL` | *(vazio)* | URL base da API de Digital Banking. Quando vazia, o app ativa automaticamente o modo demo com adaptadores locais. |
-| `EXPO_PUBLIC_USE_MOCKS` | `false` | `true` força o uso dos adaptadores simulados mesmo quando há uma URL configurada; `false` usa os serviços HTTP quando `EXPO_PUBLIC_API_BASE_URL` está preenchida. |
+| `EXPO_PUBLIC_API_BASE_URL` | `https://hacktowncredback2026-sandbox.mxapps.io/rest/digitalbanking/v1` | URL base oficial da API Credsystem Digital Banking (definida na coleção Postman do Hackathon). |
+| `EXPO_PUBLIC_USE_MOCKS` | `false` | `false` conecta diretamente na API real oficial; `true` ativa os adaptadores locais determinísticos para execução offline. |
 | `EXPO_PUBLIC_ENABLED_MODULES` | `account,cards` | Lista separada por vírgula dos módulos habilitados no shell (`account`, `cards`). Permite ligar/desligar domínios independentemente sem alterar código. |
+
+### Web (`apps/web/.env`)
+
+| Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | `https://hacktowncredback2026-sandbox.mxapps.io/rest/digitalbanking/v1` (ou `/api` em `npm run dev`) | URL base da API oficial. Em desenvolvimento local (`vite`), o proxy `/api` encaminha requisições para a API oficial sem bloqueio de CORS. |
+| `VITE_USE_MOCKS` | `false` | `false` inicia conectado na API real; `true` inicia em modo demonstração. A interface permite alternar entre os modos. |
+
+No navegador, uma falha de rede ou bloqueio de CORS (ex.: preflight `OPTIONS` em hospedagem estática) ativa o modo demonstração com aviso. Respostas HTTP como `401` permanecem como erro de autenticação no formulário.
 
 ### Política de Segurança
 
 - O arquivo `.env` está listado no `.gitignore` e **nunca deve ser versionado no Git**.
-- Variáveis `EXPO_PUBLIC_*` são incorporadas em texto claro ao bundle cliente do Expo: **jamais armazene senhas, chaves privadas ou tokens de acesso nessas variáveis**.
-- As credenciais de usuário são informadas exclusivamente em tempo de execução na tela de Login, e apenas o token de sessão é persistido de forma cifrada no dispositivo via `expo-secure-store` (chave `dupla4.session.token`).
+- Variáveis `EXPO_PUBLIC_*` e `VITE_*` são públicas no bundle de cada cliente: **jamais armazene senhas, chaves privadas ou tokens de acesso nessas variáveis**.
+- As credenciais são informadas em tempo de execução na tela de login. O Android persiste apenas o token de sessão via `expo-secure-store` (chave `dupla4.session.token`); a web mantém a sessão apenas na memória da aba.
 
 ---
 
@@ -216,35 +230,34 @@ O projeto Android gerado pelo Expo assina esses APKs com a chave de debug do tem
 
 ## 7. Dados de Teste
 
-### 7.1 Modo Demo / Mock (Ativo por Padrão)
+### 7.1 API Real Oficial (Ativa por Padrão)
 
-Quando `EXPO_PUBLIC_API_BASE_URL` está vazia ou `EXPO_PUBLIC_USE_MOCKS=true`, utilize as credenciais fictícias abaixo (validadas em `apps/mobile/src/auth/mockAuthService.ts`):
+A aplicação inicia conectada à API oficial do Hackathon (`https://hacktowncredback2026-sandbox.mxapps.io/rest/digitalbanking/v1`). Utilize na tela de login as credenciais configuradas na coleção Postman oficial do desafio (`materiais/colecao-postman-digital-banking.json` — variáveis `username` e `password`), sem nunca versioná-las no código ou no `.env`.
+
+Fluxo oficial consumido após autenticação (`POST /login` + header `AuthHeader: Bearer <token>`):
+- **Home (`GET /home`):** retorna o nome do cliente (`Bruno`) e os indicadores de produtos (`possuiCartao`, `possuiConta`).
+- **Conta (`GET /contas`, `GET /contas/{contaId}/saldo`, `GET /contas/{contaId}/transacoes`):** conta corrente, saldo, limite e lançamentos (`ENTRADA`/`SAIDA`).
+- **Cartões (`GET /cartoes`, `GET /cartoes/{id}`, `GET /cartoes/{id}/faturas-anteriores`):** cartão, parceiro, limites total e disponível, vencimento, melhor dia de compra, gastos da fatura atual e faturas anteriores.
+
+### 7.2 Modo Demo / Mock (Opcional via `EXPO_PUBLIC_USE_MOCKS=true`)
+
+Para testes offline ou demonstração sem rede, defina `EXPO_PUBLIC_USE_MOCKS=true` em `apps/mobile/.env` e use:
 
 | Campo | Valor de Teste (Mock) |
 | --- | --- |
 | **CPF** | `000.000.000-00` |
 | **Senha** | `123456` |
-| **Conta Mock (`contaId`)** | `acc-001` (Agência `0001` · Conta `12345-6` · Saldo `R$ 4.280,75`) |
-| **Cartão Mock (`cardId`)** | `card-001` (Visa · Final `4821` · Limite Total `R$ 8.000,00` · Disponível `R$ 6.120,50`) |
+| **Conta Mock (`contaId`)** | `conta-1` (Conta `123456-7` · Titular `Bruno Gomes` · Saldo `R$ 1.500,00`) |
+| **Cartão Mock (`cardId`)** | `1` (Skala · Final `3456` · Limite Total `R$ 2.000,00` · Disponível `R$ 1.200,00`) |
 
-### 7.2 Integração com API Real (Coleção Postman do Hackathon)
-
-Quando a coleção oficial `materiais/colecao-postman-digital-banking.json` e o endpoint oficial da organização forem disponibilizados:
-
-1. Extraia a URL base da coleção Postman e defina em `apps/mobile/.env`:
-   ```env
-   EXPO_PUBLIC_API_BASE_URL=https://sua-api-hackathon.exemplo.com
-   EXPO_PUBLIC_USE_MOCKS=false
-   ```
-2. Utilize na tela de Login o `username` (CPF) e `password` (senha) fornecidos pela coleção Postman **sem jamais gravar esses dados no repositório ou no `.env`**.
-3. Os adaptadores HTTP reais já estão prontos em `apps/mobile/src/auth/httpAuthService.ts`, `packages/account/src/api/httpService.ts` e `packages/cards/src/api/httpService.ts`, utilizando `Authorization: Bearer <token>` e mapeamento resiliente de DTOs (`contaId` / `cardId` obtidos dinamicamente das respostas).
+Na web, selecione **Experimentar modo demonstração** → **Entrar na demonstração** caso queira testar sem API.
 
 ### 7.3 Cenários Testáveis
 
-- **Login válido:** preencher CPF `000.000.000-00` e senha `123456` → spinner de carregamento → acesso à Home com saudação da sessão.
-- **CPF inválido:** informar sequência inválida → bloqueio imediato no formulário com mensagem `"Informe um CPF válido."`.
-- **Senha vazia ou incorreta:** tentar entrar sem senha (`"Informe sua senha."`) ou com senha errada (`"CPF ou senha inválidos."`), mantendo o formulário interativo para nova tentativa.
-- **Carregamento, erro e atualização:** navegar entre Home, Minha Conta e Meus Cartões, acionar atualização manual e testar estados de carregamento/erro/vazio.
+- **Login válido:** preencher o CPF e senha válidos da coleção oficial (ou do modo mock) → spinner de carregamento → acesso à Home com saudação real retornada por `GET /home`.
+- **CPF inválido:** informar menos de 11 dígitos → bloqueio imediato no formulário com banner de erro `"CPF inválido"`.
+- **Senha vazia ou incorreta:** tentar entrar sem senha (`"Informe sua senha."`) ou com credenciais erradas (`"CPF ou senha inválidos."` retornado pela API em HTTP 401), mantendo o formulário interativo para nova tentativa.
+- **Carregamento, erro e atualização:** navegar entre Home, Minha Conta e Meus Cartões, acionar atualização manual, ocultar/exibir saldo e testar estados de carregamento/erro/vazio.
 
 ---
 
@@ -257,7 +270,8 @@ Hackathon-sandbox-dupla4/
 ├── .env.example                            # Modelo de variáveis públicas do Expo
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                          # CI: typecheck, lint, check:boundaries e Jest (Node 22)
+│       ├── ci.yml                          # CI: typecheck, lint, check:boundaries e Jest (Node 22)
+│       └── deploy-pages.yml                # Valida, compila e publica a web a partir da main
 ├── eslint.config.js                        # ESLint 9 + regra no-restricted-imports por domínio
 ├── jest.config.js                          # Configuração global do Jest (preset jest-expo)
 ├── package.json                            # Scripts raiz e definição dos npm workspaces
@@ -265,14 +279,20 @@ Hackathon-sandbox-dupla4/
 ├── scripts/
 │   └── check-boundaries.mjs                # Verificador estático de isolamento entre módulos
 ├── apps/
-│   └── mobile/                             # Shell Host Expo (@dupla4/mobile)
-│       ├── App.tsx                         # SafeAreaProvider, AuthProvider e NativeStackNavigator
-│       ├── app.json                        # Metadados Expo e package Android (br.com.dupla4.digitalbanking)
-│       ├── package.json                    # Dependências do shell e scripts Expo
+│   ├── mobile/                             # Shell Host Expo (@dupla4/mobile)
+│   │   ├── App.tsx                         # SafeAreaProvider, AuthProvider e NativeStackNavigator
+│   │   ├── app.json                        # Metadados Expo e package Android (br.com.dupla4.digitalbanking)
+│   │   ├── package.json                    # Dependências do shell e scripts Expo
+│   │   └── src/
+│   │       ├── auth/                       # AuthProvider (SecureStore), httpAuthService, mockAuthService e testes
+│   │       ├── modules/                    # registry.ts (dynamic imports + cache/retry) e testes
+│   │       └── screens/                    # SplashScreen, LoginScreen, HomeScreen, ModuleScreen (ErrorBoundary) e testes
+│   └── web/                                # Frontend Vite (@dupla4/web)
+│       ├── vite.config.ts                  # Base do GitHub Pages
 │       └── src/
-│           ├── auth/                       # AuthProvider (SecureStore), httpAuthService, mockAuthService e testes
-│           ├── modules/                    # registry.ts (dynamic imports + cache/retry) e testes
-│           └── screens/                    # SplashScreen, LoginScreen, HomeScreen, ModuleScreen (ErrorBoundary) e testes
+│           ├── core/                       # Contratos, design system e rede (HTTP, ACL, demo)
+│           ├── modules/                    # Domínios independentes account e card
+│           └── shell/                      # Login, Início, layout e carregamento dos módulos
 └── packages/
     ├── core/                               # Núcleo compartilhado (@dupla4/core)
     │   └── src/
@@ -315,8 +335,8 @@ Hackathon-sandbox-dupla4/
 
 ### 9.2 Design System Tokenizado
 
-- Os tokens visuais ficam centralizados em `packages/core/src/theme.ts` (`colors`, `typography`, `spacing`) e são consumidos exclusivamente pelos primitivos reutilizáveis em `packages/core/src/ui.tsx` (`Screen`, `Text`, `Button`, `TextInput`, `Card`, `ListItem`, `ShortcutGrid`, `LoadingState`, `ErrorState`, `EmptyState`).
-- Essa camada de abstração permite aplicar a identidade visual definitiva do Figma alterando apenas os tokens do `@dupla4/core`, sem retrabalho nas telas de negócio.
+- A paleta escura, as medidas e os textos do login e as marcas exportadas do Figma ficam em `packages/core-design-system`. O Android aplica os tokens via `packages/core/src/theme.ts`; a web os expõe em variáveis CSS usadas por `apps/web/src/core/design-system/tokens.css`.
+- O Figma especifica Averta Std. Sem o arquivo da fonte no projeto, a web tenta usar uma instalação local e os dois clientes têm fallback para a fonte do sistema.
 
 ### 9.3 Responsividade Android
 
@@ -375,7 +395,11 @@ A arquitetura de **Shell Host + Domínios Independentes em Monorepo (`npm worksp
 4. **Tratamento isolado de falhas via `ModuleErrorBoundary`:**
    - Em `apps/mobile/src/screens/ModuleScreen.tsx`, cada módulo carregado é protegido por `ModuleErrorBoundary`. Caso um módulo falhe no carregamento, lance exceção em renderização ou esteja desabilitado via `EXPO_PUBLIC_ENABLED_MODULES`, o usuário vê o fallback controlado `"Módulo indisponível"` com botão **"Tentar novamente"** (`resetModuleLoad`), enquanto a Home e os demais módulos continuam operando normalmente.
 5. **Execução isolada (*Standalone Harness*) de cada módulo:**
-   - Tanto `packages/account/src/index.ts` quanto `packages/cards/src/index.ts` exportam `StandaloneHarness`, permitindo montar e testar `AccountScreen` e `CardsScreen` de forma completamente autônoma (sem shell, sem autenticação e sem o outro domínio), validado nos testes automatizados em `apps/mobile/src/screens/__tests__/ModuleScreen.test.tsx` e nos pacotes de domínio.
+   - Tanto `packages/account/src/index.ts` quanto `packages/cards/src/index.ts` exportam `StandaloneHarness`, permitindo montar e testar `AccountScreen` e `CardsScreen` de forma autônoma (sem shell, sem autenticação e sem o outro domínio). O teste `apps/mobile/src/modules/__tests__/registry.test.ts` monta os dois harnesses.
+
+### 10.4 Isolamento na web
+
+O shell injeta os serviços pelos contratos de `apps/web/src/core/contracts`. `ModuleSlot` carrega os módulos sob demanda, com fallback de carregamento e nova tentativa em caso de falha. O ESLint impede imports diretos entre `apps/web/src/modules/account` e `apps/web/src/modules/card`.
 
 ---
 
@@ -409,8 +433,31 @@ Execute os quatro comandos abaixo na raiz do repositório (os mesmos executados 
 npm run typecheck          # Verificação estrita de tipos em core, account, cards e mobile
 npm run lint               # ESLint 9 com --max-warnings=0 e bloqueio no-restricted-imports
 npm run check:boundaries   # Validação estática de isolamento entre domínios
-npm test                   # Jest: 7 suítes / 15 testes (auth, HTTP, ACL, formatters, registry, ModuleScreen)
+npm test                   # Jest: auth, HTTP, ACL, formatters, registry e ModuleScreen
 ```
+
+Para validar também o workspace web:
+
+```bash
+npm run typecheck --workspace @dupla4/web
+npm run lint --workspace @dupla4/web
+npm test --workspace @dupla4/web
+npm run build --workspace @dupla4/web
+```
+
+### 11.3 Testar a web no navegador
+
+1. Na raiz, rode `npm run dev --workspace @dupla4/web` e abra [`http://localhost:5173/Hackathon-sandbox-dupla4/`](http://localhost:5173/Hackathon-sandbox-dupla4/).
+2. Selecione **Entrar na demonstração**. Confira no **Início** o saldo e o resumo dos cartões.
+3. Abra **Minha conta** para conferir o saldo e o extrato e **Meus cartões** para conferir limites, fatura, histórico e movimentações. Teste o menu em larguras de celular e desktop.
+
+### 11.4 Publicar a web no GitHub Pages
+
+1. Em **Settings → Pages → Build and deployment**, selecione **GitHub Actions** como origem.
+2. Para substituir a URL padrão do sandbox, configure `VITE_API_BASE_URL`. Para iniciar diretamente na demonstração, configure `VITE_USE_MOCKS=true`. Não inclua segredos nessas variáveis.
+3. Com o workflow na `main`, um push nessa branch aciona **Deploy web to GitHub Pages**. O workflow também pode ser acionado manualmente na `main` e publica o build estático de `apps/web/dist`.
+
+A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackathon-sandbox-dupla4/`. O Vite usa a base `/Hackathon-sandbox-dupla4/` e o `HashRouter` mantém rotas como `/#/conta` e `/#/cartoes` funcionais ao recarregar a página.
 
 ---
 
@@ -428,7 +475,7 @@ npm test                   # Jest: 7 suítes / 15 testes (auth, HTTP, ACL, forma
 
 1. No **Firebase Console**, selecione o projeto da equipe, garanta o registro do app Android com `applicationId` `br.com.dupla4.digitalbanking` e cadastre o grupo de testadores (ex.: banca avaliadora).
 2. Gere e teste o APK de release seguindo a [Seção 6.4](#64-gerar-pacote-apk-debug-e-release-via-gradle). Para distribuição fora do hackathon, configure uma chave de assinatura dedicada fora do Git.
-3. Publique o APK via Firebase CLI em ambiente autenticado (sem versionar credenciais ou tokens no repositório):
+3. De volta à raiz do repositório, publique o APK via Firebase CLI em ambiente autenticado (sem versionar credenciais ou tokens no repositório):
    ```bash
    firebase appdistribution:distribute \
      apps/mobile/android/app/build/outputs/apk/release/app-release.apk \
@@ -443,8 +490,8 @@ npm test                   # Jest: 7 suítes / 15 testes (auth, HTTP, ACL, forma
 
 Com transparência técnica sobre o escopo atual do MVP de Hackathon:
 
-- **Coleção Postman e Figma oficiais pendentes:** os endpoints HTTP (`httpAuthService`, `packages/account/src/api/httpService.ts`, `packages/cards/src/api/httpService.ts`) e os tokens de tema (`packages/core/src/theme.ts`) foram estruturados com contratos provisórios e prontos para substituição direta assim que a coleção oficial e o design final forem incorporados ao repositório.
-- **Atalhos secundários demonstrativos:** ações como *Fazer um Pix*, *Pagar contas*, *Transferir*, *Bloquear cartão*, *Ver fatura* e *Cartão virtual* são apresentadas de forma visual/navegacional (conforme escopo de leitura do MVP), sem operações transacionais de escrita.
-- **Restauração de sessão sem validação remota:** ao reabrir o app, `AuthProvider` restaura o token salvo em `expo-secure-store` localmente sem consultar um endpoint `/me` ou `/session/validate` (será ativado quando o contrato da API definir esse endpoint).
-- **Persistência offline:** além do token de sessão no `expo-secure-store`, não há cache persistente em banco local para extratos e faturas em modo offline.
-- **Próximos passos de evolução:** plugar a URL e os contratos definitivos da coleção Postman, aplicar os tokens finais do Figma em `@dupla4/core`, adicionar testes E2E em emulador Android e automatizar o envio de builds assinados ao Firebase App Distribution via GitHub Actions.
+- **CORS no navegador em hospedagem estática (GitHub Pages):** a API sandbox oficial responde `405` para preflight `OPTIONS` em chamadas cross-origin diretas de navegador. Em desenvolvimento local (`npm run dev --workspace @dupla4/web`), o proxy `/api` do Vite contorna o CORS e consome a API real; no GitHub Pages estático, a web exibe aviso e ativa o modo demonstração automaticamente caso o navegador bloqueie o preflight. No Android nativo (React Native), não há restrição de CORS e todas as chamadas vão direto para a API real.
+- **Atalhos secundários visuais:** itens como *Pagar*, *Cartão Digital*, *PIX*, *Transferir*, *Investir*, *Gestão do Cartão*, *Minha Fatura* e *Ajuda* reproduzem o layout oficial do Figma de forma visual, mantendo funcionais os fluxos obrigatórios (Splash, Login, Home, Minha Conta e Meus Cartões).
+- **Restauração de sessão local:** ao reabrir o app, `AuthProvider` restaura o token salvo em `expo-secure-store` e invalida a sessão automaticamente caso qualquer chamada autenticada retorne `401`.
+- **Persistência offline:** além do token de sessão no `expo-secure-store`, não há cache persistente em banco local para lançamentos e faturas sem conexão.
+- **Próximos passos de evolução:** adicionar testes E2E automatizados em emulador Android e automatizar o envio de builds assinados ao Firebase App Distribution via GitHub Actions.

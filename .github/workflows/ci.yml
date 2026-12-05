@@ -1,4 +1,4 @@
-name: Mobile checks
+name: Mobile & Web checks
 
 on:
   pull_request:
@@ -19,3 +19,6 @@ jobs:
       - run: npm run lint
       - run: npm run check:boundaries
       - run: npm test
+      - run: npm run web:test
+      - run: npm run web:build
+      - run: npm run export:android
