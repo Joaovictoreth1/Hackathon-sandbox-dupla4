@@ -14,14 +14,14 @@ describe('module registry', () => {
   });
 
   it.each([
-    { id: 'account', entry: 'Account', feature: account, fixture: 'Pix Recebido' },
-    { id: 'cards', entry: 'Cards', feature: cards, fixture: 'Supermercado' },
+    { id: 'account', entry: 'Account', feature: account, fixture: 'Jorge da Silva' },
+    { id: 'cards', entry: 'Cards', feature: cards, fixture: 'Jorge da Silva' },
   ])('exporta o contrato e executa o harness isolado de $id', async ({ id, entry, feature, fixture }) => {
     expect(feature.default).toMatchObject({ id, entryRoute: entry });
     expect(feature.default.routes.find((route) => route.name === entry)?.component).toEqual(expect.any(Function));
 
     render(createElement(feature.StandaloneHarness));
     expect(await screen.findByText(fixture, { includeHiddenElements: true })).toBeOnTheScreen();
-    if (id === 'cards') expect(screen.getByText('Faturas anteriores')).toBeOnTheScreen();
+    if (id === 'cards') expect(screen.getByText('Movimentações')).toBeOnTheScreen();
   });
 });

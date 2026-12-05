@@ -3,6 +3,7 @@ import { appConfig, createHttpClient, HttpProvider, SessionContext } from '@dupl
 import type { SessionUser } from '@dupla4/core';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Platform } from 'react-native';
 import { httpAuthService } from './httpAuthService';
 import { mockAuthService } from './mockAuthService';
 import type { AuthResult } from './service';
@@ -38,11 +39,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    SecureStore.getItemAsync(TOKEN_KEY)
+    (Platform.OS === 'web' ? Promise.resolve(null) : SecureStore.getItemAsync(TOKEN_KEY))
       .then((savedToken) => {
         if (!active || !savedToken) return;
         setToken(savedToken);
-        setUser({ id: 'restored-user', name: 'Olá!' });
+        setUser({ id: 'restored-user', name: 'Bruno' });
       })
       .catch(() => undefined)
       .finally(() => {
@@ -56,13 +57,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (cpf: string, password: string) => {
     const service = appConfig.useMocks ? mockAuthService : httpAuthService;
     const result: AuthResult = await service.signIn(cpf, password);
-    await SecureStore.setItemAsync(TOKEN_KEY, result.token);
+    if (Platform.OS !== 'web') await SecureStore.setItemAsync(TOKEN_KEY, result.token);
     setToken(result.token);
     setUser(result.user);
   }, []);
 
   const signOut = useCallback(async () => {
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    if (Platform.OS !== 'web') await SecureStore.deleteItemAsync(TOKEN_KEY);
     setToken(null);
     setUser(null);
   }, []);

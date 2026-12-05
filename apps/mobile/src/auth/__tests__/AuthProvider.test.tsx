@@ -37,7 +37,7 @@ async function submitLogin() {
   fireEvent.changeText(cpf, '52998224725');
   expect(screen.getByLabelText('CPF')).toHaveDisplayValue('529.982.247-25');
   fireEvent.changeText(screen.getByLabelText('Senha'), 'test-password');
-  fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Acessar minha conta' }));
 }
 
 it('salva a sessão via POST /login + GET /home e libera o conteúdo autenticado', async () => {
@@ -79,9 +79,9 @@ it('mostra a falha de autenticação sem salvar uma sessão e volta a permitir e
   } as Response);
 
   await submitLogin();
-  expect(await screen.findByText('CPF ou senha inválidos.')).toBeOnTheScreen();
+  expect(await screen.findByText('CPF ou senha inválidos')).toBeOnTheScreen();
   expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Acessar minha conta' })).toBeEnabled());
 });
 
 it('não inicia uma sessão quando o servidor não devolve um token', async () => {
@@ -101,11 +101,13 @@ it('alterna a visibilidade da senha e recusa CPF inválido antes da rede', async
   await renderAsync(<AuthProvider><SessionGate /></AuthProvider>);
   const password = screen.getByLabelText('Senha');
   expect(password.props.secureTextEntry).toBe(true);
+  fireEvent.changeText(password, 'test-password');
   fireEvent.press(screen.getByRole('button', { name: 'Mostrar senha' }));
   expect(screen.getByLabelText('Senha').props.secureTextEntry).toBe(false);
   fireEvent.press(screen.getByRole('button', { name: 'Ocultar senha' }));
   expect(screen.getByLabelText('Senha').props.secureTextEntry).toBe(true);
-  fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+  expect(screen.getByLabelText('Senha').props.secureTextEntry).toBe(true);
+  fireEvent.press(screen.getByRole('button', { name: 'Acessar minha conta' }));
   expect(screen.getByText('CPF inválido')).toBeOnTheScreen();
   expect(fetch).not.toHaveBeenCalled();
 });

@@ -1,328 +1,222 @@
 import {
   appConfig,
-  BrandWordmark,
+  BottomTabBar,
   Card,
-  colors,
-  ErrorState,
-  formatSensitiveCurrency,
+  Icon,
   LoadingState,
-  radii,
-  readBoolean,
-  readNumber,
-  readRecord,
-  readText,
-  ShortcutStrip,
-  spacing,
+  ShortcutBar,
   Text,
-  typography,
-  useHttp,
+  useTheme,
+  ValueVisibilityProvider,
 } from '@dupla4/core';
+import type { FeatureModule } from '@dupla4/core';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSession } from '../auth/AuthProvider';
+import { Component, lazy, Suspense, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { RootStackParamList } from '../../App';
-import { moduleRegistry } from '../modules/registry';
+import { useSession } from '../auth/AuthProvider';
+import { loadFeatureModule, moduleRegistry, resetModuleLoad } from '../modules/registry';
 
-interface HomeSummary {
-  nome: string;
-  possuiConta: boolean;
-  possuiCartao: boolean;
-  accountBalance: number | null;
-  accountLimit: number | null;
-  cardName: string;
-  cardOpenInvoice: number | null;
-  cardAvailableLimit: number | null;
+interface HomeEntryBoundaryProps {
+  children: ReactNode;
+  fallback: ReactNode;
 }
 
-const DEMO_SUMMARY: HomeSummary = {
-  nome: 'Bruno',
-  possuiConta: true,
-  possuiCartao: true,
-  accountBalance: 1500,
-  accountLimit: 22,
-  cardName: 'Cartão Skala',
-  cardOpenInvoice: 259.9,
-  cardAvailableLimit: 1200,
-};
+class HomeEntryBoundary extends Component<HomeEntryBoundaryProps, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+function UnavailableEntry({ onRetry }: { onRetry: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Card style={styles.unavailableCard}>
+      <View style={styles.unavailableRow}>
+        <Text variant="bodyBold">Módulo indisponível</Text>
+        <Pressable accessibilityRole="button" onPress={onRetry}>
+          <Text variant="bodyBold" style={{ color: colors.link }}>Tentar novamente</Text>
+        </Pressable>
+      </View>
+    </Card>
+  );
+}
+
+function HomeModuleCard({
+  moduleId,
+  onPress,
+}: {
+  moduleId: string;
+  onPress: () => void;
+}) {
+  const [attempt, setAttempt] = useState(0);
+  const [LazyHomeEntry, setLazyHomeEntry] = useState(() => createLazyHomeEntry(moduleId));
+  const enabled = appConfig.enabledModules.includes(moduleId);
+  const retry = () => {
+    resetModuleLoad(moduleId);
+    setLazyHomeEntry(() => createLazyHomeEntry(moduleId));
+    setAttempt((current) => current + 1);
+  };
+
+  if (!enabled) return <UnavailableEntry onRetry={retry} />;
+  return (
+    <HomeEntryBoundary key={attempt} fallback={<UnavailableEntry onRetry={retry} />}>
+      <Suspense
+        fallback={(
+          <Card style={styles.loadingCard}>
+            <LoadingState label="Carregando..." />
+          </Card>
+        )}
+      >
+        <LazyHomeEntry onPress={onPress} />
+      </Suspense>
+    </HomeEntryBoundary>
+  );
+}
+
+function createLazyHomeEntry(moduleId: string) {
+  return lazy(async () => {
+    const feature: FeatureModule = await loadFeatureModule(moduleId);
+    if (!feature.homeEntry) throw new Error('Resumo do módulo indisponível');
+    return { default: feature.homeEntry };
+  });
+}
 
 export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, signOut } = useSession();
-  const http = useHttp();
-  const [summary, setSummary] = useState<HomeSummary>({
-    ...DEMO_SUMMARY,
-    nome: user?.name ?? DEMO_SUMMARY.nome,
-  });
-  const [loading, setLoading] = useState(!appConfig.useMocks);
-  const [error, setError] = useState<string | null>(null);
+  const { colors, scheme } = useTheme();
   const [valuesVisible, setValuesVisible] = useState(true);
+  const firstName = user?.name?.trim().split(/\s+/)[0] || 'Bruno';
+  const initials = user?.name
+    ?.trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((name) => name[0]?.toLocaleUpperCase('pt-BR'))
+    .join('') || 'B';
+  const logo = scheme === 'dark'
+    ? require('../../assets/brand/portal-logo-white.png')
+    : require('../../assets/brand/portal-logo.png');
 
-  const loadHome = useCallback(async () => {
-    if (appConfig.useMocks) {
-      setSummary({ ...DEMO_SUMMARY, nome: user?.name ?? DEMO_SUMMARY.nome });
-      setLoading(false);
-      setError(null);
-      return;
+  const confirmSignOut = () => Alert.alert('Sair da conta?', 'Deseja realmente sair?', [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: 'Sair', style: 'destructive', onPress: () => void signOut() },
+  ]);
+  const goToTab = (tab: 'home' | 'account' | 'cards') => {
+    if (tab === 'home') {
+      navigation.navigate('Home');
+    } else {
+      navigation.navigate('Feature', { moduleId: tab });
     }
-    setLoading(true);
-    setError(null);
-    try {
-      const payload = await http.get<unknown>('/home');
-      const dto = readRecord(payload);
-      const possuiConta = readBoolean(dto.possuiConta) ?? true;
-      const possuiCartao = readBoolean(dto.possuiCartao) ?? true;
-
-      let accountBalance: number | null = null;
-      let accountLimit: number | null = null;
-      let cardName = 'Meu Cartão';
-      let cardOpenInvoice: number | null = null;
-      let cardAvailableLimit: number | null = null;
-
-      const [accountRes, cardsRes] = await Promise.all([
-        possuiConta ? http.get<unknown>('/contas').catch(() => undefined) : Promise.resolve(undefined),
-        possuiCartao ? http.get<unknown>('/cartoes').catch(() => undefined) : Promise.resolve(undefined),
-      ]);
-
-      const accObj = Array.isArray(accountRes) ? readRecord(accountRes[0]) : readRecord(accountRes);
-      const accId = readText(accObj.id);
-      if (accId) {
-        const balanceRes = await http
-          .get<unknown>(`/contas/${encodeURIComponent(accId)}/saldo`)
-          .catch(() => undefined);
-        const balDto = readRecord(balanceRes);
-        accountBalance = readNumber(balDto.saldo);
-        accountLimit = readNumber(balDto.Limite) ?? readNumber(balDto.limite);
-      }
-
-      const firstCard = Array.isArray(cardsRes) ? readRecord(cardsRes[0]) : readRecord(cardsRes);
-      const cardId = readText(firstCard.id);
-      if (cardId) {
-        const cardDetailRes = await http
-          .get<unknown>(`/cartoes/${encodeURIComponent(cardId)}`)
-          .catch(() => undefined);
-        const detail = readRecord(cardDetailRes);
-        cardName = `Cartão ${readText(detail.nomeCartao) ?? readText(firstCard.nome) ?? 'Credsystem'}`;
-        cardAvailableLimit = readNumber(detail.limiteDisponivel);
-        const fatura = readRecord(detail.faturaAtual);
-        const gastos = Array.isArray(fatura.gastos) ? fatura.gastos : [];
-        cardOpenInvoice =
-          readNumber(fatura.valor) ??
-          (gastos.length
-            ? gastos.reduce((sum, item) => sum + (readNumber(readRecord(item).valor) ?? 0), 0)
-            : null);
-      }
-
-      setSummary({
-        nome: readText(dto.nome) ?? user?.name ?? 'Cliente',
-        possuiConta,
-        possuiCartao,
-        accountBalance,
-        accountLimit,
-        cardName,
-        cardOpenInvoice,
-        cardAvailableLimit,
-      });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Não foi possível carregar a tela inicial.');
-    } finally {
-      setLoading(false);
-    }
-  }, [http, user?.name]);
-
-  useEffect(() => {
-    void loadHome();
-  }, [loadHome]);
-
-  const openModule = (moduleId: string) => {
-    navigation.navigate('Feature', { moduleId });
   };
 
-  const accountEnabled = appConfig.enabledModules.includes('account');
-  const cardsEnabled = appConfig.enabledModules.includes('cards');
-
   return (
-    <View style={styles.root}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.heroHeader}>
-          <View style={styles.topBar}>
-            <BrandWordmark compact />
-            <View style={styles.topBarActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={valuesVisible ? 'Ocultar valores' : 'Mostrar valores'}
-                onPress={() => setValuesVisible((current) => !current)}
-                style={styles.headerChip}
-              >
-                <Text style={styles.headerChipText}>{valuesVisible ? 'Ocultar' : 'Mostrar'}</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void signOut()}
-                style={styles.headerChip}
-              >
-                <Text style={styles.headerChipText}>Sair</Text>
-              </Pressable>
-            </View>
-          </View>
-          <View style={styles.greeting}>
-            <Text style={styles.greetingTitle} adjustsFontSizeToFit numberOfLines={1}>
-              Olá, {summary.nome}
-            </Text>
-            <Text style={styles.greetingSubtitle}>Que bom te ver por aqui.</Text>
-          </View>
-        </View>
-
-        <View style={styles.body}>
-          {loading ? <LoadingState label="Carregando sua Home..." /> : null}
-          {error ? <ErrorState message={error} onRetry={() => void loadHome()} /> : null}
-
-          <ShortcutStrip
-            onSelect={(shortcut) => {
-              if (shortcut.targetModule) {
-                openModule(shortcut.targetModule);
-              }
-            }}
-          />
-
-          {summary.possuiConta ? (
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { backgroundColor: colors.primarySoft }]}>
+        <View style={styles.topRow}>
+          <Image source={logo} resizeMode="contain" style={styles.logo} accessibilityLabel="Portal do cartão" />
+          <View style={styles.actions}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Abrir Minha Conta"
-              onPress={() => openModule('account')}
-              style={[!accountEnabled && styles.disabledCard]}
+              accessibilityLabel="Buscar"
+              onPress={() => Alert.alert('Buscar', 'A busca estará disponível em breve.')}
             >
-              <Card style={styles.productCard}>
-                <View style={styles.productHeader}>
-                  <Text style={styles.productTitle}>Conta corrente</Text>
-                  <Text style={styles.productAction}>
-                    {accountEnabled ? 'Acessar ›' : 'Indisponível'}
-                  </Text>
-                </View>
-                <View style={styles.metricBlock}>
-                  <Text variant="caption" style={styles.metricLabel}>Saldo</Text>
-                  <Text style={styles.metricValue} adjustsFontSizeToFit numberOfLines={1}>
-                    {formatSensitiveCurrency(summary.accountBalance, valuesVisible)}
-                  </Text>
-                </View>
-                <View style={styles.divider} />
-                <View style={styles.inlineRow}>
-                  <Text variant="caption" style={styles.metricLabel}>Limite disponível</Text>
-                  <Text style={styles.inlineValue}>
-                    {formatSensitiveCurrency(summary.accountLimit, valuesVisible)}
-                  </Text>
-                </View>
-              </Card>
+              <Icon name="search" color={colors.onPrimarySoft} />
             </Pressable>
-          ) : null}
-
-          {summary.possuiCartao ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Abrir Meus Cartões"
-              onPress={() => openModule('cards')}
-              style={[!cardsEnabled && styles.disabledCard]}
+              accessibilityLabel="Notificações"
+              onPress={() => Alert.alert('Notificações', 'Você não tem novas notificações.')}
             >
-              <Card style={styles.productCard}>
-                <View style={styles.productHeader}>
-                  <View>
-                    <Text style={styles.productTitle}>{summary.cardName}</Text>
-                    <Text variant="caption" style={styles.metricLabel}>Anuidade Bonificada</Text>
-                  </View>
-                  <Text style={styles.productAction}>
-                    {cardsEnabled ? 'Acessar ›' : 'Indisponível'}
-                  </Text>
-                </View>
-                <View style={styles.metricBlock}>
-                  <Text variant="caption" style={styles.metricLabel}>Fatura aberta</Text>
-                  <Text style={styles.metricValue} adjustsFontSizeToFit numberOfLines={1}>
-                    {formatSensitiveCurrency(summary.cardOpenInvoice, valuesVisible)}
-                  </Text>
-                </View>
-                <View style={styles.divider} />
-                <View style={styles.inlineRow}>
-                  <Text variant="caption" style={styles.metricLabel}>Limite disponível</Text>
-                  <Text style={styles.inlineValue}>
-                    {formatSensitiveCurrency(summary.cardAvailableLimit, valuesVisible)}
-                  </Text>
-                </View>
-              </Card>
+              <Icon name="notifications-none" color={colors.onPrimarySoft} />
             </Pressable>
-          ) : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Sair da conta"
+              onPress={confirmSignOut}
+              style={[styles.avatar, { borderColor: colors.accentLine }]}
+            >
+              <Text variant="bodyBold" style={{ color: colors.onPrimarySoft }}>{initials}</Text>
+            </Pressable>
+          </View>
         </View>
-      </ScrollView>
-
-      <View style={styles.bottomNav}>
-        <Pressable accessibilityRole="button" style={styles.navItem}>
-          <Text style={[styles.navIcon, styles.navActive]}>⌂</Text>
-          <Text style={[styles.navLabel, styles.navActive]}>Home</Text>
-        </Pressable>
-        {moduleRegistry.map((module) => (
+        <View style={styles.greeting}>
+          <View style={styles.greetingCopy}>
+            <Text variant="h1" style={{ color: colors.onPrimarySoft }}>Olá, {firstName}</Text>
+            <Text variant="bodyLg" style={{ color: colors.onPrimarySoft }}>Que bom te ver por aqui.</Text>
+          </View>
           <Pressable
-            key={module.id}
             accessibilityRole="button"
-            accessibilityLabel={module.title}
-            onPress={() => openModule(module.id)}
-            style={styles.navItem}
+            accessibilityLabel={valuesVisible ? 'Ocultar valores' : 'Mostrar valores'}
+            onPress={() => setValuesVisible((visible) => !visible)}
+            style={styles.visibility}
           >
-            <Text style={styles.navIcon}>{module.icon}</Text>
-            <Text style={styles.navLabel}>{module.id === 'account' ? 'Conta' : 'Cartão'}</Text>
+            <Icon
+              name={valuesVisible ? 'visibility' : 'visibility-off'}
+              size={32}
+              color={colors.onPrimarySoft}
+            />
           </Pressable>
-        ))}
+        </View>
       </View>
+
+      <ScrollView
+        style={styles.homeScroll}
+        contentContainerStyle={styles.homeContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.shortcutSection}>
+          <Text variant="bodyBold">Atalhos</Text>
+          <ShortcutBar gap={20} />
+        </View>
+        <ValueVisibilityProvider visible={valuesVisible}>
+          <View style={styles.moduleCards}>
+            {moduleRegistry.map((module) => (
+              <HomeModuleCard
+                key={module.id}
+                moduleId={module.id}
+                onPress={() => navigation.navigate('Feature', { moduleId: module.id })}
+              />
+            ))}
+          </View>
+        </ValueVisibilityProvider>
+      </ScrollView>
+      <BottomTabBar activeTab="home" onPress={goToTab} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  scroll: { flex: 1 },
-  scrollContent: { paddingBottom: spacing.xl },
-  heroHeader: {
-    backgroundColor: colors.surfaceTint,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
-    gap: spacing.md,
-    borderBottomLeftRadius: radii.xl,
-    borderBottomRightRadius: radii.xl,
+  root: { flex: 1 },
+  header: { paddingTop: 40, paddingHorizontal: 24, paddingBottom: 20 },
+  topRow: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  logo: { width: 151, height: 44 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 999,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
-  topBarActions: { flexDirection: 'row', gap: spacing.xs },
-  headerChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surface,
-  },
-  headerChipText: { color: colors.primaryDark, fontWeight: '700', fontSize: 12 },
-  greeting: { gap: 2 },
-  greetingTitle: { color: colors.primaryDark, fontSize: typography.title, fontWeight: '700' },
-  greetingSubtitle: { color: colors.primaryDark, fontSize: typography.body },
-  body: { padding: spacing.lg, gap: spacing.md },
-  productCard: { padding: 20, gap: 12 },
-  disabledCard: { opacity: 0.55 },
-  productHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  productTitle: { color: colors.text, fontSize: typography.label, fontWeight: '700' },
-  productAction: { color: colors.primary, fontSize: 13, fontWeight: '700' },
-  metricBlock: { gap: 2 },
-  metricLabel: { color: colors.text },
-  metricValue: { color: colors.text, fontSize: typography.value, fontWeight: '700' },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  inlineRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  inlineValue: { color: colors.text, fontSize: typography.body, fontWeight: '700' },
-  bottomNav: {
-    flexDirection: 'row',
-    backgroundColor: colors.surfaceTint,
-    paddingVertical: 10,
-    paddingHorizontal: spacing.lg,
-    justifyContent: 'space-around',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  navItem: { alignItems: 'center', gap: 2, minWidth: 64 },
-  navIcon: { color: colors.primaryDark, fontSize: 18 },
-  navLabel: { color: colors.primaryDark, fontSize: 12, fontWeight: '500' },
-  navActive: { color: colors.primary, fontWeight: '700' },
+  greeting: { flexDirection: 'row', alignItems: 'center', marginTop: 20, gap: 16 },
+  greetingCopy: { flex: 1, gap: 4 },
+  visibility: { width: 40, alignItems: 'center', justifyContent: 'center' },
+  homeScroll: { flex: 1 },
+  homeContent: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 24, gap: 20 },
+  shortcutSection: { gap: 7 },
+  loadingCard: { minHeight: 140, justifyContent: 'center' },
+  unavailableCard: { minHeight: 88, padding: 16, justifyContent: 'center' },
+  unavailableRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  moduleCards: { gap: 24 },
 });
