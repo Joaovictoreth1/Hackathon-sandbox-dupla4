@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
   brandSubtitle: { color: colors.muted, fontSize: typography.small },
   shortcutSection: { gap: spacing.sm },
   shortcutSectionTitle: { color: colors.text, fontSize: typography.label, fontWeight: '700' },
-  shortcutStrip: { gap: 12, paddingVertical: 2 },
+  shortcutStrip: { gap: spacing.sm, paddingVertical: 2 },
   shortcutPill: { width: 72, alignItems: 'center', gap: 6 },
   shortcutIconBox: {
     width: 52,
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   shortcutIconText: { color: colors.primaryDark, fontSize: 20, fontWeight: '700' },
-  shortcutLabel: { color: colors.text, fontSize: 12, textAlign: 'center', lineHeight: 15 },
+  shortcutLabel: { alignSelf: 'stretch', color: colors.text, fontSize: 12, textAlign: 'center', lineHeight: 15 },
   card: {
     borderRadius: radii.lg,
     padding: spacing.md,

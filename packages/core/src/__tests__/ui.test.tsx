@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { ListItem, Screen } from '../ui';
+import { ListItem, Screen, ShortcutStrip } from '../ui';
 
 it('allows scroll content to grow past the viewport and keeps taps when the keyboard is open', () => {
   render(<Screen scroll><View /></Screen>);
@@ -21,4 +21,14 @@ it('keeps long merchant names and amounts on one line', () => {
   expect(screen.getByText(merchant)).toHaveProp('ellipsizeMode', 'tail');
   expect(screen.getByText(amount)).toHaveProp('numberOfLines', 1);
   expect(screen.getByText(amount)).toHaveProp('adjustsFontSizeToFit', true);
+});
+
+it('gives shortcut labels the full tile width while retaining two lines', () => {
+  render(<ShortcutStrip />);
+
+  for (const label of ['Pagar', 'PIX', 'Transferir', 'Gestão do\nCartão']) {
+    const text = screen.getByText(label);
+    expect(text).toHaveStyle({ alignSelf: 'stretch', textAlign: 'center' });
+    expect(text).toHaveProp('numberOfLines', 2);
+  }
 });
