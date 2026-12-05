@@ -3,17 +3,40 @@ import type { HttpClient } from '@dupla4/core';
 import type { AccountService } from './service';
 import type { Account, Transaction } from '../types';
 
-function unwrapAccount(payload: unknown): Record<string, unknown> {
-  if (Array.isArray(payload)) {
+function extractAccountRecord(payload: unknown): Record<string, unknown> {
+  if (Array.isArray(payload) && payload.length > 0) {
     return readRecord(payload[0]);
   }
   return readRecord(payload);
 }
 
-function mapTipo(value: unknown): 'credito' | 'debito' | null {
-  if (value === 'ENTRADA' || value === 'credito') return 'credito';
-  if (value === 'SAIDA' || value === 'debito') return 'debito';
+function mapTransactionType(raw: unknown): Transaction['tipo'] {
+  if (raw === 'ENTRADA' || raw === 'credito' || raw === 'CREDITO') return 'credito';
+  if (raw === 'SAIDA' || raw === 'debito' || raw === 'DEBITO') return 'debito';
   return null;
+}
+
+function mapAccount(payload: unknown, balancePayload?: unknown): Account | null {
+  const dto = extractAccountRecord(payload);
+  const id = readText(dto.id);
+  if (!id) return null;
+
+  const balanceDto = readRecord(balancePayload);
+  const saldo = readNumber(balanceDto.saldo) ?? readNumber(dto.saldo);
+  const limiteDisponivel =
+    readNumber(balanceDto.Limite) ??
+    readNumber(balanceDto.limite) ??
+    readNumber(dto.Limite) ??
+    readNumber(dto.limite);
+
+  return {
+    id,
+    nomeTitular: readText(dto.nomeTitular) ?? 'Titular',
+    agencia: readText(dto.agencia) ?? '0001',
+    numero: readText(dto.numero) ?? '—',
+    saldo,
+    limiteDisponivel,
+  };
 }
 
 function mapTransaction(payload: unknown): Transaction | null {
@@ -22,10 +45,10 @@ function mapTransaction(payload: unknown): Transaction | null {
   return id
     ? {
         id,
-        descricao: readText(dto.descricao) ?? 'Lançamento',
+        descricao: readText(dto.descricao) ?? 'Movimentação',
         valor: readNumber(dto.valor),
         data: readText(dto.data),
-        tipo: mapTipo(dto.tipo),
+        tipo: mapTransactionType(dto.tipo),
       }
     : null;
 }
@@ -33,52 +56,32 @@ function mapTransaction(payload: unknown): Transaction | null {
 export function createHttpAccountService(http: HttpClient): AccountService {
   let cachedAccountId: string | null = null;
 
-  async function resolveAccountBase(): Promise<{
-    id: string;
-    agencia: string;
-    numero: string;
-    nomeTitular: string;
-    inlineSaldo: number | null;
-    inlineLimite: number | null;
-  } | null> {
-    const raw = await http.get<unknown>('/contas');
-    const dto = unwrapAccount(raw);
-    const id = readText(dto.id);
-    if (!id) return null;
-    cachedAccountId = id;
-    return {
-      id,
-      agencia: readText(dto.agencia) ?? '0001',
-      numero: readText(dto.numero) ?? '—',
-      nomeTitular: readText(dto.nomeTitular) ?? '—',
-      inlineSaldo: readNumber(dto.saldo),
-      inlineLimite: readNumber(dto.Limite) ?? readNumber(dto.limite),
-    };
+  async function resolveAccountId(explicitId?: string): Promise<string | null> {
+    if (explicitId) return explicitId;
+    if (cachedAccountId) return cachedAccountId;
+    const rawAccount = await http.get<unknown>('/contas');
+    const dto = extractAccountRecord(rawAccount);
+    cachedAccountId = readText(dto.id);
+    return cachedAccountId;
   }
 
   return {
     getAccount: async () => {
-      const base = await resolveAccountBase();
-      if (!base) return null;
-      const saldoRaw = await http
-        .get<unknown>(`/contas/${encodeURIComponent(base.id)}/saldo`)
-        .catch(() => null);
-      const saldoDto = readRecord(saldoRaw);
-      const account: Account = {
-        id: base.id,
-        agencia: base.agencia,
-        numero: base.numero,
-        nomeTitular: base.nomeTitular,
-        saldo: readNumber(saldoDto.saldo) ?? base.inlineSaldo,
-        limite: readNumber(saldoDto.Limite) ?? readNumber(saldoDto.limite) ?? base.inlineLimite,
-      };
-      return account;
+      const rawAccount = await http.get<unknown>('/contas');
+      const dto = extractAccountRecord(rawAccount);
+      const id = readText(dto.id);
+      if (!id) return null;
+      cachedAccountId = id;
+      const balancePayload = await http
+        .get<unknown>(`/contas/${encodeURIComponent(id)}/saldo`)
+        .catch(() => undefined);
+      return mapAccount(rawAccount, balancePayload);
     },
-    getTransactions: async () => {
-      const accountId = cachedAccountId ?? (await resolveAccountBase())?.id;
-      if (!accountId) return [];
-      const raw = await http.get<unknown>(`/contas/${encodeURIComponent(accountId)}/transacoes`);
-      return mapList(raw, mapTransaction);
+    getTransactions: async (contaId?: string) => {
+      const id = await resolveAccountId(contaId);
+      if (!id) return [];
+      const payload = await http.get<unknown>(`/contas/${encodeURIComponent(id)}/transacoes`);
+      return mapList(payload, mapTransaction);
     },
   };
 }

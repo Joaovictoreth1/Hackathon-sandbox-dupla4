@@ -3,8 +3,27 @@ const brlFormatter = new Intl.NumberFormat('pt-BR', {
   currency: 'BRL',
 });
 
+const MONTH_NAMES = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
+
 export function formatCurrency(value: number | null): string {
   return value !== null && Number.isFinite(value) ? brlFormatter.format(value) : '—';
+}
+
+export function formatSensitiveCurrency(value: number | null, visible: boolean): string {
+  return visible ? formatCurrency(value) : 'R$ •••••';
 }
 
 function parseDate(value: string | Date): Date {
@@ -21,6 +40,21 @@ export function formatDate(value: string | Date | null): string {
   return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
     .format(date)
     .replace('.', '');
+}
+
+export function formatDateGroupLabel(value: string | Date | null): string {
+  const date = value === null ? null : parseDate(value);
+  if (!date || Number.isNaN(date.getTime())) return 'Sem data';
+  return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).format(date);
+}
+
+export function formatMonthName(month: string | number | null): string {
+  if (month === null) return '—';
+  const numeric = typeof month === 'number' ? month : Number.parseInt(String(month).trim(), 10);
+  if (Number.isFinite(numeric) && numeric >= 1 && numeric <= 12) {
+    return MONTH_NAMES[numeric - 1];
+  }
+  return String(month);
 }
 
 export function maskCpf(value: string): string {

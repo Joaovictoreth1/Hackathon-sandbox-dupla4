@@ -1,17 +1,20 @@
 export interface BankCard {
   id: string;
   nomeTitular: string;
+  nomeCartao: string;
   nomeParceiro: string;
+  bin: string;
   final: string;
-  bandeira: string;
   tipo: string;
+  bandeira: string;
   limiteTotal: number | null;
   limiteDisponivel: number | null;
   vencimento: string | null;
   melhorDiaCompra: number | null;
-  faturaAtual?: number | null;
-  faturaAtualMes?: string | null;
-  faturasAnteriores?: CardInvoice[];
+  faturaAtual: number | null;
+  faturaAtualMes: string | null;
+  faturasAnteriores: CardInvoice[];
+  gastosAtuais: CardMovement[];
 }
 
 export interface CardInvoice {
@@ -19,7 +22,7 @@ export interface CardInvoice {
   mes: string | null;
   data: string | null;
   valor: number | null;
-  itens?: CardMovement[];
+  itens: CardMovement[];
 }
 
 export interface CardMovement {

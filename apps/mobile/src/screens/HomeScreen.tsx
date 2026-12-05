@@ -1,15 +1,20 @@
 import {
   appConfig,
-  Button,
+  BrandWordmark,
   Card,
   colors,
   ErrorState,
+  formatSensitiveCurrency,
   LoadingState,
+  radii,
+  readBoolean,
+  readNumber,
   readRecord,
   readText,
-  Screen,
+  ShortcutStrip,
   spacing,
   Text,
+  typography,
   useHttp,
 } from '@dupla4/core';
 import { useNavigation } from '@react-navigation/native';
@@ -22,48 +27,41 @@ import { moduleRegistry } from '../modules/registry';
 
 interface HomeSummary {
   nome: string;
-  possuiCartao: boolean;
   possuiConta: boolean;
+  possuiCartao: boolean;
+  accountBalance: number | null;
+  accountLimit: number | null;
+  cardName: string;
+  cardOpenInvoice: number | null;
+  cardAvailableLimit: number | null;
 }
 
-const SHORTCUTS = [
-  'Pagar',
-  'Cartão Digital',
-  'PIX',
-  'Transferir',
-  'Investir',
-  'Gestão do Cartão',
-  'Minha Fatura',
-  'Ajuda',
-];
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'CL';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
+const DEMO_SUMMARY: HomeSummary = {
+  nome: 'Bruno',
+  possuiConta: true,
+  possuiCartao: true,
+  accountBalance: 1500,
+  accountLimit: 22,
+  cardName: 'Cartão Skala',
+  cardOpenInvoice: 259.9,
+  cardAvailableLimit: 1200,
+};
 
 export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, signOut } = useSession();
   const http = useHttp();
   const [summary, setSummary] = useState<HomeSummary>({
-    nome: user?.name ?? 'Cliente',
-    possuiCartao: true,
-    possuiConta: true,
+    ...DEMO_SUMMARY,
+    nome: user?.name ?? DEMO_SUMMARY.nome,
   });
   const [loading, setLoading] = useState(!appConfig.useMocks);
   const [error, setError] = useState<string | null>(null);
-  const [hideValues, setHideValues] = useState(false);
+  const [valuesVisible, setValuesVisible] = useState(true);
 
   const loadHome = useCallback(async () => {
     if (appConfig.useMocks) {
-      setSummary({
-        nome: user?.name ?? 'Bruno',
-        possuiCartao: true,
-        possuiConta: true,
-      });
+      setSummary({ ...DEMO_SUMMARY, nome: user?.name ?? DEMO_SUMMARY.nome });
       setLoading(false);
       setError(null);
       return;
@@ -71,15 +69,63 @@ export function HomeScreen() {
     setLoading(true);
     setError(null);
     try {
-      const raw = await http.get<unknown>('/home');
-      const dto = readRecord(raw);
+      const payload = await http.get<unknown>('/home');
+      const dto = readRecord(payload);
+      const possuiConta = readBoolean(dto.possuiConta) ?? true;
+      const possuiCartao = readBoolean(dto.possuiCartao) ?? true;
+
+      let accountBalance: number | null = null;
+      let accountLimit: number | null = null;
+      let cardName = 'Meu Cartão';
+      let cardOpenInvoice: number | null = null;
+      let cardAvailableLimit: number | null = null;
+
+      const [accountRes, cardsRes] = await Promise.all([
+        possuiConta ? http.get<unknown>('/contas').catch(() => undefined) : Promise.resolve(undefined),
+        possuiCartao ? http.get<unknown>('/cartoes').catch(() => undefined) : Promise.resolve(undefined),
+      ]);
+
+      const accObj = Array.isArray(accountRes) ? readRecord(accountRes[0]) : readRecord(accountRes);
+      const accId = readText(accObj.id);
+      if (accId) {
+        const balanceRes = await http
+          .get<unknown>(`/contas/${encodeURIComponent(accId)}/saldo`)
+          .catch(() => undefined);
+        const balDto = readRecord(balanceRes);
+        accountBalance = readNumber(balDto.saldo);
+        accountLimit = readNumber(balDto.Limite) ?? readNumber(balDto.limite);
+      }
+
+      const firstCard = Array.isArray(cardsRes) ? readRecord(cardsRes[0]) : readRecord(cardsRes);
+      const cardId = readText(firstCard.id);
+      if (cardId) {
+        const cardDetailRes = await http
+          .get<unknown>(`/cartoes/${encodeURIComponent(cardId)}`)
+          .catch(() => undefined);
+        const detail = readRecord(cardDetailRes);
+        cardName = `Cartão ${readText(detail.nomeCartao) ?? readText(firstCard.nome) ?? 'Credsystem'}`;
+        cardAvailableLimit = readNumber(detail.limiteDisponivel);
+        const fatura = readRecord(detail.faturaAtual);
+        const gastos = Array.isArray(fatura.gastos) ? fatura.gastos : [];
+        cardOpenInvoice =
+          readNumber(fatura.valor) ??
+          (gastos.length
+            ? gastos.reduce((sum, item) => sum + (readNumber(readRecord(item).valor) ?? 0), 0)
+            : null);
+      }
+
       setSummary({
         nome: readText(dto.nome) ?? user?.name ?? 'Cliente',
-        possuiCartao: typeof dto.possuiCartao === 'boolean' ? dto.possuiCartao : true,
-        possuiConta: typeof dto.possuiConta === 'boolean' ? dto.possuiConta : true,
+        possuiConta,
+        possuiCartao,
+        accountBalance,
+        accountLimit,
+        cardName,
+        cardOpenInvoice,
+        cardAvailableLimit,
       });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Não foi possível carregar sua tela inicial.');
+      setError(cause instanceof Error ? cause.message : 'Não foi possível carregar a tela inicial.');
     } finally {
       setLoading(false);
     }
@@ -93,125 +139,137 @@ export function HomeScreen() {
     navigation.navigate('Feature', { moduleId });
   };
 
+  const accountEnabled = appConfig.enabledModules.includes('account');
+  const cardsEnabled = appConfig.enabledModules.includes('cards');
+
   return (
     <View style={styles.root}>
-      <Screen scroll>
-        <View style={styles.heroBanner}>
-          <View style={styles.heroTopRow}>
-            <Text style={styles.brandBadge}>Portal do Cartão</Text>
-            <View style={styles.heroActions}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+        <View style={styles.heroHeader}>
+          <View style={styles.topBar}>
+            <BrandWordmark compact />
+            <View style={styles.topBarActions}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
-                onPress={() => setHideValues((current) => !current)}
-                style={styles.pillButton}
+                accessibilityLabel={valuesVisible ? 'Ocultar valores' : 'Mostrar valores'}
+                onPress={() => setValuesVisible((current) => !current)}
+                style={styles.headerChip}
               >
-                <Text style={styles.pillButtonText}>{hideValues ? 'Mostrar' : 'Ocultar'}</Text>
+                <Text style={styles.headerChipText}>{valuesVisible ? 'Ocultar' : 'Mostrar'}</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => void signOut()} style={styles.pillButton}>
-                <Text style={styles.pillButtonText}>Sair</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void signOut()}
+                style={styles.headerChip}
+              >
+                <Text style={styles.headerChipText}>Sair</Text>
               </Pressable>
             </View>
           </View>
-
-          <View style={styles.greetingRow}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{getInitials(summary.nome)}</Text>
-            </View>
-            <View style={styles.greetingCopy}>
-              <Text variant="title" style={styles.greetingTitle} adjustsFontSizeToFit numberOfLines={1}>
-                Olá, {summary.nome}
-              </Text>
-              <Text style={styles.greetingSubtitle}>Que bom te ver por aqui.</Text>
-            </View>
+          <View style={styles.greeting}>
+            <Text style={styles.greetingTitle} adjustsFontSizeToFit numberOfLines={1}>
+              Olá, {summary.nome}
+            </Text>
+            <Text style={styles.greetingSubtitle}>Que bom te ver por aqui.</Text>
           </View>
         </View>
 
-        {loading ? <LoadingState label="Carregando seus dados..." /> : null}
-        {error ? <ErrorState message={error} onRetry={loadHome} /> : null}
+        <View style={styles.body}>
+          {loading ? <LoadingState label="Carregando sua Home..." /> : null}
+          {error ? <ErrorState message={error} onRetry={() => void loadHome()} /> : null}
 
-        <Text style={styles.sectionTitle}>Atalhos</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shortcutsRow}>
-          {SHORTCUTS.map((label) => (
-            <View key={label} style={styles.shortcutItem}>
-              <View style={styles.shortcutCircle}>
-                <Text style={styles.shortcutCircleText}>{label.slice(0, 2).toUpperCase()}</Text>
-              </View>
-              <Text variant="caption" style={styles.shortcutLabel} numberOfLines={2}>{label}</Text>
-            </View>
-          ))}
-        </ScrollView>
+          <ShortcutStrip
+            onSelect={(shortcut) => {
+              if (shortcut.targetModule) {
+                openModule(shortcut.targetModule);
+              }
+            }}
+          />
 
-        {moduleRegistry.map((module) => {
-          const enabled = appConfig.enabledModules.includes(module.id);
-          const availableByApi =
-            module.id === 'cards' ? summary.possuiCartao : module.id === 'account' ? summary.possuiConta : true;
-          if (!availableByApi) return null;
-
-          if (module.id === 'cards') {
-            return (
-              <Pressable
-                key={module.id}
-                accessibilityRole="button"
-                onPress={() => openModule(module.id)}
-                style={!enabled ? styles.disabledCard : undefined}
-              >
-                <Card style={styles.productCard}>
-                  <View style={styles.cardHeaderRow}>
-                    <Text style={styles.productTitle}>{module.title}</Text>
-                    <Text style={styles.chevron}>›</Text>
-                  </View>
-                  <Text variant="caption" style={styles.productCaption}>
-                    {enabled ? 'Consulte fatura aberta, limite disponível e movimentações' : 'Módulo desabilitado'}
-                  </Text>
-                  <View style={styles.cardButtonsRow}>
-                    <View style={styles.halfBtn}>
-                      <Button title="Pagar fatura" onPress={() => openModule(module.id)} />
-                    </View>
-                    <View style={styles.halfBtn}>
-                      <Button title="Parcelar fatura" onPress={() => openModule(module.id)} variant="outline" />
-                    </View>
-                  </View>
-                </Card>
-              </Pressable>
-            );
-          }
-
-          return (
+          {summary.possuiConta ? (
             <Pressable
-              key={module.id}
               accessibilityRole="button"
-              onPress={() => openModule(module.id)}
-              style={!enabled ? styles.disabledCard : undefined}
+              accessibilityLabel="Abrir Minha Conta"
+              onPress={() => openModule('account')}
+              style={[!accountEnabled && styles.disabledCard]}
             >
               <Card style={styles.productCard}>
-                <View style={styles.cardHeaderRow}>
+                <View style={styles.productHeader}>
                   <Text style={styles.productTitle}>Conta corrente</Text>
-                  <Text style={styles.chevron}>›</Text>
+                  <Text style={styles.productAction}>
+                    {accountEnabled ? 'Acessar ›' : 'Indisponível'}
+                  </Text>
                 </View>
-                <Text style={styles.productHighlight}>
-                  {hideValues ? 'R$ •••••' : 'Ver saldo e lançamentos'}
-                </Text>
+                <View style={styles.metricBlock}>
+                  <Text variant="caption" style={styles.metricLabel}>Saldo</Text>
+                  <Text style={styles.metricValue} adjustsFontSizeToFit numberOfLines={1}>
+                    {formatSensitiveCurrency(summary.accountBalance, valuesVisible)}
+                  </Text>
+                </View>
                 <View style={styles.divider} />
-                <Text variant="caption" style={styles.productCaption}>
-                  {enabled ? 'Toque para abrir o módulo Minha Conta' : 'Módulo desabilitado'}
-                </Text>
+                <View style={styles.inlineRow}>
+                  <Text variant="caption" style={styles.metricLabel}>Limite disponível</Text>
+                  <Text style={styles.inlineValue}>
+                    {formatSensitiveCurrency(summary.accountLimit, valuesVisible)}
+                  </Text>
+                </View>
               </Card>
             </Pressable>
-          );
-        })}
-      </Screen>
+          ) : null}
+
+          {summary.possuiCartao ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Abrir Meus Cartões"
+              onPress={() => openModule('cards')}
+              style={[!cardsEnabled && styles.disabledCard]}
+            >
+              <Card style={styles.productCard}>
+                <View style={styles.productHeader}>
+                  <View>
+                    <Text style={styles.productTitle}>{summary.cardName}</Text>
+                    <Text variant="caption" style={styles.metricLabel}>Anuidade Bonificada</Text>
+                  </View>
+                  <Text style={styles.productAction}>
+                    {cardsEnabled ? 'Acessar ›' : 'Indisponível'}
+                  </Text>
+                </View>
+                <View style={styles.metricBlock}>
+                  <Text variant="caption" style={styles.metricLabel}>Fatura aberta</Text>
+                  <Text style={styles.metricValue} adjustsFontSizeToFit numberOfLines={1}>
+                    {formatSensitiveCurrency(summary.cardOpenInvoice, valuesVisible)}
+                  </Text>
+                </View>
+                <View style={styles.divider} />
+                <View style={styles.inlineRow}>
+                  <Text variant="caption" style={styles.metricLabel}>Limite disponível</Text>
+                  <Text style={styles.inlineValue}>
+                    {formatSensitiveCurrency(summary.cardAvailableLimit, valuesVisible)}
+                  </Text>
+                </View>
+              </Card>
+            </Pressable>
+          ) : null}
+        </View>
+      </ScrollView>
 
       <View style={styles.bottomNav}>
-        <Pressable accessibilityRole="button" style={styles.navItem} onPress={() => void loadHome()}>
-          <Text style={styles.navItemActive}>Home</Text>
+        <Pressable accessibilityRole="button" style={styles.navItem}>
+          <Text style={[styles.navIcon, styles.navActive]}>⌂</Text>
+          <Text style={[styles.navLabel, styles.navActive]}>Home</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" style={styles.navItem} onPress={() => openModule('account')}>
-          <Text style={styles.navItemLabel}>Conta</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" style={styles.navItem} onPress={() => openModule('cards')}>
-          <Text style={styles.navItemLabel}>Cartão</Text>
-        </Pressable>
+        {moduleRegistry.map((module) => (
+          <Pressable
+            key={module.id}
+            accessibilityRole="button"
+            accessibilityLabel={module.title}
+            onPress={() => openModule(module.id)}
+            style={styles.navItem}
+          >
+            <Text style={styles.navIcon}>{module.icon}</Text>
+            <Text style={styles.navLabel}>{module.id === 'account' ? 'Conta' : 'Cartão'}</Text>
+          </Pressable>
+        ))}
       </View>
     </View>
   );
@@ -219,69 +277,52 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
-  heroBanner: {
-    backgroundColor: colors.primaryLight,
-    borderRadius: 20,
-    padding: spacing.md,
+  scroll: { flex: 1 },
+  scrollContent: { paddingBottom: spacing.xl },
+  heroHeader: {
+    backgroundColor: colors.surfaceTint,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
     gap: spacing.md,
+    borderBottomLeftRadius: radii.xl,
+    borderBottomRightRadius: radii.xl,
   },
-  heroTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  brandBadge: { color: colors.primaryDark, fontSize: 15, fontWeight: '800' },
-  heroActions: { flexDirection: 'row', gap: 8 },
-  pillButton: {
-    backgroundColor: colors.surface,
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  topBarActions: { flexDirection: 'row', gap: spacing.xs },
+  headerChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 999,
-  },
-  pillButtonText: { color: colors.primaryDark, fontSize: 13, fontWeight: '700' },
-  greetingRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    borderRadius: radii.pill,
     backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: colors.primaryBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  avatarText: { color: colors.primaryDark, fontSize: 15, fontWeight: '800' },
-  greetingCopy: { flex: 1, gap: 2 },
-  greetingTitle: { color: colors.primaryDark, fontSize: 26, fontWeight: '700' },
-  greetingSubtitle: { color: colors.primaryDark, fontSize: 15 },
-  sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
-  shortcutsRow: { gap: 12, paddingVertical: 4 },
-  shortcutItem: { width: 72, alignItems: 'center', gap: 6 },
-  shortcutCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  shortcutCircleText: { color: colors.primaryDark, fontWeight: '700', fontSize: 13 },
-  shortcutLabel: { color: colors.text, textAlign: 'center', fontSize: 12 },
-  productCard: { backgroundColor: colors.primaryLight, borderColor: colors.primaryLight, padding: 18, gap: 10 },
+  headerChipText: { color: colors.primaryDark, fontWeight: '700', fontSize: 12 },
+  greeting: { gap: 2 },
+  greetingTitle: { color: colors.primaryDark, fontSize: typography.title, fontWeight: '700' },
+  greetingSubtitle: { color: colors.primaryDark, fontSize: typography.body },
+  body: { padding: spacing.lg, gap: spacing.md },
+  productCard: { padding: 20, gap: 12 },
   disabledCard: { opacity: 0.55 },
-  cardHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  productTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  chevron: { color: colors.primaryDark, fontSize: 22, fontWeight: '700' },
-  productHighlight: { color: colors.text, fontSize: 20, fontWeight: '700' },
-  productCaption: { color: colors.primaryDark },
-  divider: { height: 1, backgroundColor: colors.primaryBorder },
-  cardButtonsRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  halfBtn: { flex: 1 },
+  productHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  productTitle: { color: colors.text, fontSize: typography.label, fontWeight: '700' },
+  productAction: { color: colors.primary, fontSize: 13, fontWeight: '700' },
+  metricBlock: { gap: 2 },
+  metricLabel: { color: colors.text },
+  metricValue: { color: colors.text, fontSize: typography.value, fontWeight: '700' },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  inlineRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  inlineValue: { color: colors.text, fontSize: typography.body, fontWeight: '700' },
   bottomNav: {
     flexDirection: 'row',
-    backgroundColor: colors.primaryLight,
-    borderTopWidth: 1,
-    borderTopColor: colors.primaryBorder,
-    paddingVertical: 12,
-    paddingHorizontal: spacing.md,
+    backgroundColor: colors.surfaceTint,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.lg,
+    justifyContent: 'space-around',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
   },
-  navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 36 },
-  navItemActive: { color: colors.primaryDark, fontSize: 14, fontWeight: '800' },
-  navItemLabel: { color: colors.primaryDark, fontSize: 14, fontWeight: '500' },
+  navItem: { alignItems: 'center', gap: 2, minWidth: 64 },
+  navIcon: { color: colors.primaryDark, fontSize: 18 },
+  navLabel: { color: colors.primaryDark, fontSize: 12, fontWeight: '500' },
+  navActive: { color: colors.primary, fontWeight: '700' },
 });

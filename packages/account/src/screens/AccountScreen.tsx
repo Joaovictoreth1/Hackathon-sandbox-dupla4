@@ -5,33 +5,46 @@ import {
   colors,
   EmptyState,
   ErrorState,
-  formatCurrency,
+  formatDateGroupLabel,
+  formatSensitiveCurrency,
   LoadingState,
   Screen,
+  ShortcutStrip,
   spacing,
   Text,
+  typography,
   useHttp,
   useResponsiveScale,
 } from '@dupla4/core';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { createHttpAccountService } from '../api/httpService';
 import { mockAccountService } from '../api/mockService';
 import type { AccountService } from '../api/service';
 import { useAccount } from '../hooks/useAccount';
 import { useTransactions } from '../hooks/useTransactions';
 import { TransactionItem } from '../components/TransactionItem';
+import type { Transaction } from '../types';
 
-const SHORTCUTS = [
-  'Pagar',
-  'Cartão Digital',
-  'PIX',
-  'Transferir',
-  'Investir',
-  'Gestão do Cartão',
-  'Minha Fatura',
-  'Ajuda',
-];
+type TransactionRow =
+  | { kind: 'date'; key: string; label: string }
+  | { kind: 'item'; key: string; transaction: Transaction };
+
+function groupTransactionsByDate(transactions: Transaction[]): TransactionRow[] {
+  const rows: TransactionRow[] = [];
+  let lastGroup = '';
+
+  for (const transaction of transactions) {
+    const label = formatDateGroupLabel(transaction.data);
+    if (label !== lastGroup) {
+      lastGroup = label;
+      rows.push({ kind: 'date', key: `date-${label}`, label });
+    }
+    rows.push({ kind: 'item', key: transaction.id, transaction });
+  }
+
+  return rows;
+}
 
 export function AccountScreen() {
   const http = useHttp();
@@ -49,8 +62,16 @@ export function StandaloneHarness() {
 function AccountView({ service }: { service: AccountService }) {
   const { account, loading, error, refresh } = useAccount(service);
   const transactionsState = useTransactions(service);
-  const [hideBalance, setHideBalance] = useState(false);
   const scale = useResponsiveScale();
+  const [balanceVisible, setBalanceVisible] = useState(true);
+
+  const groupedRows = useMemo(
+    () =>
+      transactionsState.error || transactionsState.loading
+        ? []
+        : groupTransactionsByDate(transactionsState.transactions),
+    [transactionsState.error, transactionsState.loading, transactionsState.transactions],
+  );
 
   if (loading && !account) return <Screen><LoadingState label="Carregando sua conta..." /></Screen>;
   if (error && !account) return <Screen><ErrorState message={error} onRetry={refresh} /></Screen>;
@@ -67,58 +88,62 @@ function AccountView({ service }: { service: AccountService }) {
     <Screen>
       <FlatList
         contentContainerStyle={styles.list}
-        data={transactionsState.error || transactionsState.loading ? [] : transactionsState.transactions}
-        keyExtractor={(transaction) => transaction.id}
-        renderItem={({ item }) => <TransactionItem transaction={item} />}
+        data={groupedRows}
+        keyExtractor={(row) => row.key}
+        renderItem={({ item }) =>
+          item.kind === 'date' ? (
+            <View style={styles.dateHeader}>
+              <Text variant="caption" style={styles.dateHeaderText}>{item.label}</Text>
+            </View>
+          ) : (
+            <TransactionItem transaction={item.transaction} />
+          )
+        }
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text variant="heading">Minha conta</Text>
-            <View style={styles.accountMeta}>
+            <View style={styles.accountIdentity}>
               <Text variant="caption">Conta corrente</Text>
-              <Text variant="title" adjustsFontSizeToFit numberOfLines={1}>{account.numero}</Text>
-              {account.nomeTitular !== '—' ? (
-                <Text variant="caption" numberOfLines={1}>{account.nomeTitular}</Text>
-              ) : null}
+              <Text variant="title" adjustsFontSizeToFit numberOfLines={1}>
+                {account.numero}
+              </Text>
+              <Text variant="caption" numberOfLines={1}>
+                {account.nomeTitular} · Ag. {account.agencia}
+              </Text>
             </View>
             {error ? <ErrorState message={error} onRetry={refresh} /> : null}
-            <Card style={{ padding: scale(20), backgroundColor: colors.primaryLight, borderColor: colors.primaryLight }}>
+            <Card style={{ padding: scale(20) }}>
               <View style={styles.balanceHeader}>
                 <View style={styles.balanceCopy}>
                   <Text variant="caption" style={styles.balanceLabel}>Saldo da conta</Text>
-                  <Text variant="title" adjustsFontSizeToFit numberOfLines={1}>
-                    {hideBalance ? 'R$ •••••' : formatCurrency(account.saldo)}
+                  <Text
+                    variant="title"
+                    adjustsFontSizeToFit
+                    numberOfLines={1}
+                    style={styles.balanceValue}
+                  >
+                    {formatSensitiveCurrency(account.saldo, balanceVisible)}
                   </Text>
                 </View>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={hideBalance ? 'Mostrar saldo' : 'Ocultar saldo'}
-                  onPress={() => setHideBalance((current) => !current)}
+                  accessibilityLabel={balanceVisible ? 'Ocultar saldo' : 'Mostrar saldo'}
+                  onPress={() => setBalanceVisible((visible) => !visible)}
                   style={styles.eyeButton}
                 >
-                  <Text style={styles.eyeText}>{hideBalance ? 'Mostrar' : 'Ocultar'}</Text>
+                  <Text style={styles.eyeText}>{balanceVisible ? 'Ocultar' : 'Mostrar'}</Text>
                 </Pressable>
               </View>
-              {account.limite !== null ? (
+              {account.limiteDisponivel !== null ? (
                 <View style={styles.limitRow}>
-                  <Text variant="caption" style={styles.balanceLabel}>Limite disponível</Text>
+                  <Text variant="caption">Limite disponível</Text>
                   <Text style={styles.limitValue}>
-                    {hideBalance ? 'R$ ••••' : formatCurrency(account.limite)}
+                    {formatSensitiveCurrency(account.limiteDisponivel, balanceVisible)}
                   </Text>
                 </View>
               ) : null}
             </Card>
-            <Text style={styles.sectionTitle}>Atalhos</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shortcutsRow}>
-              {SHORTCUTS.map((label) => (
-                <View key={label} style={styles.shortcutItem}>
-                  <View style={styles.shortcutBadge}>
-                    <Text style={styles.shortcutBadgeText}>{label.slice(0, 2).toUpperCase()}</Text>
-                  </View>
-                  <Text variant="caption" style={styles.shortcutLabel} numberOfLines={2}>{label}</Text>
-                </View>
-              ))}
-            </ScrollView>
-            <Text style={styles.sectionHeading}>Lançamentos</Text>
+            <ShortcutStrip />
+            <Text variant="heading">Lançamentos</Text>
           </View>
         }
         ListEmptyComponent={
@@ -131,7 +156,17 @@ function AccountView({ service }: { service: AccountService }) {
           )
         }
         ListFooterComponent={
-          <Button title="Atualizar conta" onPress={refresh} loading={loading} variant="secondary" />
+          <View style={styles.footer}>
+            <Button
+              title="Atualizar conta"
+              onPress={() => {
+                void refresh();
+                void transactionsState.refresh();
+              }}
+              loading={loading}
+              variant="secondary"
+            />
+          </View>
         }
       />
     </Screen>
@@ -139,36 +174,30 @@ function AccountView({ service }: { service: AccountService }) {
 }
 
 const styles = StyleSheet.create({
-  header: { gap: spacing.md },
-  list: { gap: spacing.sm, paddingBottom: spacing.lg },
-  accountMeta: { gap: 2 },
+  header: { gap: spacing.md, paddingBottom: spacing.sm },
+  accountIdentity: { gap: 2 },
   balanceHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   balanceCopy: { flex: 1, gap: 4 },
-  balanceLabel: { color: colors.primaryDark },
-  eyeButton: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: colors.surface },
-  eyeText: { color: colors.primaryDark, fontSize: 13, fontWeight: '700' },
+  balanceLabel: { color: colors.text },
+  balanceValue: { color: colors.text, fontSize: typography.value },
+  eyeButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: colors.surface,
+  },
+  eyeText: { color: colors.primaryDark, fontSize: 12, fontWeight: '700' },
   limitRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: colors.primaryBorder,
     paddingTop: spacing.sm,
-    marginTop: spacing.xs,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
   },
-  limitValue: { color: colors.text, fontWeight: '700' },
-  sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
-  sectionHeading: { fontSize: 18, fontWeight: '700', color: colors.text },
-  shortcutsRow: { gap: 12, paddingVertical: 4 },
-  shortcutItem: { width: 72, alignItems: 'center', gap: 6 },
-  shortcutBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  shortcutBadgeText: { color: colors.primaryDark, fontWeight: '700', fontSize: 13 },
-  shortcutLabel: { color: colors.text, textAlign: 'center', fontSize: 12 },
+  limitValue: { fontWeight: '700', color: colors.text },
+  dateHeader: { paddingTop: spacing.md, paddingBottom: spacing.xs },
+  dateHeaderText: { color: colors.primaryDark, fontWeight: '700' },
+  list: { paddingBottom: spacing.lg },
+  footer: { paddingTop: spacing.md },
 });

@@ -1,10 +1,10 @@
 export interface Account {
   id: string;
+  nomeTitular: string;
   agencia: string;
   numero: string;
-  nomeTitular: string;
   saldo: number | null;
-  limite: number | null;
+  limiteDisponivel: number | null;
 }
 
 export interface Transaction {

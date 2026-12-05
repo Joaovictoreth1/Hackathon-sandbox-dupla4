@@ -7,34 +7,28 @@ import {
   ErrorState,
   formatCurrency,
   formatDate,
+  formatDateGroupLabel,
+  formatMonthName,
   ListItem,
   LoadingState,
+  radii,
   Screen,
   ShortcutGrid,
+  ShortcutStrip,
   spacing,
   Text,
+  typography,
   useHttp,
 } from '@dupla4/core';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { createHttpCardsService } from '../api/httpService';
 import { mockCardsService } from '../api/mockService';
 import type { CardsService } from '../api/service';
 import { useCardMovements } from '../hooks/useCardMovements';
 import { useCards } from '../hooks/useCards';
 import { MovementItem } from '../components/MovementItem';
-import type { BankCard } from '../types';
-
-const SHORTCUTS = [
-  'Pagar',
-  'Cartão Digital',
-  'PIX',
-  'Transferir',
-  'Investir',
-  'Gestão do Cartão',
-  'Minha Fatura',
-  'Ajuda',
-];
+import type { BankCard, CardMovement } from '../types';
 
 export function CardsScreen() {
   const http = useHttp();
@@ -67,14 +61,13 @@ function CardsView({ service }: { service: CardsService }) {
 
   return (
     <Screen scroll>
-      <Text variant="heading">Meu cartão</Text>
       {cardsState.error ? <ErrorState message={cardsState.error} onRetry={cardsState.refresh} /> : null}
       {cardsState.cards.length > 1 ? (
         <ShortcutGrid>
           {cardsState.cards.map((item) => (
             <Button
               key={item.id}
-              title={`${item.bandeira} · Final ${item.final}`}
+              title={`${item.nomeCartao} · ${item.final}`}
               onPress={() => setSelectedId(item.id)}
               variant={item.id === card.id ? 'primary' : 'secondary'}
             />
@@ -82,43 +75,94 @@ function CardsView({ service }: { service: CardsService }) {
         </ShortcutGrid>
       ) : null}
       <CardDetails key={card.id} card={card} service={service} />
-      <Button title="Atualizar cartões" onPress={cardsState.refresh} loading={cardsState.loading} variant="secondary" />
+      <Button
+        title="Atualizar cartões"
+        onPress={cardsState.refresh}
+        loading={cardsState.loading}
+        variant="secondary"
+      />
     </Screen>
   );
 }
 
+function groupMovementsByDate(movements: CardMovement[]): { label: string; items: CardMovement[] }[] {
+  const groups: { label: string; items: CardMovement[] }[] = [];
+  for (const movement of movements) {
+    const label = formatDateGroupLabel(movement.data);
+    const existing = groups[groups.length - 1];
+    if (existing && existing.label === label) {
+      existing.items.push(movement);
+    } else {
+      groups.push({ label, items: [movement] });
+    }
+  }
+  return groups;
+}
+
 function CardDetails({ card, service }: { card: BankCard; service: CardsService }) {
   const movementsState = useCardMovements(service, card.id);
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>('current');
+
+  const usedLimit =
+    card.limiteTotal !== null && card.limiteDisponivel !== null
+      ? Math.max(0, card.limiteTotal - card.limiteDisponivel)
+      : null;
+  const usageRatio =
+    card.limiteTotal && card.limiteTotal > 0 && usedLimit !== null
+      ? Math.min(100, Math.round((usedLimit / card.limiteTotal) * 100))
+      : 0;
+
+  const selectedInvoice =
+    selectedInvoiceId === 'current'
+      ? null
+      : card.faturasAnteriores.find((inv) => inv.id === selectedInvoiceId) ?? null;
+
+  const displayedMovements = selectedInvoice ? selectedInvoice.itens : movementsState.movements;
+  const groupedMovements = useMemo(
+    () => groupMovementsByDate(displayedMovements),
+    [displayedMovements],
+  );
 
   return (
-    <>
-      <Card style={styles.plasticCard}>
-        <View style={styles.plasticTop}>
-          <Text style={styles.plasticBrand}>{card.bandeira}</Text>
-          <View style={styles.typePill}>
-            <Text style={styles.typePillText}>{card.tipo}</Text>
+    <View style={styles.container}>
+      <Card style={styles.visualCard}>
+        <View style={styles.cardTopRow}>
+          <Text style={styles.cardBrand}>Portal do Cartão</Text>
+          <View style={styles.cardTag}>
+            <Text style={styles.cardTagText}>{card.tipo}</Text>
           </View>
         </View>
-        <View style={styles.plasticBottom}>
-          <View>
-            <Text style={styles.plasticLabel}>Parceiro</Text>
-            <Text adjustsFontSizeToFit numberOfLines={1} style={styles.plasticHolder}>
-              {card.nomeParceiro}
-            </Text>
+        <Text adjustsFontSizeToFit numberOfLines={1} style={styles.cardNumber}>
+          •••• •••• •••• {card.final}
+        </Text>
+        <View style={styles.cardBottomRow}>
+          <View style={styles.cardHolder}>
+            <Text style={styles.cardName} numberOfLines={1}>{card.nomeCartao}</Text>
+            <Text style={styles.cardPartner} numberOfLines={1}>{card.nomeParceiro}</Text>
           </View>
-          <View style={styles.finalBox}>
-            <Text style={styles.plasticLabel}>Final</Text>
-            <Text style={styles.plasticFinal}>{card.final}</Text>
+          <View style={styles.cardFinalBox}>
+            <Text style={styles.cardFinalLabel}>Final</Text>
+            <Text style={styles.cardFinalValue}>{card.final}</Text>
           </View>
         </View>
       </Card>
 
-      <Card style={styles.summaryCard}>
-        <ListItem
-          title={card.faturaAtualMes ? `Fatura aberta (${card.faturaAtualMes})` : 'Fatura aberta'}
-          trailing={<Text style={styles.boldValue}>{formatCurrency(card.faturaAtual ?? null)}</Text>}
-        />
-        <ListItem title="Limite disponível" trailing={formatCurrency(card.limiteDisponivel)} />
+      <Card>
+        <View style={styles.limitHeader}>
+          <View>
+            <Text variant="caption">Fatura atual {card.faturaAtualMes ? `(${formatMonthName(card.faturaAtualMes)})` : ''}</Text>
+            <Text variant="title" adjustsFontSizeToFit numberOfLines={1} style={styles.invoiceValue}>
+              {formatCurrency(card.faturaAtual)}
+            </Text>
+          </View>
+          <View style={styles.availableBox}>
+            <Text variant="caption">Limite disponível</Text>
+            <Text style={styles.availableValue}>{formatCurrency(card.limiteDisponivel)}</Text>
+          </View>
+        </View>
+        <View style={styles.progressTrack}>
+          <View style={[styles.progressFill, { width: `${usageRatio}%` }]} />
+        </View>
         <ListItem title="Limite total" trailing={formatCurrency(card.limiteTotal)} />
         <ListItem title="Vencimento" trailing={formatDate(card.vencimento)} />
         {card.melhorDiaCompra !== null ? (
@@ -126,83 +170,107 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
         ) : null}
       </Card>
 
-      <Text style={styles.sectionTitle}>Atalhos</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shortcutsRow}>
-        {SHORTCUTS.map((label) => (
-          <View key={label} style={styles.shortcutItem}>
-            <View style={styles.shortcutBadge}>
-              <Text style={styles.shortcutBadgeText}>{label.slice(0, 2).toUpperCase()}</Text>
-            </View>
-            <Text variant="caption" style={styles.shortcutLabel} numberOfLines={2}>{label}</Text>
-          </View>
-        ))}
-      </ScrollView>
+      <ShortcutStrip />
 
-      <Text style={styles.sectionHeading}>Movimentações</Text>
-      {movementsState.error ? (
-        <ErrorState message={movementsState.error} onRetry={movementsState.refresh} />
-      ) : movementsState.loading ? (
-        <LoadingState label="Carregando movimentações..." />
-      ) : movementsState.movements.length ? (
+      <View style={styles.sectionHeader}>
+        <Text variant="heading">Faturas anteriores</Text>
+        {selectedInvoice ? (
+          <Pressable onPress={() => setSelectedInvoiceId('current')}>
+            <Text style={styles.linkText}>Ver fatura atual</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {card.faturasAnteriores.length ? (
         <Card>
-          {movementsState.movements.map((movement) => (
-            <MovementItem key={movement.id} movement={movement} />
-          ))}
-        </Card>
-      ) : (
-        <EmptyState message="Nenhuma movimentação por enquanto." />
-      )}
-
-      <Text style={styles.sectionHeading}>Faturas anteriores</Text>
-      {card.faturasAnteriores?.length ? (
-        <Card>
-          {card.faturasAnteriores.map((invoice) => (
-            <ListItem
-              key={invoice.id}
-              title={invoice.mes ?? formatDate(invoice.data)}
-              subtitle={invoice.itens?.length ? `${invoice.itens.length} lançamento(s)` : undefined}
-              trailing={<Text style={styles.boldValue}>{formatCurrency(invoice.valor)}</Text>}
-            />
-          ))}
+          {card.faturasAnteriores.map((invoice) => {
+            const active = selectedInvoiceId === invoice.id;
+            const title = invoice.mes ? `Fatura de ${formatMonthName(invoice.mes)}` : formatDate(invoice.data);
+            return (
+              <ListItem
+                key={invoice.id}
+                title={active ? `${title} (selecionada)` : title}
+                subtitle={invoice.itens.length ? `${invoice.itens.length} lançamentos` : 'Fatura fechada'}
+                trailing={formatCurrency(invoice.valor)}
+                onPress={() => setSelectedInvoiceId(active ? 'current' : invoice.id)}
+              />
+            );
+          })}
         </Card>
       ) : (
         <EmptyState message="Nenhuma fatura anterior disponível." />
       )}
-    </>
+
+      <Text variant="heading">
+        {selectedInvoice
+          ? `Movimentações · ${formatMonthName(selectedInvoice.mes)}`
+          : 'Movimentações'}
+      </Text>
+      {!selectedInvoice && movementsState.error ? (
+        <ErrorState message={movementsState.error} onRetry={movementsState.refresh} />
+      ) : !selectedInvoice && movementsState.loading ? (
+        <LoadingState label="Carregando movimentações..." />
+      ) : groupedMovements.length ? (
+        <View style={styles.movementsList}>
+          {groupedMovements.map((group) => (
+            <View key={group.label} style={styles.dateGroup}>
+              <Text variant="caption" style={styles.dateGroupLabel}>{group.label}</Text>
+              {group.items.map((movement) => (
+                <MovementItem key={movement.id} movement={movement} />
+              ))}
+            </View>
+          ))}
+        </View>
+      ) : (
+        <EmptyState message="Nenhuma movimentação por enquanto." />
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  plasticCard: {
+  container: { gap: spacing.md },
+  visualCard: {
     backgroundColor: colors.primary,
-    borderColor: colors.primary,
-    minHeight: 196,
+    minHeight: 168,
     padding: 20,
+    borderRadius: radii.xl,
     justifyContent: 'space-between',
   },
-  plasticTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  plasticBrand: { color: colors.surface, fontSize: 22, fontWeight: '700' },
-  typePill: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  typePillText: { color: colors.surface, fontSize: 12, fontWeight: '700' },
-  plasticBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: spacing.md },
-  plasticLabel: { color: colors.primaryLight, fontSize: 12 },
-  plasticHolder: { color: colors.surface, fontSize: 20, fontWeight: '700' },
-  finalBox: { alignItems: 'flex-end' },
-  plasticFinal: { color: colors.surface, fontSize: 18, fontWeight: '700', letterSpacing: 1 },
-  summaryCard: { backgroundColor: colors.surfaceSubtle },
-  boldValue: { color: colors.text, fontWeight: '700' },
-  sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
-  sectionHeading: { fontSize: 18, fontWeight: '700', color: colors.text },
-  shortcutsRow: { gap: 12, paddingVertical: 4 },
-  shortcutItem: { width: 72, alignItems: 'center', gap: 6 },
-  shortcutBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
+  cardTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardBrand: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  cardTag: {
+    backgroundColor: colors.surfaceElevated,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radii.sm,
   },
-  shortcutBadgeText: { color: colors.primaryDark, fontWeight: '700', fontSize: 13 },
-  shortcutLabel: { color: colors.text, textAlign: 'center', fontSize: 12 },
+  cardTagText: { color: colors.primaryDark, fontSize: 12, fontWeight: '700' },
+  cardNumber: { color: '#FFFFFF', fontSize: 20, fontWeight: '700', letterSpacing: 2.5 },
+  cardBottomRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  cardHolder: { flex: 1, marginRight: 12 },
+  cardName: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  cardPartner: { color: colors.primaryLight, fontSize: 12 },
+  cardFinalBox: { alignItems: 'flex-end' },
+  cardFinalLabel: { color: colors.primaryLight, fontSize: 11 },
+  cardFinalValue: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  limitHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: spacing.sm },
+  invoiceValue: { color: colors.text, fontSize: typography.value },
+  availableBox: { alignItems: 'flex-end' },
+  availableValue: { color: colors.primaryDark, fontWeight: '700', fontSize: 16 },
+  progressTrack: {
+    height: 8,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: radii.pill,
+    backgroundColor: colors.primary,
+  },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  linkText: { color: colors.primaryLink, fontWeight: '700', fontSize: 14 },
+  movementsList: { gap: spacing.sm },
+  dateGroup: { gap: spacing.xs },
+  dateGroupLabel: { color: colors.primaryDark, fontWeight: '700', paddingTop: spacing.xs },
 });

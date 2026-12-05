@@ -3,6 +3,8 @@ declare const process: {
     EXPO_PUBLIC_API_BASE_URL?: string;
     EXPO_PUBLIC_USE_MOCKS?: string;
     EXPO_PUBLIC_ENABLED_MODULES?: string;
+    EXPO_PUBLIC_API_CLIENT_ID?: string;
+    EXPO_PUBLIC_API_CLIENT_SECRET?: string;
   };
 };
 
@@ -18,4 +20,6 @@ export const appConfig = {
     .split(',')
     .map((moduleId) => moduleId.trim())
     .filter(Boolean),
+  clientId: process.env.EXPO_PUBLIC_API_CLIENT_ID?.trim() || 'cliente-id',
+  clientSecret: process.env.EXPO_PUBLIC_API_CLIENT_SECRET?.trim() || 'cliente-secret',
 };

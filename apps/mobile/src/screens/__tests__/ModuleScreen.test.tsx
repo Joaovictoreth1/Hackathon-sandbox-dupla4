@@ -5,6 +5,7 @@ import { ModuleScreen } from '../ModuleScreen';
 
 jest.mock('@react-navigation/native', () => ({
   useRoute: () => ({ params: { moduleId: 'account' } }),
+  useNavigation: () => ({ canGoBack: () => true, goBack: jest.fn() }),
 }));
 
 afterEach(() => {
