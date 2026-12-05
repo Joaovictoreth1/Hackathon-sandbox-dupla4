@@ -1,5 +1,5 @@
 import { appConfig } from '@dupla4/core';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, renderAsync, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 import { Text } from 'react-native';
 import { LoginScreen } from '../../screens/LoginScreen';
@@ -29,8 +29,8 @@ afterEach(() => {
 });
 
 async function submitLogin() {
-  render(<AuthProvider><SessionGate /></AuthProvider>);
-  const cpf = await screen.findByPlaceholderText('CPF');
+  await renderAsync(<AuthProvider><SessionGate /></AuthProvider>);
+  const cpf = screen.getByPlaceholderText('CPF');
   fireEvent.changeText(cpf, '52998224725');
   expect(screen.getByPlaceholderText('CPF')).toHaveDisplayValue('529.982.247-25');
   fireEvent.changeText(screen.getByPlaceholderText('Senha'), 'test-password');
@@ -80,8 +80,8 @@ it('não inicia uma sessão quando o servidor não devolve um token', async () =
 
 it('alterna a visibilidade da senha e recusa CPF inválido antes da rede', async () => {
   const fetch = jest.spyOn(globalThis, 'fetch');
-  render(<AuthProvider><SessionGate /></AuthProvider>);
-  const password = await screen.findByPlaceholderText('Senha');
+  await renderAsync(<AuthProvider><SessionGate /></AuthProvider>);
+  const password = screen.getByPlaceholderText('Senha');
   expect(password.props.secureTextEntry).toBe(true);
   fireEvent.press(screen.getByRole('button', { name: 'Mostrar senha' }));
   expect(screen.getByPlaceholderText('Senha').props.secureTextEntry).toBe(false);
