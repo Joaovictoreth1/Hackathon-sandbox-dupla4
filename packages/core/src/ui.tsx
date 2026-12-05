@@ -103,7 +103,7 @@ export function ListItem({
         <Text>{title}</Text>
         {subtitle ? <Text variant="caption" style={styles.muted}>{subtitle}</Text> : null}
       </View>
-      {trailing}
+      {typeof trailing === 'string' || typeof trailing === 'number' ? <Text>{trailing}</Text> : trailing}
     </View>
   );
   return onPress ? <Pressable onPress={onPress}>{content}</Pressable> : content;
