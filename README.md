@@ -1,6 +1,6 @@
-# CredFlow — Hackathon Credsystem 2026
+# Vela — Hackathon Credsystem 2026
 
-> **CredFlow** é o projeto de banco digital para o Hackathon Credsystem. Reúne um app Android (React Native 0.81.5 e Expo SDK 54) e um frontend web (React 19, Vite e Tailwind CSS). Ambos usam TypeScript, módulos de conta e cartões isolados, carregamento sob demanda, contenção de falhas por módulo e uma Anti-Corruption Layer (ACL) para os dados da API.
+> **Vela** é o projeto de banco digital para o Hackathon Credsystem. Reúne um app Android (React Native 0.81.5 e Expo SDK 54) e um frontend web (React 19, Vite e Tailwind CSS). Ambos usam TypeScript, módulos de conta e cartões isolados, carregamento sob demanda, contenção de falhas por módulo e uma Anti-Corruption Layer (ACL) para os dados da API.
 
 ![React Native](https://img.shields.io/badge/React%20Native-0.81.5-61DAFB?logo=react&logoColor=white)
 ![Expo SDK](https://img.shields.io/badge/Expo%20SDK-54-000020?logo=expo&logoColor=white)
@@ -38,18 +38,18 @@
 
 ## 1. Visão Geral da Solução
 
-O **CredFlow** oferece consulta de conta e cartões em dois clientes. No Android, o fluxo principal é:
+O **Vela** oferece consulta de conta e cartões em dois clientes. No Android, o fluxo principal é:
 
 ```text
 Splash Screen ──► Login (CPF + Senha) ──► Home ──┬──► Minha Conta (@dupla4/account)
                                                  └──► Meus Cartões (@dupla4/cards)
 ```
 
-- **Experiência em PT-BR baseada no protótipo escuro oficial:** Splash (`12841:13007`) com as marcas Portal do Cartão e Credsystem, login (`12841:12770`) com CPF mascarado e alternância de senha, e banner de erro do frame `12841:12783`. A Home inclui controle de privacidade, atalhos e cards de produtos; os módulos oferecem cópia dos dados da conta, lançamentos, limite utilizado e faturas anteriores.
+- **Experiência em PT-BR:** o Android mantém o protótipo escuro oficial, do splash (`12841:13007`) ao login (`12841:12770`) e ao erro (`12841:12783`). A web tem um layout próprio da Vela, com os mesmos fluxos de autenticação, privacidade de valores, conta e cartões.
 - **Integração oficial com a API Credsystem + ACL:** todos os payloads da API oficial (`POST /login`, `GET /home`, `GET /contas`, `GET /contas/{id}/saldo`, `GET /contas/{id}/transacoes`, `GET /cartoes`, `GET /cartoes/{id}`, `GET /cartoes/{id}/faturas-anteriores`) usam `AuthHeader: Bearer <token>` e passam por uma *Anti-Corruption Layer* (`packages/core/src/dto.ts` e mappers de domínio) que normaliza respostas desconhecidas, descarta registros inválidos e preserva valores monetários ausentes como desconhecidos (`—`) em vez de mascará-los como `R$ 0,00`.
 - **Modo Demo opcional para fallback/offline:** definindo `EXPO_PUBLIC_USE_MOCKS=true` (ou na web via botão de modo demonstração), o app opera com adaptadores locais determinísticos alinhados ao contrato real da API.
 - **Responsividade Android:** proteção de áreas seguras (`SafeAreaProvider` / `SafeAreaView`), ajuste de teclado (`KeyboardAvoidingView`), escala fluida (`useResponsiveScale`), listagem performática com `FlatList` e prevenção de quebra/overflow em valores monetários e numerações de cartão (`adjustsFontSizeToFit` + `numberOfLines={1}`).
-- **Design System compartilhado:** Android e web consomem as cores escuras, os textos do login e os logotipos em `packages/core-design-system`.
+- **Design System:** o Android mantém a identidade do Figma; a web usa a identidade visual Vela com as mensagens de autenticação e marcas parceiras do protótipo.
 - **Web responsiva:** o fluxo vai da tela de login ao **Início**, com os módulos **Minha conta** e **Meus cartões** conectados à API real (com proxy `/api` em desenvolvimento local e fallback automático para demonstração caso haja bloqueio de CORS no navegador).
 
 ---
@@ -332,8 +332,8 @@ Hackathon-sandbox-dupla4/
 
 ### 9.2 Design System Tokenizado
 
-- A paleta escura, as medidas e os textos do login e as marcas exportadas do Figma ficam em `packages/core-design-system`. O Android aplica os tokens via `packages/core/src/theme.ts`; a web os expõe em variáveis CSS usadas por `apps/web/src/core/design-system/tokens.css`.
-- O Figma especifica Averta Std. Sem o arquivo da fonte no projeto, a web tenta usar uma instalação local e os dois clientes têm fallback para a fonte do sistema.
+- O Android aplica os tokens do Figma em `packages/core/src/theme.ts`. A web usa os tokens próprios da Vela em `apps/web/src/core/design-system/tokens.css` e reutiliza textos de autenticação e marcas parceiras de `packages/core-design-system`.
+- O Figma especifica Averta Std; sem o arquivo da fonte, o Android usa a fonte do sistema. A web usa Manrope e Space Grotesk, com fallback para a fonte do sistema.
 
 ### 9.3 Responsividade Android
 
@@ -484,7 +484,7 @@ A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackath
      apps/mobile/android/app/build/outputs/apk/release/app-release.apk \
      --app "$FIREBASE_APP_ID" \
      --groups "$FIREBASE_TESTER_GROUP" \
-     --release-notes "Build Hackathon Credsystem 2026 - CredFlow"
+     --release-notes "Build Hackathon Credsystem 2026 - Vela"
    ```
 
 ---

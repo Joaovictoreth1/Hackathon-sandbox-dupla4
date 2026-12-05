@@ -53,3 +53,19 @@ it('exibe o banner de credenciais inválidas antes do campo CPF', async () => {
   expect(alert.textContent).toBe('CPF ou Senha invávlidos');
   expect(alert.compareDocumentPosition(cpf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
+
+it('mantém a entrada na demonstração separada do formulário de credenciais', async () => {
+  const onDemo = vi.fn();
+  const onLogin = vi.fn();
+  const onModeChange = vi.fn();
+  await act(async () => root.render(
+    <Login mode="demo" canUseApi notice="" onLogin={onLogin} onDemo={onDemo} onModeChange={onModeChange} />,
+  ));
+  expect(host.querySelector('form')).toBeNull();
+  const buttons = [...host.querySelectorAll('button')];
+  buttons.find((button) => button.textContent === 'Entrar na demonstração')?.click();
+  buttons.find((button) => button.textContent === 'Usar API real')?.click();
+  expect(onDemo).toHaveBeenCalledOnce();
+  expect(onModeChange).toHaveBeenCalledOnce();
+  expect(onLogin).not.toHaveBeenCalled();
+});

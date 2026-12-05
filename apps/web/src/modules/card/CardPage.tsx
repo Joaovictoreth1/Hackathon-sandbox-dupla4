@@ -13,7 +13,7 @@ export default function CardPage({ service, onError }: ModuleProps<CardModuleCon
 
   return (
     <>
-      <PageHeading section="Produtos" title="Meus cartões" description="Veja seus limites, acompanhe as faturas e confira suas compras." />
+      <PageHeading section="Seus pagamentos" title="Meus cartões" description="Veja o limite que ainda tem disponível e acompanhe suas compras e faturas." />
       {state.status === 'loading' ? <Skeleton label="Carregando cartões…" /> : null}
       {state.status === 'error' ? <Alert message={state.message} onRetry={retry} /> : null}
       {state.status === 'success' && !card ? <Empty message="Nenhum cartão foi encontrado." /> : null}
@@ -44,26 +44,26 @@ function CardDetails({ card, service, onError }: ModuleProps<CardModuleContract>
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card className="account-tile min-h-52 border-0">
+      <div className="grid gap-4 md:grid-cols-[1.05fr_1fr] sm:gap-5">
+        <Card className="vela-card-art flex min-h-52 flex-col justify-between border-transparent">
           <div className="flex items-center justify-between gap-2">
-            <span className="flex min-w-0 items-center gap-2 font-bold wrap-anywhere"><CreditCard size={24} className="shrink-0 text-accent" aria-hidden="true" />{card.brand}</span>
-            <span className="rounded-sm bg-surface px-2 py-1 text-xs wrap-anywhere">{card.status ?? 'Status indisponível'}</span>
+            <span className="flex min-w-0 items-center gap-2 font-display text-xl font-bold wrap-anywhere"><CreditCard size={24} className="shrink-0 text-accent" aria-hidden="true" />{card.brand}</span>
+            <span className="rounded-full bg-mint px-3 py-1 text-xs font-extrabold text-positive wrap-anywhere">{card.status ?? 'Status indisponível'}</span>
           </div>
-          <p className="mt-12 text-xl font-extrabold tracking-[0.1em] wrap-anywhere">•••• •••• •••• {card.lastFour ?? '—'}</p>
-          <div className="mt-2 flex justify-between gap-2 text-sm wrap-anywhere">
+          <p className="mt-10 font-display text-xl font-bold tracking-[0.1em] wrap-anywhere sm:text-2xl">•••• •••• •••• {card.lastFour ?? '—'}</p>
+          <div className="mt-3 flex flex-wrap justify-between gap-2 text-sm font-semibold wrap-anywhere">
             <p>{card.holder ?? 'Titular indisponível'}</p><p>Validade {card.expiry ?? '—'}</p>
           </div>
         </Card>
         <Card>
-          <h2 className="mb-2 text-lg font-bold">Limites e fatura</h2>
+          <h2 className="mb-2 font-display text-2xl font-bold tracking-tight">Limites e fatura</h2>
           {usage !== null ? <div className="my-3">
-            <p id="limite-utilizado" className="mb-1 text-sm">Limite utilizado: {money(used)}</p>
-            <div role="progressbar" aria-labelledby="limite-utilizado" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(usage)} className="h-2 overflow-hidden rounded-full bg-soft">
+            <p id="limite-utilizado" className="mb-2 text-sm font-semibold text-muted">Limite utilizado: {money(used)}</p>
+            <div role="progressbar" aria-labelledby="limite-utilizado" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(usage)} className="h-2.5 overflow-hidden rounded-full bg-soft">
               <div className="h-full rounded-full bg-primary" style={{ width: `${usage}%` }} />
             </div>
           </div> : null}
-          <dl className="divide-y divide-line">
+          <dl className="divide-y divide-line text-sm">
             {details.map(([label, value]) => (
               <div key={label} className="grid grid-cols-[1fr_1fr] gap-3 py-2.5">
                 <dt className="text-muted">{label}</dt><dd className="text-right font-bold wrap-anywhere tabular-nums">{value}</dd>
@@ -72,17 +72,19 @@ function CardDetails({ card, service, onError }: ModuleProps<CardModuleContract>
           </dl>
         </Card>
       </div>
+      <div className="grid gap-4 md:grid-cols-2 sm:gap-5">
+        <Card>
+          <h2 id="faturas" className="mb-4 font-display text-2xl font-bold tracking-tight">Faturas anteriores</h2>
+          <RecordList entries={card.invoices.map((invoice) => ({ ...invoice, description: 'Fatura', dateLabel: invoice.monthLabel }))} empty="Não há faturas anteriores para mostrar." />
+        </Card>
+        <Card>
+          <h2 className="mb-4 font-display text-2xl font-bold tracking-tight">Movimentações</h2>
+          {state.status === 'loading' ? <Skeleton label="Carregando compras…" /> : null}
+          {state.status === 'error' ? <Alert message={state.message} onRetry={retry} /> : null}
+          {state.status === 'success' ? <RecordList entries={state.data} empty="Não há movimentações para este cartão." /> : null}
+        </Card>
+      </div>
       <ShortcutStrip />
-      <Card>
-        <h2 id="faturas" className="mb-4 text-xl font-bold">Faturas anteriores</h2>
-        <RecordList entries={card.invoices.map((invoice) => ({ ...invoice, description: 'Fatura', dateLabel: invoice.monthLabel }))} empty="Não há faturas anteriores para mostrar." />
-      </Card>
-      <Card>
-        <h2 className="mb-4 text-xl font-bold">Movimentações</h2>
-        {state.status === 'loading' ? <Skeleton label="Carregando compras…" /> : null}
-        {state.status === 'error' ? <Alert message={state.message} onRetry={retry} /> : null}
-        {state.status === 'success' ? <RecordList entries={state.data} empty="Não há movimentações para este cartão." /> : null}
-      </Card>
     </div>
   );
 }

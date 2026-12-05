@@ -2,15 +2,15 @@ import { LoaderCircle } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import type { Mode, Session } from '../core/contracts';
+import { Brand } from '../core/design-system/ui';
 import { ApiUnavailable, createBankingApi, DEFAULT_API_BASE_URL, normalizeBaseUrl } from '../core/network/client';
 import { demoBanking, demoSession } from '../core/network/demo';
 import { Home } from './Home';
 import { Layout } from './Layout';
 import { Login } from './Login';
 import { ModuleSlot } from './ModuleSlot';
+import { PartnerMarks } from './PartnerMarks';
 
-const portalLogo = new URL('../../../../packages/core-design-system/portal-do-cartao.png', import.meta.url).href;
-const credsystemLogo = new URL('../../../../packages/core-design-system/credsystem.png', import.meta.url).href;
 const loadAccount = () => import('../modules/account/AccountPage');
 const loadCard = () => import('../modules/card/CardPage');
 const configuredBaseUrl = normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL as string | undefined);
@@ -69,13 +69,15 @@ export function App() {
   }
 
   if (booting) return (
-    <main className="relative flex min-h-dvh justify-center bg-canvas">
-      <div role="status" className="screen-reveal absolute top-[33%] flex flex-col items-center gap-11">
-        <img width={249} height={73} src={portalLogo} alt="Portal do Cartão" />
-        <span className="grid size-20 place-items-center text-accent"><LoaderCircle className="size-10 motion-safe:animate-spin" aria-hidden="true" /></span>
-        <span className="sr-only">Iniciando</span>
+    <main className="vela-night grid min-h-dvh grid-rows-[1fr_auto] place-items-center gap-8 p-8">
+      <div className="screen-reveal flex flex-col items-center gap-5">
+        <div className="vela-orbit size-32 sm:size-44" aria-hidden="true" />
+        <Brand />
+        <p role="status" className="flex items-center gap-2 text-sm text-accent">
+          <LoaderCircle size={18} className="motion-safe:animate-spin" aria-hidden="true" /> Preparando seu espaço…
+        </p>
       </div>
-      <img className="absolute bottom-[8%]" width={150} height={44} src={credsystemLogo} alt="Credsystem" />
+      <PartnerMarks />
     </main>
   );
   if (!session) return <Login key={mode} mode={mode} canUseApi={Boolean(baseUrl)} notice={notice}
