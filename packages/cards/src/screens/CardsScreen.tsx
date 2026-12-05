@@ -1,276 +1,306 @@
 import {
   appConfig,
+  AmountText,
+  BottomTabBar,
   Button,
   Card,
-  colors,
   EmptyState,
   ErrorState,
   formatCurrency,
   formatDate,
-  formatDateGroupLabel,
-  formatMonthName,
-  ListItem,
+  Icon,
   LoadingState,
-  radii,
   Screen,
-  ShortcutGrid,
-  ShortcutStrip,
-  spacing,
+  ScreenHeader,
+  ShortcutBar,
   Text,
-  typography,
+  TransactionList,
   useHttp,
+  useTheme,
 } from '@dupla4/core';
-import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import type { ModuleNavigationProps } from '@dupla4/core';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Alert,
+  Image,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { createHttpCardsService } from '../api/httpService';
 import { mockCardsService } from '../api/mockService';
 import type { CardsService } from '../api/service';
 import { useCardMovements } from '../hooks/useCardMovements';
 import { useCards } from '../hooks/useCards';
-import { MovementItem } from '../components/MovementItem';
-import type { BankCard, CardMovement } from '../types';
+import type { BankCard, HomeCardSummary } from '../types';
 
-export function CardsScreen() {
+export function CardsScreen({ onBack, onTab }: ModuleNavigationProps) {
   const http = useHttp();
   const service = useMemo(
     () => (appConfig.useMocks ? mockCardsService : createHttpCardsService(http)),
     [http],
   );
-  return <CardsView service={service} />;
+  return <CardsView service={service} onBack={onBack} onTab={onTab} />;
 }
 
-export function StandaloneHarness() {
-  return <CardsView service={mockCardsService} />;
-}
+export function CardsHomeEntry({ onPress }: { onPress: () => void }) {
+  const http = useHttp();
+  const service = useMemo(
+    () => (appConfig.useMocks ? mockCardsService : createHttpCardsService(http)),
+    [http],
+  );
+  const { colors } = useTheme();
+  const [summary, setSummary] = useState<HomeCardSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-function CardsView({ service }: { service: CardsService }) {
-  const cardsState = useCards(service);
-  const [selectedId, setSelectedId] = useState<string>();
-  const card = cardsState.cards.find((item) => item.id === selectedId) ?? cardsState.cards[0];
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setSummary(await service.getHomeSummary());
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível carregar seu cartão.');
+    } finally {
+      setLoading(false);
+    }
+  }, [service]);
 
-  if (cardsState.loading && !card) return <Screen><LoadingState label="Carregando seus cartões..." /></Screen>;
-  if (cardsState.error && !card) return <Screen><ErrorState message={cardsState.error} onRetry={cardsState.refresh} /></Screen>;
-  if (!card) {
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  if (loading && !summary) {
+    return <Card style={styles.homeLoading}><LoadingState label="Carregando cartão..." /></Card>;
+  }
+  if (error || !summary) {
     return (
-      <Screen>
-        <EmptyState message="Você ainda não possui cartões." />
-        <Button title="Atualizar cartões" onPress={cardsState.refresh} variant="secondary" />
-      </Screen>
+      <Card style={styles.homeError}>
+        <Text variant="bodyBold">Cartão indisponível</Text>
+        <Text variant="body" style={{ color: colors.textSecondary }}>{error ?? 'Tente novamente.'}</Text>
+        <Pressable accessibilityRole="button" onPress={() => void refresh()}>
+          <Text variant="link" style={{ color: colors.link }}>Tentar novamente</Text>
+        </Pressable>
+      </Card>
     );
   }
 
   return (
-    <Screen scroll>
-      {cardsState.error ? <ErrorState message={cardsState.error} onRetry={cardsState.refresh} /> : null}
-      {cardsState.cards.length > 1 ? (
-        <ShortcutGrid>
-          {cardsState.cards.map((item) => (
-            <Button
-              key={item.id}
-              title={`${item.nomeCartao} · ${item.final}`}
-              onPress={() => setSelectedId(item.id)}
-              variant={item.id === card.id ? 'primary' : 'secondary'}
-            />
-          ))}
-        </ShortcutGrid>
-      ) : null}
-      <CardDetails key={card.id} card={card} service={service} />
-      <Button
-        title="Atualizar cartões"
-        onPress={cardsState.refresh}
-        loading={cardsState.loading}
-        variant="secondary"
-      />
-    </Screen>
+    <Card style={styles.homeCard}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Cartão final ${summary.final}`}
+      >
+        <View style={styles.homeCardTitle}>
+          <Icon name="credit-card" size={20} color={colors.onPrimarySoft} />
+          <Text variant="bodyBold" style={styles.homeCardTitleText}>Cartão Final {summary.final}</Text>
+          <Icon name="chevron-right" color={colors.onPrimarySoft} />
+        </View>
+      </Pressable>
+      <View style={styles.homeInvoice}>
+        <Text variant="body">Fatura aberta</Text>
+        <AmountText value={summary.faturaAtual} variant="h2" />
+        <Text variant="body">Anuidade Bonificada</Text>
+      </View>
+      <View style={styles.homeCardButtons}>
+        <Button
+          title="Pagar fatura"
+          onPress={() => Alert.alert('Pagar fatura', 'Esta opção estará disponível em breve.')}
+          style={styles.homeActionButton}
+        />
+        <Button
+          title="Parcelar fatura"
+          onPress={() => Alert.alert('Parcelar fatura', 'Esta opção estará disponível em breve.')}
+          variant="outline"
+          style={styles.homeActionButton}
+        />
+      </View>
+      <View style={styles.homeLimit}>
+        <Text variant="body">Limite disponível</Text>
+        <AmountText
+          value={summary.limiteDisponivel}
+          variant="body"
+          formatter={(value) => value === null ? '—' : `R$ ${value.toFixed(2)}`}
+        />
+      </View>
+    </Card>
   );
 }
 
-function groupMovementsByDate(movements: CardMovement[]): { label: string; items: CardMovement[] }[] {
-  const groups: { label: string; items: CardMovement[] }[] = [];
-  for (const movement of movements) {
-    const label = formatDateGroupLabel(movement.data);
-    const existing = groups[groups.length - 1];
-    if (existing && existing.label === label) {
-      existing.items.push(movement);
-    } else {
-      groups.push({ label, items: [movement] });
-    }
+export function StandaloneHarness() {
+  return <CardsView service={mockCardsService} onBack={() => undefined} onTab={() => undefined} />;
+}
+
+function CardsView({
+  service,
+  onBack,
+  onTab,
+}: {
+  service: CardsService;
+} & ModuleNavigationProps) {
+  const cardsState = useCards(service);
+  const [selectedId, setSelectedId] = useState<string>();
+  const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const cardWidth = Math.min(width - 48, 363);
+  const card = cardsState.cards.find((item) => item.id === selectedId) ?? cardsState.cards[0];
+  const refreshAll = () => {
+    setRefreshVersion((version) => version + 1);
+    void cardsState.refresh();
+  };
+
+  if (cardsState.loading && !card) {
+    return <Screen><LoadingState label="Carregando seus cartões..." /></Screen>;
   }
-  return groups;
-}
-
-function CardDetails({ card, service }: { card: BankCard; service: CardsService }) {
-  const movementsState = useCardMovements(service, card.id);
-  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>('current');
-
-  const usedLimit =
-    card.limiteTotal !== null && card.limiteDisponivel !== null
-      ? Math.max(0, card.limiteTotal - card.limiteDisponivel)
-      : null;
-  const usageRatio =
-    card.limiteTotal && card.limiteTotal > 0 && usedLimit !== null
-      ? Math.min(100, Math.round((usedLimit / card.limiteTotal) * 100))
-      : 0;
-
-  const selectedInvoice =
-    selectedInvoiceId === 'current'
-      ? null
-      : card.faturasAnteriores.find((inv) => inv.id === selectedInvoiceId) ?? null;
-
-  const displayedMovements = selectedInvoice ? selectedInvoice.itens : movementsState.movements;
-  const groupedMovements = useMemo(
-    () => groupMovementsByDate(displayedMovements),
-    [displayedMovements],
-  );
+  if (cardsState.error && !card) {
+    return <Screen><ErrorState message={cardsState.error} onRetry={cardsState.refresh} /></Screen>;
+  }
+  if (!card) {
+    return <Screen><EmptyState message="Você ainda não possui cartões." /></Screen>;
+  }
 
   return (
-    <View style={styles.container}>
-      <Card style={styles.visualCard}>
-        <View style={styles.cardTopRow}>
-          <Text style={styles.cardBrand}>Portal do Cartão</Text>
-          <View style={styles.cardTag}>
-            <Text style={styles.cardTagText}>{card.tipo}</Text>
-          </View>
-        </View>
-        <Text adjustsFontSizeToFit numberOfLines={1} style={styles.cardNumber}>
-          •••• •••• •••• {card.final}
-        </Text>
-        <View style={styles.cardBottomRow}>
-          <View style={styles.cardHolder}>
-            <Text style={styles.cardName} numberOfLines={1}>{card.nomeCartao}</Text>
-            <Text style={styles.cardPartner} numberOfLines={1}>{card.nomeParceiro}</Text>
-          </View>
-          <View style={styles.cardFinalBox}>
-            <Text style={styles.cardFinalLabel}>Final</Text>
-            <Text style={styles.cardFinalValue}>{card.final}</Text>
-          </View>
-        </View>
-      </Card>
-
-      <Card>
-        <View style={styles.limitHeader}>
-          <View>
-            <Text variant="caption">Fatura atual {card.faturaAtualMes ? `(${formatMonthName(card.faturaAtualMes)})` : ''}</Text>
-            <Text variant="title" adjustsFontSizeToFit numberOfLines={1} style={styles.invoiceValue}>
-              {formatCurrency(card.faturaAtual)}
-            </Text>
-          </View>
-          <View style={styles.availableBox}>
-            <Text variant="caption">Limite disponível</Text>
-            <Text style={styles.availableValue}>{formatCurrency(card.limiteDisponivel)}</Text>
-          </View>
-        </View>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${usageRatio}%` }]} />
-        </View>
-        <ListItem title="Limite total" trailing={formatCurrency(card.limiteTotal)} />
-        <ListItem title="Vencimento" trailing={formatDate(card.vencimento)} />
-        {card.melhorDiaCompra !== null ? (
-          <ListItem title="Melhor dia de compra" trailing={`Dia ${card.melhorDiaCompra}`} />
-        ) : null}
-      </Card>
-
-      <ShortcutStrip />
-
-      <View style={styles.sectionHeader}>
-        <Text variant="heading">Faturas anteriores</Text>
-        {selectedInvoice ? (
-          <Pressable onPress={() => setSelectedInvoiceId('current')}>
-            <Text style={styles.linkText}>Ver fatura atual</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      {card.faturasAnteriores.length ? (
-        <Card>
-          {card.faturasAnteriores.map((invoice) => {
-            const active = selectedInvoiceId === invoice.id;
-            const title = invoice.mes ? `Fatura de ${formatMonthName(invoice.mes)}` : formatDate(invoice.data);
-            return (
-              <ListItem
-                key={invoice.id}
-                title={active ? `${title} (selecionada)` : title}
-                subtitle={invoice.itens.length ? `${invoice.itens.length} lançamentos` : 'Fatura fechada'}
-                trailing={formatCurrency(invoice.valor)}
-                onPress={() => setSelectedInvoiceId(active ? 'current' : invoice.id)}
-              />
-            );
-          })}
-        </Card>
-      ) : (
-        <EmptyState message="Nenhuma fatura anterior disponível." />
-      )}
-
-      <Text variant="heading">
-        {selectedInvoice
-          ? `Movimentações · ${formatMonthName(selectedInvoice.mes)}`
-          : 'Movimentações'}
-      </Text>
-      {!selectedInvoice && movementsState.error ? (
-        <ErrorState message={movementsState.error} onRetry={movementsState.refresh} />
-      ) : !selectedInvoice && movementsState.loading ? (
-        <LoadingState label="Carregando movimentações..." />
-      ) : groupedMovements.length ? (
-        <View style={styles.movementsList}>
-          {groupedMovements.map((group) => (
-            <View key={group.label} style={styles.dateGroup}>
-              <Text variant="caption" style={styles.dateGroupLabel}>{group.label}</Text>
-              {group.items.map((movement) => (
-                <MovementItem key={movement.id} movement={movement} />
-              ))}
-            </View>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <ScrollView
+        style={styles.pageScroll}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={cardsState.loading}
+            onRefresh={refreshAll}
+            tintColor={colors.primary}
+          />
+        }
+      >
+        <ScreenHeader title="Meu cartão" onBack={onBack} />
+        {cardsState.error ? <ErrorState message={cardsState.error} onRetry={cardsState.refresh} /> : null}
+        <ScrollView
+          horizontal
+          style={styles.carousel}
+          snapToInterval={cardWidth + 12}
+          snapToAlignment="start"
+          decelerationRate="fast"
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.carouselContent}
+          onMomentumScrollEnd={(event) => {
+            const index = Math.round(event.nativeEvent.contentOffset.x / (cardWidth + 12));
+            const selected = cardsState.cards[index];
+            if (selected) setSelectedId(selected.id);
+          }}
+        >
+          {cardsState.cards.map((item) => (
+            <CardHero key={item.id} card={item} width={cardWidth} />
           ))}
-        </View>
-      ) : (
-        <EmptyState message="Nenhuma movimentação por enquanto." />
-      )}
+        </ScrollView>
+        <CardDetails key={`${card.id}-${refreshVersion}`} card={card} service={service} />
+      </ScrollView>
+      <BottomTabBar activeTab="cards" onPress={onTab} />
     </View>
   );
 }
 
+function CardHero({ card, width }: { card: BankCard; width: number }) {
+  const { colors } = useTheme();
+  return (
+    <Card style={[styles.cardHero, { width, backgroundColor: colors.primary }]}>
+      <View style={styles.cardHeroTop}>
+        <Image
+          source={require('../../assets/portal-logo-white.png')}
+          accessibilityLabel="Portal do cartão"
+          resizeMode="contain"
+          style={styles.cardLogo}
+        />
+        <View style={[styles.ownershipTag, { backgroundColor: colors.tagBg }]}>
+          <Text variant="label" style={{ color: colors.onTag }}>{card.titularidade ?? 'Titular'}</Text>
+        </View>
+      </View>
+      <View style={styles.cardHolderRow}>
+        <View style={styles.cardHolder}>
+          <Text variant="body" style={styles.cardWhite}>Nome</Text>
+          <Text variant="h2" adjustsFontSizeToFit numberOfLines={1} style={styles.cardWhite}>
+            {card.nomeTitular}
+          </Text>
+        </View>
+        <View style={styles.cardFinal}>
+          <Text variant="body" style={styles.cardWhite}>Final</Text>
+          <Text variant="h3" style={styles.cardWhite}>{card.final}</Text>
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+function CardDetails({ card, service }: { card: BankCard; service: CardsService }) {
+  const movementsState = useCardMovements(service, card.id);
+  const { colors } = useTheme();
+
+  return (
+    <>
+      <Card style={styles.limitsCard}>
+        <View style={styles.limitRow}>
+          <Text variant="body">Limite disponível</Text>
+          <Text variant="bodyLgBold">{formatCurrency(card.limiteDisponivel)}</Text>
+        </View>
+        <View style={styles.limitRow}>
+          <Text variant="body">Limite total</Text>
+          <Text variant="bodyLgBold">{formatCurrency(card.limiteTotal)}</Text>
+        </View>
+        <View style={styles.limitRow}>
+          <Text variant="body">Vencimento da fatura</Text>
+          <Text variant="bodyLgBold">{formatDate(card.vencimento)}</Text>
+        </View>
+      </Card>
+      <View style={styles.shortcutSection}>
+        <Text variant="bodyBold">Atalhos</Text>
+        <ShortcutBar gap={24} />
+      </View>
+      <Text variant="h3" style={styles.movementsTitle}>Movimentações</Text>
+      {movementsState.error ? (
+        <ErrorState message={movementsState.error} onRetry={movementsState.refresh} />
+      ) : movementsState.loading ? (
+        <LoadingState label="Carregando movimentações..." />
+      ) : movementsState.movements.length ? (
+        <TransactionList items={movementsState.movements} />
+      ) : (
+        <EmptyState message="Nenhuma movimentação por enquanto." />
+      )}
+      <View style={[styles.sectionDivider, { backgroundColor: colors.primarySoft }]} />
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: { gap: spacing.md },
-  visualCard: {
-    backgroundColor: colors.primary,
-    minHeight: 168,
-    padding: 20,
-    borderRadius: radii.xl,
-    justifyContent: 'space-between',
-  },
-  cardTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardBrand: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  cardTag: {
-    backgroundColor: colors.surfaceElevated,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radii.sm,
-  },
-  cardTagText: { color: colors.primaryDark, fontSize: 12, fontWeight: '700' },
-  cardNumber: { color: '#FFFFFF', fontSize: 20, fontWeight: '700', letterSpacing: 2.5 },
-  cardBottomRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  cardHolder: { flex: 1, marginRight: 12 },
-  cardName: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  cardPartner: { color: colors.primaryLight, fontSize: 12 },
-  cardFinalBox: { alignItems: 'flex-end' },
-  cardFinalLabel: { color: colors.primaryLight, fontSize: 11 },
-  cardFinalValue: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  limitHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: spacing.sm },
-  invoiceValue: { color: colors.text, fontSize: typography.value },
-  availableBox: { alignItems: 'flex-end' },
-  availableValue: { color: colors.primaryDark, fontWeight: '700', fontSize: 16 },
-  progressTrack: {
-    height: 8,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surface,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: radii.pill,
-    backgroundColor: colors.primary,
-  },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  linkText: { color: colors.primaryLink, fontWeight: '700', fontSize: 14 },
-  movementsList: { gap: spacing.sm },
-  dateGroup: { gap: spacing.xs },
-  dateGroupLabel: { color: colors.primaryDark, fontWeight: '700', paddingTop: spacing.xs },
+  root: { flex: 1 },
+  pageScroll: { flex: 1 },
+  scrollContent: { paddingHorizontal: 24, paddingBottom: 24 },
+  carousel: { marginHorizontal: -24, marginTop: 7, marginBottom: 8 },
+  carouselContent: { gap: 12, paddingHorizontal: 24 },
+  cardHero: { height: 148, justifyContent: 'space-between', paddingVertical: 16 },
+  cardHeroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  cardLogo: { width: 151, height: 44 },
+  ownershipTag: { height: 25, paddingHorizontal: 8, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  cardHolderRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
+  cardHolder: { flex: 1, gap: 4 },
+  cardFinal: { minWidth: 50, gap: 4 },
+  cardWhite: { color: '#FFFFFF' },
+  limitsCard: { marginTop: 16, paddingVertical: 16 },
+  limitRow: { minHeight: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  shortcutSection: { gap: 12, marginTop: 24 },
+  movementsTitle: { marginBottom: 14 },
+  sectionDivider: { height: 1, marginTop: 16 },
+  homeCard: { gap: 8, paddingTop: 18, paddingBottom: 20 },
+  homeCardTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  homeCardTitleText: { flex: 1 },
+  homeInvoice: { gap: 4 },
+  homeCardButtons: { flexDirection: 'row', gap: 8 },
+  homeActionButton: { flex: 1, paddingHorizontal: 8 },
+  homeLimit: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  homeLoading: { minHeight: 140, justifyContent: 'center' },
+  homeError: { minHeight: 100, padding: 16 },
 });

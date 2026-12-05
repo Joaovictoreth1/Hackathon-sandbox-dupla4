@@ -15,6 +15,13 @@ export interface BankCard {
   faturaAtualMes: string | null;
   faturasAnteriores: CardInvoice[];
   gastosAtuais: CardMovement[];
+  titularidade?: 'Titular' | 'Dependente' | string;
+}
+
+export interface HomeCardSummary {
+  final: string;
+  faturaAtual: number | null;
+  limiteDisponivel: number | null;
 }
 
 export interface CardInvoice {
@@ -32,4 +39,5 @@ export interface CardMovement {
   data: string | null;
   tipo?: 'credito' | 'debito' | null;
   parcelas?: number;
+  categoria?: string | null;
 }
