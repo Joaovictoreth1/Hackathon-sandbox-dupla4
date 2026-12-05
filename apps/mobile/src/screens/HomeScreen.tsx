@@ -10,6 +10,7 @@ import {
   readRecord,
   readText,
   ShortcutBar,
+  SkeletonState,
   Text,
   useHttp,
   useTheme,
@@ -24,6 +25,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { RootStackParamList } from '../../App';
 import { useSession } from '../auth/AuthProvider';
 import { loadFeatureModule, moduleRegistry, resetModuleLoad } from '../modules/registry';
+import { useLedgerRepository } from './LedgerProvider';
 
 interface HomeEntryBoundaryProps {
   children: ReactNode;
@@ -100,6 +102,8 @@ export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isDemo, isRegisteredProfile, signOut } = useSession();
   const isLocal = isDemo || isRegisteredProfile;
+  const ledger = useLedgerRepository();
+  const waitingForLedger = isLocal && !ledger?.snapshot;
   const http = useHttp();
   const { colors } = useTheme();
   const { visible: valuesVisible, toggle: toggleValues } = useValueVisibility();
@@ -220,9 +224,15 @@ export function HomeScreen() {
           <ShortcutBar />
         </View>
         <View style={styles.moduleCards}>
-          {moduleRegistry.filter(({ id }) => (
+          {waitingForLedger && ledger?.error ? (
+            <ErrorState message={ledger.error} onRetry={ledger.retry} />
+          ) : moduleRegistry.filter(({ id }) => (
             id === 'account' ? products.account : id === 'cards' ? products.cards : true
-          )).map((module) => (
+          )).map((module) => waitingForLedger && appConfig.enabledModules.includes(module.id) ? (
+            <Card key={module.id} style={styles.loadingCard}>
+              <SkeletonState label={module.id === 'account' ? 'Carregando saldo...' : 'Carregando cartão...'} />
+            </Card>
+          ) : (
             <HomeModuleCard
               key={module.id}
               moduleId={module.id}
