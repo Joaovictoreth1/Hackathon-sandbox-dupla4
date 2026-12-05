@@ -4,12 +4,22 @@
     "slug": "dupla4-banking",
     "version": "1.0.0",
     "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
     "scheme": "dupla4banking",
     "android": {
       "package": "br.com.dupla4.digitalbanking",
+      "permissions": ["android.permission.INTERNET", "android.permission.VIBRATE"],
       "softwareKeyboardLayoutMode": "resize"
     },
-    "plugins": ["expo-secure-store"],
+    "androidStatusBar": {
+      "barStyle": "dark-content",
+      "translucent": true
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-font",
+      "expo-asset"
+    ],
     "experiments": {
       "typedRoutes": false
     }

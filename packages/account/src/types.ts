@@ -13,4 +13,5 @@ export interface Transaction {
   valor: number | null;
   data: string | null;
   tipo: 'credito' | 'debito' | null;
+  categoria?: string | null;
 }

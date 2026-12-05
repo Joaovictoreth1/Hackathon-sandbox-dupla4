@@ -57,6 +57,16 @@ export function formatMonthName(month: string | number | null): string {
   return String(month);
 }
 
+export function formatDateLong(value: string | Date | null): string {
+  const date = value === null ? null : parseDate(value);
+  if (!date || Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+}
+
 export function maskCpf(value: string): string {
   const digits = value.replace(/\D/g, '').slice(0, 11);
   return digits

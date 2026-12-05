@@ -49,6 +49,9 @@ function mapTransaction(payload: unknown): Transaction | null {
         valor: readNumber(dto.valor),
         data: readText(dto.data),
         tipo: mapTransactionType(dto.tipo),
+        ...(Object.prototype.hasOwnProperty.call(dto, 'categoria')
+          ? { categoria: readText(dto.categoria) }
+          : {}),
       }
     : null;
 }

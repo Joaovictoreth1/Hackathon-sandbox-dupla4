@@ -45,11 +45,11 @@ Splash Screen ──► Login (CPF + Senha) ──► Home ──┬──► Mi
                                                  └──► Meus Cartões (@dupla4/cards)
 ```
 
-- **Experiência em PT-BR:** Android e web usam a identidade Senior Bank. O splash (`12841:13007`), o login (`12841:12770`) e o erro (`12841:12783`) mantêm os fluxos, as mensagens de autenticação e as marcas parceiras do protótipo oficial.
+- **Experiência em PT-BR:** Android e web usam a identidade Senior Bank. O splash (`12841:13007`), o login (`12841:12770`) e o erro de autenticação (`12841:12783`) seguem os fluxos e as marcas parceiras do Figma oficial. A Home reúne atalhos e resumos de conta e cartões com opção de ocultar valores.
 - **Integração oficial com a API Credsystem + ACL:** todos os payloads da API oficial (`POST /login`, `GET /home`, `GET /contas`, `GET /contas/{id}/saldo`, `GET /contas/{id}/transacoes`, `GET /cartoes`, `GET /cartoes/{id}`, `GET /cartoes/{id}/faturas-anteriores`) usam `AuthHeader: Bearer <token>` e passam por uma *Anti-Corruption Layer* (`packages/core/src/dto.ts` e mappers de domínio) que normaliza respostas desconhecidas, descarta registros inválidos e preserva valores monetários ausentes como desconhecidos (`—`) em vez de mascará-los como `R$ 0,00`.
 - **Modo Demo opcional para fallback/offline:** ambos os clientes oferecem acesso à demonstração com adaptadores locais determinísticos. No Android, uma falha de rede oferece a opção sem substituir automaticamente a sessão real.
 - **Responsividade Android:** proteção de áreas seguras (`SafeAreaProvider` / `SafeAreaView`), ajuste de teclado (`KeyboardAvoidingView`), escala fluida (`useResponsiveScale`), listagem performática com `FlatList` e prevenção de quebra/overflow em valores monetários e numerações de cartão (`adjustsFontSizeToFit` + `numberOfLines={1}`).
-- **Design System:** a paleta quente, os gradientes suaves e os cartões com cantos assimétricos da web agora também aparecem no Android.
+- **Design System por cliente:** o Android implementa os temas claro e escuro do Figma em `@dupla4/core`; a web mantém a paleta Senior Bank. Os dois clientes usam as mensagens de autenticação e marcas parceiras do protótipo.
 - **Web responsiva:** o fluxo vai da tela de login ao **Início**, com os módulos **Minha conta** e **Meus cartões** conectados à API real (com proxy `/api` em desenvolvimento local e fallback automático para demonstração caso haja bloqueio de CORS no navegador).
 
 ---
@@ -94,7 +94,7 @@ As versões abaixo são as declaradas nos manifestos dos workspaces ou usadas no
 | **Android Build (Expo CNG / Gradle)** | JDK `17` · SDK `36` · Build Tools `36.0.0` · NDK `27.1.12297006` | Gerado sob demanda via `npx expo prebuild -p android` |
 | **Web (React / Vite / Tailwind CSS / Vitest)** | `19.1.0` / `^7.3.8` / `^4.3.5` / `^5.1.2` | `apps/web/package.json` |
 
-> **Observação sobre Android/Gradle:** O projeto utiliza o fluxo **Expo Continuous Native Generation (CNG)**. A pasta `apps/mobile/android/` não é versionada no Git e é gerada automaticamente a partir de `apps/mobile/app.json` (pacote `br.com.dupla4.digitalbanking`) via `npx expo prebuild -p android`.
+> **Observação sobre Android/Gradle:** O projeto utiliza **Expo Continuous Native Generation (CNG)**. Gere `apps/mobile/android/` a partir de `apps/mobile/app.json` (pacote `br.com.dupla4.digitalbanking`) via `npx expo prebuild -p android`. O código nativo que mede o teclado fica versionado em `apps/mobile/modules/login-keyboard-insets/android/`; os binários e diretórios de build não são versionados.
 
 ---
 
@@ -255,7 +255,7 @@ Na web, selecione **Experimentar modo demonstração** → **Entrar na demonstra
 
 - **Login válido:** preencher o CPF e senha válidos da coleção oficial (ou do modo mock) → spinner de carregamento → acesso à Home com saudação real retornada por `GET /home`.
 - **CPF inválido:** informar menos de 11 dígitos → bloqueio imediato no formulário com banner de erro `"CPF inválido"`.
-- **Senha vazia ou incorreta:** tentar entrar sem senha (`"Informe sua senha."`) ou com credenciais erradas (`"CPF ou senha inválidos."` retornado pela API em HTTP 401), mantendo o formulário interativo para nova tentativa.
+- **Senha vazia ou incorreta:** tentar entrar sem senha (`"Informe sua senha para continuar."`) ou com credenciais erradas (banner `"CPF ou senha inválidos"`), mantendo o formulário interativo para nova tentativa.
 - **Carregamento, erro e atualização:** navegar entre Home, Minha Conta e Meus Cartões, acionar atualização manual, ocultar/exibir saldo e testar estados de carregamento/erro/vazio.
 
 ---
@@ -334,20 +334,20 @@ Hackathon-sandbox-dupla4/
 
 ### 9.2 Design System Tokenizado
 
-- A paleta Senior Bank em `packages/core-design-system/tokens.ts` abastece o Android por `packages/core/src/theme.ts` e a web por `apps/web/src/core/design-system/tokens.css`. A cópia de autenticação e os logotipos Credsystem e Portal do Cartão vêm do design system do protótipo.
-- O Figma especifica Averta Std; sem o arquivo da fonte, o Android usa a fonte do sistema. A web usa Manrope e Space Grotesk, com fallback para a fonte do sistema.
+- O Android usa os tokens do Figma em `packages/core/src/theme.ts`. O `ThemeProvider` e a barra de status seguem o tema do aparelho. Figtree e Noto Sans substituem a fonte proprietária Averta Std.
+- A web mantém a paleta Senior Bank em `apps/web/src/core/design-system/tokens.css`, com Manrope e Space Grotesk. Os logos Portal do Cartão e Credsystem também estão disponíveis para o Android em `apps/mobile/assets/brand/` e `packages/cards/assets/`.
 
 ### 9.3 Responsividade Android
 
-- **Áreas seguras e teclado:** `App.tsx` encapsula a navegação com `SafeAreaProvider` + `SafeAreaView`, e `LoginScreen` utiliza `KeyboardAvoidingView` combinado com `ScrollView` (`keyboardShouldPersistTaps="handled"`).
+- **Áreas seguras e teclado:** `App.tsx` encapsula a navegação com `SafeAreaProvider` + `SafeAreaView`. O login usa o módulo de insets no Android 11+ em builds nativos, com fallback para `KeyboardAvoidingView` e rolagem com `keyboardShouldPersistTaps="handled"`.
 - **Densidades e larguras de tela:** `useResponsiveScale` (`packages/core/src/responsive.ts`) adapta espaçamentos proporcionalmente a partir da largura base de `375dp` com teto de `1.25x` para telas maiores.
 - **Prevenção de overflow monetário:** valores de saldo, limites, faturas e número do cartão utilizam `adjustsFontSizeToFit` e `numberOfLines={1}`, e o container lateral do `ListItem` limita sua largura a `maxWidth: '55%'` com alinhamento à direita.
-- **Desempenho de listas:** o extrato de `AccountScreen` utiliza `FlatList` com `ListHeaderComponent`, `ListEmptyComponent` e `ListFooterComponent`.
+- **Listagem e atualização:** `AccountScreen` e `CardsScreen` usam `ScrollView`, atualização por gesto e componentes compartilhados para movimentações e estados vazios.
 
 ### 9.4 Gestão de Estado, Sessão e Tratamento de Erros
 
 - **Sessão centralizada no Shell:** `AuthProvider` gerencia `token`, `user`, `isRestoring`, `splashComplete`, `signIn` e `signOut`, persistindo o token via `expo-secure-store` e expondo apenas o contrato público (`SessionContext` + `HttpProvider`) aos módulos.
-- **Estados explícitos de UI:** todas as telas de dados implementam explicitamente os 4 estados (*Loading* com `LoadingState`, *Success*, *Empty* com `EmptyState` e *Error* com `ErrorState` + ação de nova tentativa).
+- **Estados explícitos de UI:** as telas de dados implementam carregamento com `SkeletonState`/`LoadingState`, sucesso, vazio com `EmptyState` e erro com `ErrorState` + ação de nova tentativa.
 - **Datas sem distorção de fuso:** `formatDate` (`packages/core/src/formatters.ts`) interpreta strings `YYYY-MM-DD` em horário local, evitando deslocamento de dia em dispositivos no fuso `America/Sao_Paulo`.
 
 ---
@@ -391,6 +391,7 @@ A arquitetura de **Shell Host + Domínios Independentes em Monorepo (`npm worksp
 3. **Carregamento dinâmico (*lazy loading*) pelo app principal:**
    - `HomeScreen` não importa nenhum código de `@dupla4/account` ou `@dupla4/cards`. Ela consulta `moduleRegistry` (`apps/mobile/src/modules/registry.ts`), que registra carregadores assíncronos `load: () => import('@dupla4/account')` e `load: () => import('@dupla4/cards')`.
    - `ModuleScreen` (`apps/mobile/src/screens/ModuleScreen.tsx`) resolve a rota sob demanda com `React.lazy` + `Suspense`, exibindo `"Abrindo módulo..."` durante o carregamento.
+   - Os cards `homeEntry` de Conta e Cartões carregam seus próprios resumos pelos serviços de cada domínio; o shell não importa implementações internas desses módulos.
 4. **Tratamento isolado de falhas via `ModuleErrorBoundary`:**
    - Em `apps/mobile/src/screens/ModuleScreen.tsx`, cada módulo carregado é protegido por `ModuleErrorBoundary`. Caso um módulo falhe no carregamento, lance exceção em renderização ou esteja desabilitado via `EXPO_PUBLIC_ENABLED_MODULES`, o usuário vê o fallback controlado `"Módulo indisponível"` com botão **"Tentar novamente"** (`resetModuleLoad`), enquanto a Home e os demais módulos continuam operando normalmente.
 5. **Execução isolada (*Standalone Harness*) de cada módulo:**
@@ -411,10 +412,10 @@ Roteiro objetivo de validação para a banca avaliadora:
 1. **Splash Screen:**
    - Abra o aplicativo e observe a exibição da tela inicial (logotipos Portal do Cartão e Credsystem + indicador de carregamento) durante a restauração da sessão local (`SecureStore`) antes do redirecionamento automático.
 2. **Login (validação, loading, erro e sucesso):**
-   - Teste `000.000.000-00` ou `529.982.247-24` → verifique a mensagem `"CPF inválido"` sem chamada à API.
-   - Informe `529.982.247-25` sem senha → verifique `"Informe sua senha para continuar."` no Android.
-   - No modo demo do Android, informe `529.982.247-25` e uma senha incorreta → clique em **Mostrar senha / Ocultar senha**, envie e verifique o erro `"CPF ou Senha invávlidos"` sem bloquear nova tentativa.
-   - No modo demo do Android, informe `529.982.247-25` e senha `123456` → observe a transição para a Home.
+   - Teste `111.111.111-11` ou `529.982.247-24` → verifique a mensagem `"CPF inválido"` sem chamada à API.
+   - Informe `000.000.000-00` sem senha → verifique `"Informe sua senha para continuar."` no Android.
+   - No modo demo do Android, informe `000.000.000-00` e uma senha incorreta → clique em **Mostrar senha / Ocultar senha**, envie e verifique o erro `"CPF ou senha inválidos"` sem bloquear nova tentativa.
+   - No modo demo do Android, informe `000.000.000-00` e senha `123456` → observe a transição para a Home.
 3. **Home:**
    - Confirme a saudação com o nome do usuário da sessão, os cards de destaque e os atalhos **Minha Conta** e **Meus Cartões**.
    - *(Teste bônus de modularização)* Altere `EXPO_PUBLIC_ENABLED_MODULES=account` em `apps/mobile/.env`, reinicie o Metro e verifique que **Meus Cartões** aparece sinalizado como indisponível enquanto **Minha Conta** continua funcionando normalmente.
@@ -496,7 +497,7 @@ A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackath
 Com transparência técnica sobre o escopo atual do MVP de Hackathon:
 
 - **CORS no navegador em hospedagem estática (GitHub Pages):** a API sandbox oficial responde `405` para preflight `OPTIONS` em chamadas cross-origin diretas de navegador. Em desenvolvimento local (`npm run dev --workspace @dupla4/web`), o proxy `/api` do Vite contorna o CORS e consome a API real; no GitHub Pages estático, a web exibe aviso e ativa o modo demonstração automaticamente caso o navegador bloqueie o preflight. No Android nativo (React Native), não há restrição de CORS e todas as chamadas vão direto para a API real.
-- **Atalhos secundários visuais:** itens como *Pagar*, *Cartão Digital*, *PIX*, *Transferir*, *Investir*, *Gestão do Cartão*, *Minha Fatura* e *Ajuda* reproduzem o layout oficial do Figma de forma visual, mantendo funcionais os fluxos obrigatórios (Splash, Login, Home, Minha Conta e Meus Cartões).
+- **Atalhos secundários:** *Transferir* abre Minha Conta; *Cartão Digital*, *Gestão do Cartão* e *Minha Fatura* abrem Meus Cartões. Os demais atalhos são visuais e não iniciam operações bancárias.
 - **Restauração de sessão local:** ao reabrir o app, `AuthProvider` restaura o token salvo em `expo-secure-store` e invalida a sessão automaticamente caso qualquer chamada autenticada retorne `401`.
 - **Persistência offline:** além do token de sessão no `expo-secure-store`, não há cache persistente em banco local para lançamentos e faturas sem conexão.
 - **Próximos passos de evolução:** adicionar testes E2E automatizados em emulador Android e automatizar o envio de builds assinados ao Firebase App Distribution via GitHub Actions.

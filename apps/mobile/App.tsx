@@ -2,8 +2,11 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
+import { useFonts } from 'expo-font';
+import { Figtree_400Regular, Figtree_600SemiBold, Figtree_700Bold } from '@expo-google-fonts/figtree';
+import { NotoSans_400Regular, NotoSans_500Medium } from '@expo-google-fonts/noto-sans';
 import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '@dupla4/core';
+import { ThemeProvider, useTheme } from '@dupla4/core';
 import { AuthProvider, useSession } from './src/auth/AuthProvider';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
@@ -21,6 +24,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function AppNavigator() {
   const { token, isRestoring, splashComplete, completeSplash } = useSession();
+  const { colors } = useTheme();
   const [showSplash, setShowSplash] = useState(true);
   const dismissSplash = useCallback(() => setShowSplash(false), []);
 
@@ -35,7 +39,13 @@ function AppNavigator() {
 
   return (
     <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'fade' }}>
+      <Stack.Navigator
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+          animation: 'fade',
+        }}
+      >
         {token ? (
           <>
             <Stack.Screen name="Home" component={HomeScreen} />
@@ -49,15 +59,40 @@ function AppNavigator() {
   );
 }
 
-export default function App() {
+function AppContent() {
+  const { scheme, colors } = useTheme();
+  const [fontsLoaded, fontError] = useFonts({
+    Figtree_400Regular,
+    Figtree_600SemiBold,
+    Figtree_700Bold,
+    NotoSans_400Regular,
+    NotoSans_500Medium,
+  });
+
   return (
-    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-        <StatusBar style="dark" />
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <StatusBar
+        style={scheme === 'dark' ? 'light' : 'dark'}
+        backgroundColor="transparent"
+        translucent
+      />
+      {fontsLoaded || fontError ? (
         <AuthProvider>
           <AppNavigator />
         </AuthProvider>
-      </SafeAreaView>
-    </SafeAreaProvider>
+      ) : (
+        <SplashScreen ready={false} onFinish={() => undefined} />
+      )}
+    </SafeAreaView>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+        <AppContent />
+      </SafeAreaProvider>
+    </ThemeProvider>
   );
 }

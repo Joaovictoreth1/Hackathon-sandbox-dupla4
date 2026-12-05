@@ -2,6 +2,7 @@ import { appConfig } from '@dupla4/core';
 import { fireEvent, renderAsync, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 import { Text } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LoginScreen } from '../../screens/LoginScreen';
 import { AuthProvider, useSession } from '../AuthProvider';
 
@@ -12,11 +13,17 @@ jest.mock('expo-secure-store', () => ({
 }));
 
 const originalConfig = { ...appConfig };
+const initialMetrics = {
+  frame: { x: 0, y: 0, width: 360, height: 800 },
+  insets: { top: 24, right: 0, bottom: 24, left: 0 },
+};
 
 function SessionGate() {
   const { isRestoring, isDemo, user } = useSession();
   if (isRestoring) return null;
-  return user ? <Text>{isDemo ? 'Sessão de demonstração' : user.name}</Text> : <LoginScreen />;
+  return user
+    ? <Text>{isDemo ? 'Sessão de demonstração' : user.name}</Text>
+    : <SafeAreaProvider initialMetrics={initialMetrics}><LoginScreen /></SafeAreaProvider>;
 }
 
 beforeEach(() => {
@@ -37,7 +44,7 @@ async function submitLogin() {
   fireEvent.changeText(cpf, '52998224725');
   expect(screen.getByLabelText('CPF')).toHaveDisplayValue('529.982.247-25');
   fireEvent.changeText(screen.getByLabelText('Senha'), 'test-password');
-  fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Acessar minha conta' }));
 }
 
 it('salva a sessão via POST /login + GET /home e libera o conteúdo autenticado', async () => {
@@ -79,9 +86,9 @@ it('mostra a falha de autenticação sem salvar uma sessão e volta a permitir e
   } as Response);
 
   await submitLogin();
-  expect(await screen.findByText('CPF ou Senha invávlidos')).toBeOnTheScreen();
+  expect(await screen.findByText('CPF ou senha inválidos')).toBeOnTheScreen();
   expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Acessar minha conta' })).toBeEnabled());
 });
 
 it('oferece uma sessão demo local após falha de rede, sem enviar nem salvar o token demo', async () => {
@@ -113,19 +120,20 @@ it('alterna a visibilidade da senha e recusa CPF inválido antes da rede', async
   await renderAsync(<AuthProvider><SessionGate /></AuthProvider>);
   const password = screen.getByLabelText('Senha');
   expect(password.props.secureTextEntry).toBe(true);
+  fireEvent.changeText(password, 'test-password');
   fireEvent.press(screen.getByRole('button', { name: 'Mostrar senha' }));
   expect(screen.getByLabelText('Senha').props.secureTextEntry).toBe(false);
   fireEvent.press(screen.getByRole('button', { name: 'Ocultar senha' }));
   expect(screen.getByLabelText('Senha').props.secureTextEntry).toBe(true);
-  fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Acessar minha conta' }));
   expect(screen.getByText('CPF inválido')).toBeOnTheScreen();
   expect(fetch).not.toHaveBeenCalled();
 });
 
 it.each([
-  ['000.000.000-00', false],
+  ['111.111.111-11', false],
   ['529.982.247-24', false],
-  ['000.000.000-00', true],
+  ['111.111.111-11', true],
   ['529.982.247-24', true],
 ] as const)('recusa o CPF %s no sandbox ou na demonstração (demo=%s)', async (cpf, useMocks) => {
   appConfig.baseUrl = 'https://sandbox.example.test';
@@ -135,9 +143,23 @@ it.each([
 
   fireEvent.changeText(screen.getByLabelText('CPF'), cpf);
   fireEvent.changeText(screen.getByLabelText('Senha'), '123456');
-  fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Acessar minha conta' }));
 
   expect(screen.getByText('CPF inválido')).toBeOnTheScreen();
+  expect(fetch).not.toHaveBeenCalled();
+  expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+});
+
+it('mantém a credencial de demonstração do Figma', async () => {
+  appConfig.useMocks = true;
+  const fetch = jest.spyOn(globalThis, 'fetch');
+  await renderAsync(<AuthProvider><SessionGate /></AuthProvider>);
+
+  fireEvent.changeText(screen.getByLabelText('CPF'), '00000000000');
+  fireEvent.changeText(screen.getByLabelText('Senha'), '123456');
+  fireEvent.press(screen.getByRole('button', { name: 'Acessar minha conta' }));
+
+  expect(await screen.findByText('Sessão de demonstração')).toBeOnTheScreen();
   expect(fetch).not.toHaveBeenCalled();
   expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
 });

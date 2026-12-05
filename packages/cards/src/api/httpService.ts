@@ -23,6 +23,9 @@ function mapMovement(payload: unknown, index: number, prefix: string): CardMovem
     data,
     tipo: mapMovementType(dto.tipo),
     parcelas: readNumber(dto.parcelas) ?? undefined,
+    ...(Object.prototype.hasOwnProperty.call(dto, 'categoria')
+      ? { categoria: readText(dto.categoria) }
+      : {}),
   };
 }
 
@@ -35,7 +38,6 @@ function mapInvoice(payload: unknown): CardInvoice | null {
   const itens = rawItems
     .map((item, idx) => mapMovement(item, idx, id))
     .filter((item): item is CardMovement => item !== null);
-
   return {
     id,
     mes: readText(dto.mes) ?? (readNumber(dto.mes) !== null ? String(dto.mes) : null),
@@ -113,37 +115,40 @@ function mapCard(
     faturaAtualMes: invoice.mes,
     faturasAnteriores,
     gastosAtuais: invoice.gastos,
+    titularidade: readText(detail.titularidade) ?? readText(summary.titularidade) ?? tipo,
   };
 }
 
 export function createHttpCardsService(http: HttpClient): CardsService {
   const movementsCache = new Map<string, CardMovement[]>();
 
-  return {
-    getCards: async () => {
-      const rawList = await http.get<unknown>('/cartoes');
-      const items = Array.isArray(rawList) ? rawList : [];
-      const cards = await Promise.all(
-        items.map(async (item) => {
-          const summary = readRecord(item);
-          const id = readText(summary.id);
-          if (!id) return null;
+  const getCards = async () => {
+    const rawList = await http.get<unknown>('/cartoes');
+    const items = Array.isArray(rawList) ? rawList : [];
+    const cards = await Promise.all(
+      items.map(async (item) => {
+        const summary = readRecord(item);
+        const id = readText(summary.id);
+        if (!id) return null;
 
-          const [detail, invoices] = await Promise.all([
-            http.get<unknown>(`/cartoes/${encodeURIComponent(id)}`).catch(() => undefined),
-            http
-              .get<unknown>(`/cartoes/${encodeURIComponent(id)}/faturas-anteriores`)
-              .catch(() => undefined),
-          ]);
-          const mapped = mapCard(summary, detail, invoices);
-          if (mapped) {
-            movementsCache.set(mapped.id, mapped.gastosAtuais);
-          }
-          return mapped;
-        }),
-      );
-      return cards.filter((card): card is BankCard => card !== null);
-    },
+        const [detail, invoices] = await Promise.all([
+          http.get<unknown>(`/cartoes/${encodeURIComponent(id)}`).catch(() => undefined),
+          http
+            .get<unknown>(`/cartoes/${encodeURIComponent(id)}/faturas-anteriores`)
+            .catch(() => undefined),
+        ]);
+        const mapped = mapCard(summary, detail, invoices);
+        if (mapped) {
+          movementsCache.set(mapped.id, mapped.gastosAtuais);
+        }
+        return mapped;
+      }),
+    );
+    return cards.filter((card): card is BankCard => card !== null);
+  };
+
+  return {
+    getCards,
     getMovements: async (cardId) => {
       const cached = movementsCache.get(cardId);
       if (cached) return cached;
@@ -152,6 +157,14 @@ export function createHttpCardsService(http: HttpClient): CardsService {
       const invoice = extractCurrentInvoice(detailRecord.faturaAtual, cardId);
       movementsCache.set(cardId, invoice.gastos);
       return invoice.gastos;
+    },
+    getHomeSummary: async () => {
+      const [first] = await getCards();
+      return {
+        final: first?.final ?? '—',
+        faturaAtual: first?.faturaAtual ?? null,
+        limiteDisponivel: first?.limiteDisponivel ?? null,
+      };
     },
   };
 }

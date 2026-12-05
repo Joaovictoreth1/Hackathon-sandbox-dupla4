@@ -1,5 +1,5 @@
 import type { FeatureModule } from '@dupla4/core';
-import { CardsScreen } from './screens/CardsScreen';
+import { CardsHomeEntry, CardsScreen } from './screens/CardsScreen';
 
 const module: FeatureModule = {
   id: 'cards',
@@ -7,6 +7,7 @@ const module: FeatureModule = {
   icon: 'credit-card',
   entryRoute: 'Cards',
   routes: [{ name: 'Cards', component: CardsScreen, options: { title: 'Meus Cartões' } }],
+  homeEntry: CardsHomeEntry,
 };
 
 export default module;

@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useState } from 'react';
+import { createContext, useContext } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -8,12 +8,15 @@ import {
   Text as NativeText,
   TextInput as NativeTextInput,
   View,
-  type TextProps,
+  type StyleProp,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
 import type { DomainShortcut } from './module';
-import { colors, loginDesign, radii, spacing, typography } from './theme';
+import { formatCurrency, formatDateLong } from './formatters';
+import { Icon } from './icon';
+import { colors, radii, radius, spacing, typography, useTheme } from './theme';
+import type { TypographyVariant } from './theme';
 
 export const BANKING_SHORTCUTS: DomainShortcut[] = [
   { id: 'pagar', label: 'Pagar', icon: '▤' },
@@ -30,26 +33,39 @@ export function Screen({
   children,
   scroll = false,
   noPadding = false,
+  style,
+  contentStyle,
 }: {
   children: React.ReactNode;
   scroll?: boolean;
   noPadding?: boolean;
+  style?: ViewStyle;
+  contentStyle?: ViewStyle;
 }) {
-  const content = (
-    <View style={[styles.screenContent, noPadding && styles.noPadding]}>{children}</View>
-  );
+  const { colors: themeColors } = useTheme();
+  const screenStyle = [styles.screen, { backgroundColor: themeColors.background }, style];
+  const contentStyles = [styles.screenContent, noPadding && styles.noPadding, contentStyle];
+
   return scroll ? (
     <ScrollView
       keyboardShouldPersistTaps="handled"
-      style={styles.screen}
-      contentContainerStyle={styles.screenScroll}
+      style={screenStyle}
+      contentContainerStyle={styles.screenGrowth}
     >
-      {content}
+      <View style={contentStyles}>{children}</View>
     </ScrollView>
   ) : (
-    <View style={styles.screen}>{content}</View>
+    <View style={screenStyle}>
+      <View style={contentStyles}>{children}</View>
+    </View>
   );
 }
+
+const legacyVariants: Record<'title' | 'heading' | 'caption', TypographyVariant> = {
+  title: 'h1',
+  heading: 'h2',
+  caption: 'body',
+};
 
 export function Text({
   children,
@@ -58,10 +74,29 @@ export function Text({
   ...props
 }: {
   children: React.ReactNode;
-  variant?: 'title' | 'heading' | 'body' | 'caption';
-  style?: TextProps['style'];
-} & Pick<TextProps, 'adjustsFontSizeToFit' | 'numberOfLines' | 'accessibilityLiveRegion'>) {
-  return <NativeText {...props} style={[styles[variant], style]}>{children}</NativeText>;
+  variant?: TypographyVariant | 'title' | 'heading' | 'caption';
+  style?: object;
+  numberOfLines?: number;
+  adjustsFontSizeToFit?: boolean;
+  ellipsizeMode?: 'head' | 'middle' | 'tail' | 'clip';
+  accessibilityLiveRegion?: 'none' | 'polite' | 'assertive';
+}) {
+  const { colors } = useTheme();
+  const typographyVariant = variant in legacyVariants
+    ? legacyVariants[variant as keyof typeof legacyVariants]
+    : variant as TypographyVariant;
+  return (
+    <NativeText
+      {...props}
+      style={[
+        typography[typographyVariant],
+        { color: colors.text },
+        style,
+      ]}
+    >
+      {children}
+    </NativeText>
+  );
 }
 
 export function Button({
@@ -70,98 +105,115 @@ export function Button({
   loading = false,
   disabled = false,
   variant = 'primary',
+  leftIcon,
+  style,
+  accessibilityLabel,
 }: {
   title: string;
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'soft' | 'outline' | 'secondary';
+  leftIcon?: React.ReactNode;
+  style?: ViewStyle;
+  accessibilityLabel?: string;
 }) {
+  const { colors } = useTheme();
+  const appearance = variant === 'secondary' ? 'soft' : variant;
+  const backgroundColor = appearance === 'primary'
+    ? colors.primary
+    : appearance === 'soft'
+      ? colors.primarySoft
+      : 'transparent';
+  const foregroundColor = appearance === 'primary'
+    ? colors.onPrimary
+    : appearance === 'soft'
+      ? colors.onPrimarySoft
+      : colors.outlineText;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityState={{ busy: loading }}
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityState={{ busy: loading, disabled: disabled || loading }}
       disabled={disabled || loading}
       onPress={onPress}
       style={[
         styles.button,
-        variant === 'secondary' && styles.buttonSecondary,
+        { backgroundColor, borderColor: appearance === 'outline' ? colors.primaryBorder : 'transparent' },
+        appearance === 'outline' && styles.buttonOutline,
         (disabled || loading) && styles.disabled,
+        style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? colors.onPrimary : colors.primaryDark} />
+        <ActivityIndicator color={foregroundColor} />
       ) : (
-        <Text style={variant === 'primary' ? styles.buttonText : styles.buttonSecondaryText}>{title}</Text>
+        <>
+          {leftIcon}
+          <NativeText style={[typography.button, { color: foregroundColor }]}>{title}</NativeText>
+        </>
       )}
     </Pressable>
   );
 }
 
 export function TextInput({
-  error,
   label,
+  error,
+  helper,
+  rightElement,
+  containerStyle,
+  inputContainerStyle,
+  invalid = false,
   ...props
 }: TextInputProps & {
-  error?: string;
   label?: string;
+  error?: string;
+  invalid?: boolean;
+  helper?: string;
+  rightElement?: React.ReactNode;
+  containerStyle?: ViewStyle;
+  inputContainerStyle?: ViewStyle;
 }) {
-  const [focused, setFocused] = useState(false);
+  const { colors } = useTheme();
   return (
-    <View style={styles.inputWrap}>
-      {label ? <Text variant="caption" style={styles.inputLabel}>{label}</Text> : null}
-      <NativeTextInput
-        placeholderTextColor={colors.muted}
-        {...props}
-        onFocus={(event) => { setFocused(true); props.onFocus?.(event); }}
-        onBlur={(event) => { setFocused(false); props.onBlur?.(event); }}
-        style={[styles.input, props.style, focused && styles.inputFocused, error && styles.inputError]}
-      />
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
-    </View>
-  );
-}
-
-export function SkeletonState({ label }: { label: string }) {
-  return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={styles.skeleton}>
-      <View style={styles.skeletonTitle} />
-      <View style={styles.skeletonBar} />
-      <View style={styles.skeletonBar} />
-    </View>
-  );
-}
-
-export function FeedbackBanner({
-  message,
-  variant = 'info',
-}: {
-  message: string;
-  variant?: 'info' | 'error';
-}) {
-  return (
-    <View
-      accessibilityLiveRegion="polite"
-      style={[styles.banner, variant === 'error' ? styles.bannerError : styles.bannerInfo]}
-    >
-      <Text
-        variant="caption"
-        style={variant === 'error' ? styles.bannerErrorText : styles.bannerInfoText}
+    <View style={[styles.inputWrap, containerStyle]}>
+      {label ? <NativeText style={[typography.label, { color: colors.text }]}>{label}</NativeText> : null}
+      <View
+        style={[
+          styles.inputContainer,
+          {
+            borderColor: invalid || error ? colors.dangerBorder : colors.inputBorder,
+            backgroundColor: colors.inputBackground,
+          },
+          inputContainerStyle,
+        ]}
       >
-        {message}
-      </Text>
+        <NativeTextInput
+          placeholderTextColor={colors.textSecondary}
+          {...props}
+          style={[styles.input, { color: colors.text }, props.style]}
+        />
+        {rightElement}
+      </View>
+      {error ? (
+        <NativeText style={[typography.helperError, { color: colors.danger }]}>{error}</NativeText>
+      ) : helper ? (
+        <NativeText style={[typography.body, { color: colors.textSecondary }]}>{helper}</NativeText>
+      ) : null}
     </View>
   );
 }
 
-export function BrandWordmark({ compact = false, onDark = false }: { compact?: boolean; onDark?: boolean }) {
+export function BrandWordmark({ compact = false }: { compact?: boolean }) {
   return (
     <View style={styles.brandRow}>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.brandBadge, compact && styles.brandBadgeCompact]}>
+      <View style={[styles.brandBadge, compact && styles.brandBadgeCompact]}>
         <Text style={[styles.brandBadgeText, compact && styles.brandBadgeTextCompact]}>S</Text>
       </View>
-      <Text style={[styles.brandTitle, compact && styles.brandTitleCompact, onDark && styles.onDark]}>Senior Bank</Text>
+      <View>
+        <Text style={[styles.brandTitle, compact && styles.brandTitleCompact]}>Senior Bank</Text>
+      </View>
     </View>
   );
 }
@@ -202,8 +254,27 @@ export function ShortcutStrip({
   );
 }
 
-export function Card({ children, style, tone = 'plain' }: { children: React.ReactNode; style?: ViewStyle; tone?: 'plain' | 'night' | 'warm' | 'mint' }) {
-  return <View style={[styles.card, styles[tone], style]}>{children}</View>;
+export function Card({
+  children,
+  style,
+  backgroundColor,
+}: {
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  backgroundColor?: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: backgroundColor ?? colors.primarySoft },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
 
 export function ListItem({
@@ -217,16 +288,17 @@ export function ListItem({
   trailing?: React.ReactNode;
   onPress?: () => void;
 }) {
+  const { colors } = useTheme();
   const content = (
-    <View style={styles.listItem}>
+    <View style={[styles.listItem, { borderBottomColor: colors.primarySoft }]}>
       <View style={styles.listCopy}>
-        <Text style={styles.listTitle}>{title}</Text>
-        {subtitle ? <Text variant="caption" style={styles.muted}>{subtitle}</Text> : null}
+        <Text variant="bodyLgBold" numberOfLines={1} ellipsizeMode="tail">{title}</Text>
+        {subtitle ? <Text variant="body" style={{ color: colors.textSecondary }}>{subtitle}</Text> : null}
       </View>
       {trailing != null ? (
         <View style={styles.listTrailing}>
           {typeof trailing === 'string' || typeof trailing === 'number'
-            ? <Text adjustsFontSizeToFit numberOfLines={1} style={styles.listTrailingText}>{trailing}</Text>
+            ? <Text variant="bodyBold" numberOfLines={1} adjustsFontSizeToFit ellipsizeMode="tail">{trailing}</Text>
             : trailing}
         </View>
       ) : null}
@@ -236,27 +308,288 @@ export function ListItem({
 }
 
 export function LoadingState({ label = 'Carregando...' }: { label?: string }) {
+  const { colors } = useTheme();
   return (
     <View style={styles.state}>
-      <ActivityIndicator color={colors.primary} size="large" />
-      <Text style={styles.muted}>{label}</Text>
+      <ActivityIndicator color={colors.textSecondary} size="large" />
+      <Text variant="body" style={{ color: colors.textSecondary }}>{label}</Text>
+    </View>
+  );
+}
+
+export function SkeletonState({ label }: { label: string }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      style={styles.skeleton}
+    >
+      <View style={[styles.skeletonTitle, { backgroundColor: colors.primarySoft }]} />
+      <View style={[styles.skeletonBar, { backgroundColor: colors.primarySoft }]} />
+      <View style={[styles.skeletonBar, { backgroundColor: colors.primarySoft }]} />
     </View>
   );
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { colors } = useTheme();
   return (
     <View style={styles.state}>
-      <FeedbackBanner message={message} variant="error" />
-      <Button title="Tentar novamente" onPress={onRetry} variant="secondary" />
+      <Icon name="error-outline" color={colors.danger} />
+      <Text variant="bodyLg" style={{ color: colors.text }}>{message}</Text>
+      <Button title="Tentar novamente" onPress={onRetry} variant="soft" />
     </View>
   );
 }
 
 export function EmptyState({ message }: { message: string }) {
+  const { colors } = useTheme();
   return (
     <View style={styles.state}>
-      <Text style={styles.muted}>{message}</Text>
+      <Text variant="body" style={{ color: colors.textSecondary }}>{message}</Text>
+    </View>
+  );
+}
+
+export function FeedbackBanner({
+  message,
+  tone,
+  icon,
+}: {
+  message: string;
+  tone: 'info' | 'error';
+  icon?: string;
+}) {
+  const { colors } = useTheme();
+  const backgroundColor = tone === 'info' ? colors.infoBg : colors.dangerBg;
+  const foregroundColor = tone === 'info' ? colors.onInfoBg : colors.onDangerBg;
+  return (
+    <View style={[styles.banner, { backgroundColor }]}>
+      <Icon
+        name={icon ?? (tone === 'info' ? 'verified-user' : 'error-outline')}
+        size={24}
+        color={tone === 'info' ? colors.infoIcon : colors.onDangerBg}
+      />
+      <Text variant="bodyLg" style={[styles.bannerText, { color: foregroundColor }]}>{message}</Text>
+    </View>
+  );
+}
+
+export const SHORTCUTS = [
+  { id: 'pay', label: 'Pagar', icon: 'attach-money' },
+  { id: 'pix', label: 'PIX', icon: 'pix' },
+  { id: 'digital-card', label: 'Cartão Digital', icon: 'credit-card' },
+  { id: 'transfer', label: 'Transferir', icon: 'arrow-forward' },
+  { id: 'invest', label: 'Investir', icon: 'trending-up' },
+  { id: 'invoice', label: 'Minha Fatura', icon: 'receipt-long' },
+  { id: 'manage-card', label: 'Gestão do Cartão', icon: 'settings' },
+  { id: 'help', label: 'Ajuda', icon: 'help-outline' },
+] as const;
+
+export function ShortcutBar({
+  onPress,
+  gap = spacing.homeShortcutsGap,
+}: {
+  onPress?: (shortcutId: string) => void;
+  gap?: number;
+}) {
+  const { colors } = useTheme();
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={[styles.shortcutBar, { gap }]}
+    >
+      {SHORTCUTS.map((shortcut) => (
+        <Pressable
+          key={shortcut.id}
+          accessibilityRole="button"
+          accessibilityLabel={shortcut.label}
+          onPress={() => onPress?.(shortcut.id)}
+          style={styles.shortcutItem}
+        >
+          <View style={[styles.shortcutButton, { backgroundColor: colors.primarySoft }]}>
+            <Icon name={shortcut.icon} size={spacing.shortcutIcon} color={colors.onPrimarySoft} />
+          </View>
+          <Text variant="body" style={styles.shortcutLabel} numberOfLines={2}>{shortcut.label}</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
+export function ScreenHeader({
+  title,
+  onBack,
+}: {
+  title: string;
+  onBack: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.screenHeader}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={onBack} style={styles.headerBack}>
+        <Icon name="chevron-left" color={colors.text} />
+      </Pressable>
+      <Text variant="h3" style={styles.headerTitle}>{title}</Text>
+    </View>
+  );
+}
+
+export function BottomTabBar({
+  activeTab,
+  onPress,
+}: {
+  activeTab: 'home' | 'account' | 'cards';
+  onPress: (tab: 'home' | 'account' | 'cards') => void;
+}) {
+  const { colors } = useTheme();
+  const tabs = [
+    { id: 'home' as const, title: 'Home', icon: 'home' },
+    { id: 'account' as const, title: 'Conta', icon: 'account-balance-wallet' },
+    { id: 'cards' as const, title: 'Cartão', icon: 'credit-card' },
+  ];
+  return (
+    <View style={[styles.bottomTabs, { backgroundColor: colors.primarySoft }]}>
+      {tabs.map((tab) => {
+        const active = activeTab === tab.id;
+        return (
+          <Pressable
+            key={tab.id}
+            accessibilityRole="button"
+            accessibilityLabel={tab.title}
+            accessibilityState={{ selected: active }}
+            onPress={() => onPress(tab.id)}
+            style={styles.bottomTab}
+          >
+            <Icon name={tab.icon} size={24} color={colors.onPrimarySoft} />
+            <Text variant={active ? 'bodyBold' : 'body'} style={{ color: colors.onPrimarySoft }}>
+              {tab.title}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export interface TransactionListItem {
+  id: string;
+  data: string | null;
+  descricao: string;
+  categoria?: string | null;
+  valor: number | null;
+  tipo?: 'credito' | 'debito' | null;
+}
+
+function transactionIcon(category: string): string {
+  const normalized = category.toLocaleLowerCase('pt-BR');
+  if (normalized.includes('pix')) return 'pix';
+  if (normalized.includes('restaurante')) return 'restaurant';
+  if (normalized.includes('combustível') || normalized.includes('combustivel')) return 'local-gas-station';
+  if (normalized.includes('farmácia') || normalized.includes('farmacia')) return 'local-pharmacy';
+  if (normalized.includes('netflix') || normalized.includes('stream')) return 'live-tv';
+  if (normalized.includes('serviço') || normalized.includes('servico')) return 'miscellaneous-services';
+  return 'receipt-long';
+}
+
+export function TransactionList({ items }: { items: TransactionListItem[] }) {
+  const { colors } = useTheme();
+  const groups = new Map<string, TransactionListItem[]>();
+  for (const item of items) {
+    const groupLabel = formatDateLong(item.data);
+    groups.set(groupLabel, [...(groups.get(groupLabel) ?? []), item]);
+  }
+
+  return (
+    <View style={styles.transactionList}>
+      {Array.from(groups, ([date, groupItems]) => (
+        <View key={date}>
+          <Text variant="bodyBold" style={styles.transactionDate}>{date}</Text>
+          {groupItems.map((item) => {
+            const category = item.categoria ?? 'Movimentação';
+            const isCredit = item.tipo === 'credito' || (item.tipo == null && (item.valor ?? 0) > 0);
+            const amount = item.valor === null
+              ? '—'
+              : `${isCredit ? '+' : '-'}${formatCurrency(Math.abs(item.valor))}`;
+            return (
+              <View key={item.id}>
+                <View style={styles.transactionRow}>
+                  <Icon name={transactionIcon(category)} size={18} color={colors.onPrimarySoft} />
+                  <View style={styles.transactionCopy}>
+                    <Text variant="body">{category}</Text>
+                    <Text variant="bodyLgBold">{item.descricao}</Text>
+                  </View>
+                  <Text
+                    variant="amount"
+                    adjustsFontSizeToFit
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                    style={{ color: isCredit ? colors.success : colors.text }}
+                  >
+                    {amount}
+                  </Text>
+                </View>
+                <View style={[styles.transactionDivider, { backgroundColor: colors.primarySoft }]} />
+              </View>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const ValueVisibilityContext = createContext(true);
+
+export function ValueVisibilityProvider({
+  visible,
+  children,
+}: {
+  visible: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <ValueVisibilityContext.Provider value={visible}>
+      {children}
+    </ValueVisibilityContext.Provider>
+  );
+}
+
+export function AmountText({
+  value,
+  visible,
+  onToggle,
+  variant = 'h2',
+  style,
+  formatter = formatCurrency,
+}: {
+  value: number | null;
+  visible?: boolean;
+  onToggle?: () => void;
+  variant?: TypographyVariant;
+  style?: object;
+  formatter?: (value: number | null) => string;
+}) {
+  const { colors } = useTheme();
+  const inheritedVisibility = useContext(ValueVisibilityContext);
+  const isVisible = visible ?? inheritedVisibility;
+  return (
+    <View style={styles.amountContainer}>
+      <Text variant={variant} style={style} adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail">
+        {isVisible ? formatter(value).replace(/\u00a0/g, '') : 'R$ ••••'}
+      </Text>
+      {onToggle ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={isVisible ? 'Ocultar valores' : 'Mostrar valores'}
+          onPress={onToggle}
+        >
+          <Icon name={isVisible ? 'visibility' : 'visibility-off'} size={32} color={colors.onPrimarySoft} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -266,68 +599,72 @@ export function ShortcutGrid({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  screenContent: { flex: 1, padding: spacing.lg, gap: spacing.md },
-  noPadding: { padding: 0 },
-  screenScroll: { flexGrow: 1 },
-  title: { color: colors.text, fontSize: typography.title, fontWeight: '800', letterSpacing: -1.3 },
-  heading: { color: colors.text, fontSize: typography.heading, fontWeight: '700' },
-  body: { color: colors.text, fontSize: typography.body },
-  caption: { color: colors.muted, fontSize: typography.caption },
   button: {
-    minHeight: 48,
-    borderRadius: radii.pill,
+    minHeight: spacing.buttonHeight,
+    borderWidth: 1,
+    borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    backgroundColor: colors.primary,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.buttonHorizontal,
   },
-  buttonSecondary: { backgroundColor: colors.primaryLight },
-  buttonText: { color: colors.onPrimary, fontSize: typography.body, fontWeight: '700' },
-  buttonSecondaryText: { color: colors.primaryDark, fontSize: typography.body, fontWeight: '700' },
+  buttonOutline: { borderWidth: 1 },
   disabled: { opacity: 0.55 },
-  inputWrap: { gap: spacing.xs },
-  inputLabel: { color: colors.text, fontWeight: '600' },
-  input: {
-    minHeight: loginDesign.fieldHeight,
-    paddingHorizontal: spacing.md,
+  screen: { flex: 1 },
+  screenContent: { flexGrow: 1, padding: spacing.screen, gap: spacing.lg },
+  screenGrowth: { flexGrow: 1 },
+  noPadding: { padding: 0 },
+  inputWrap: { gap: spacing.labelGap },
+  inputContainer: {
+    height: spacing.fieldHeight,
+    paddingHorizontal: spacing.fieldHorizontal,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    backgroundColor: colors.surface,
-    color: colors.text,
-    fontSize: loginDesign.fieldSize,
+    borderRadius: radius.field,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
-  inputFocused: { borderColor: colors.brand },
-  inputError: { borderColor: colors.danger, borderWidth: 1.5 },
-  errorText: { color: colors.danger, fontSize: typography.caption, fontWeight: '600' },
-  banner: {
-    width: '100%',
-    borderRadius: radii.lg,
-    borderBottomLeftRadius: 5,
-    padding: spacing.md,
+  input: {
+    flex: 1,
+    height: '100%',
+    padding: 0,
+    fontFamily: typography.input.fontFamily,
+    fontSize: typography.input.fontSize,
+    lineHeight: typography.input.lineHeight,
   },
-  bannerInfo: { backgroundColor: colors.infoBg },
-  bannerError: { backgroundColor: colors.errorBg },
-  bannerInfoText: { color: colors.infoText, fontSize: loginDesign.bodySize, lineHeight: loginDesign.bodyLineHeight },
-  bannerErrorText: { color: colors.errorText, fontSize: loginDesign.bodySize, lineHeight: loginDesign.bodyLineHeight },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  card: { borderRadius: radius.card, padding: spacing.cardPadding, gap: spacing.md },
+  listItem: {
+    minHeight: spacing.listRowHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    borderBottomWidth: 1,
+  },
+  listCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
+  listTrailing: { maxWidth: '55%', alignItems: 'flex-end' },
+  state: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
+  skeleton: { width: '100%', gap: spacing.md, padding: spacing.xl },
+  skeletonTitle: { width: '48%', height: 16, borderRadius: radius.full, opacity: 0.65 },
+  skeletonBar: { width: '100%', height: 16, borderRadius: radius.full, opacity: 0.65 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   brandBadge: {
     width: 40,
     height: 40,
     borderRadius: radii.md,
-    backgroundColor: colors.peach,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   brandBadgeCompact: { width: 32, height: 32, borderRadius: 10 },
-  brandBadgeText: { color: colors.primary, fontSize: 20, fontWeight: '800' },
+  brandBadgeText: { color: colors.surface, fontSize: 20, fontWeight: '800' },
   brandBadgeTextCompact: { fontSize: 16 },
-  brandTitle: { color: colors.text, fontSize: 28, fontWeight: '800', letterSpacing: -1.2 },
-  brandTitleCompact: { fontSize: 20, letterSpacing: -0.5 },
-  onDark: { color: colors.onPrimary },
-  shortcutSection: { gap: spacing.sm, backgroundColor: colors.surface, padding: spacing.md, borderRadius: 22, borderBottomLeftRadius: 8 },
-  shortcutSectionTitle: { color: colors.text, fontSize: typography.label, fontWeight: '700' },
+  brandTitle: { color: colors.primaryDark, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
+  brandTitleCompact: { fontSize: 16 },
+  brandSubtitle: { color: colors.muted, fontSize: typography.label.fontSize },
+  shortcutSection: { gap: spacing.sm },
+  shortcutSectionTitle: { color: colors.text, fontSize: typography.label.fontSize, fontWeight: '700' },
   shortcutStrip: { gap: 12, paddingVertical: 2 },
   shortcutPill: { width: 72, alignItems: 'center', gap: 6 },
   shortcutIconBox: {
@@ -339,50 +676,61 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   shortcutIconText: { color: colors.primaryDark, fontSize: 20, fontWeight: '700' },
-  shortcutLabel: { color: colors.text, fontSize: 12, textAlign: 'center', lineHeight: 15 },
-  card: {
-    borderRadius: 26,
-    borderBottomLeftRadius: 8,
-    padding: spacing.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    gap: spacing.sm,
-  },
-  plain: {},
-  night: {
-    backgroundColor: colors.night,
-    borderColor: 'transparent',
-    experimental_backgroundImage: `linear-gradient(135deg, ${colors.night}, ${colors.nightEnd})`,
-  },
-  warm: {
-    backgroundColor: colors.warm,
-    borderColor: 'transparent',
-    experimental_backgroundImage: `linear-gradient(135deg, ${colors.warm}, ${colors.warmEnd})`,
-  },
-  mint: {
-    backgroundColor: colors.mint,
-    borderColor: 'transparent',
-    experimental_backgroundImage: `linear-gradient(135deg, ${colors.mint}, ${colors.mintEnd})`,
-  },
-  listItem: {
-    minHeight: 60,
+  listTitle: { color: colors.text, fontSize: typography.label.fontSize, fontWeight: '600' },
+  listTrailingText: { fontSize: typography.label.fontSize, fontWeight: '700', color: colors.text },
+  muted: { color: colors.muted },
+  banner: {
+    minHeight: spacing.bannerHeight,
+    borderRadius: radius.banner,
+    padding: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    gap: spacing.sm,
   },
-  listCopy: { flex: 1, gap: 2 },
-  listTitle: { color: colors.text, fontSize: typography.label, fontWeight: '600' },
-  listTrailing: { maxWidth: '50%', alignItems: 'flex-end' },
-  listTrailingText: { fontSize: typography.label, fontWeight: '700', color: colors.text },
-  muted: { color: colors.muted },
-  state: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.lg, backgroundColor: colors.surface, borderRadius: 22, borderBottomLeftRadius: 8 },
-  skeleton: { gap: spacing.md, padding: spacing.lg, borderRadius: radii.md, backgroundColor: colors.surface },
-  skeletonTitle: { width: '42%', height: 16, borderRadius: radii.sm, backgroundColor: colors.surfaceElevated },
-  skeletonBar: { height: 32, borderRadius: radii.sm, backgroundColor: colors.surfaceElevated },
+  bannerText: { flex: 1 },
+  shortcutLabel: { alignSelf: 'stretch', textAlign: 'center', fontSize: 12, lineHeight: 15 },
+  shortcutBar: { flexDirection: 'row', alignItems: 'flex-start' },
+  shortcutItem: { width: spacing.shortcutSize, alignItems: 'center', gap: spacing.xs },
+  shortcutButton: {
+    width: spacing.shortcutSize,
+    height: spacing.shortcutSize,
+    borderRadius: radius.button,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  screenHeader: {
+    height: spacing.headerHeight + 24,
+    paddingTop: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerBack: {
+    position: 'absolute',
+    left: 0,
+    width: spacing.headerHeight,
+    height: '100%',
+    justifyContent: 'center',
+  },
+  headerTitle: { textAlign: 'center' },
+  bottomTabs: {
+    height: spacing.tabBarHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingHorizontal: spacing.lg,
+  },
+  bottomTab: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, flex: 1 },
+  transactionList: { marginHorizontal: -spacing.screen },
+  transactionDate: { paddingTop: spacing.xl, paddingHorizontal: spacing.screen, paddingBottom: spacing.xs },
+  transactionRow: {
+    height: spacing.listRowHeight - 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.screen,
+    gap: spacing.sm,
+  },
+  transactionCopy: { flex: 1, gap: spacing.xs },
+  transactionDivider: { height: 1, width: '100%' },
+  amountContainer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   shortcutGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });
