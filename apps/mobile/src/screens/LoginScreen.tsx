@@ -1,4 +1,17 @@
-import { appConfig, Button, Card, colors, isValidCpf, maskCpf, Screen, Text, TextInput } from '@dupla4/core';
+import {
+  appConfig,
+  BrandWordmark,
+  Button,
+  colors,
+  FeedbackBanner,
+  isValidCpf,
+  maskCpf,
+  Screen,
+  spacing,
+  Text,
+  TextInput,
+  typography,
+} from '@dupla4/core';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSession } from '../auth/AuthProvider';
@@ -11,65 +24,112 @@ export function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [cpfError, setCpfError] = useState('');
   const [authError, setAuthError] = useState('');
+  const [helpVisible, setHelpVisible] = useState(false);
 
   const submit = async () => {
     if (loading) return;
     setAuthError('');
-    const isMockTestCpf = appConfig.useMocks && cpf.replace(/\D/g, '') === '00000000000';
-    if (!isValidCpf(cpf) && !isMockTestCpf) {
-      setCpfError('Informe um CPF válido.');
+    const digits = cpf.replace(/\D/g, '');
+    const allowsSandboxDigits = appConfig.useMocks || appConfig.baseUrl.includes('sandbox');
+    if (!isValidCpf(cpf) && !(allowsSandboxDigits && digits.length === 11)) {
+      setCpfError('CPF inválido');
       return;
     }
     setCpfError('');
     if (!password) {
-      setAuthError('Informe sua senha.');
+      setAuthError('Informe sua senha para continuar.');
       return;
     }
     setLoading(true);
     try {
       await signIn(cpf, password);
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : 'Não foi possível entrar. Tente novamente.');
+      setAuthError(error instanceof Error ? error.message : 'CPF ou senha inválidos.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <Screen scroll>
-        <View style={styles.header}>
-          <Text variant="title">Olá, que bom ter você aqui.</Text>
-          <Text style={styles.subtitle}>Acesse sua conta com segurança.</Text>
+        <View style={styles.brandHeader}>
+          <BrandWordmark compact />
         </View>
-        <Card style={styles.form}>
-          <Text variant="heading">Entrar</Text>
+        <View style={styles.titleBlock}>
+          <Text style={styles.heroTitle}>Bem-vindo!</Text>
+          <Text style={styles.subtitle}>Acesse sua conta para continuar.</Text>
+        </View>
+        <View style={styles.form}>
           <TextInput
             accessibilityLabel="CPF"
-            placeholder="CPF"
+            label="CPF"
+            placeholder="000.000.000-00"
             keyboardType="numeric"
             value={cpf}
-            onChangeText={(value) => { setCpf(maskCpf(value)); setCpfError(''); }}
+            onChangeText={(value) => {
+              setCpf(maskCpf(value));
+              setCpfError('');
+              setAuthError('');
+            }}
             error={cpfError}
             maxLength={14}
             editable={!loading}
           />
           <TextInput
             accessibilityLabel="Senha"
-            placeholder="Senha"
+            label="Senha"
+            placeholder="Digite sua senha"
             secureTextEntry={!passwordVisible}
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(value) => {
+              setPassword(value);
+              setAuthError('');
+            }}
             onSubmitEditing={submit}
             editable={!loading}
           />
-          <Pressable accessibilityRole="button" onPress={() => setPasswordVisible((visible) => !visible)} style={styles.toggle}>
-            <Text style={styles.toggleText}>{passwordVisible ? 'Ocultar senha' : 'Mostrar senha'}</Text>
-          </Pressable>
-          {authError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{authError}</Text> : null}
-          <Button title="Acessar minha conta" onPress={submit} loading={loading} />
-          <Text variant="caption" style={styles.help}>Seus dados são protegidos com segurança.</Text>
-        </Card>
+          <View style={styles.linksRow}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setHelpVisible((current) => !current)}
+              style={styles.linkTouch}
+            >
+              <Text style={styles.linkText}>Esqueci minha senha</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setPasswordVisible((visible) => !visible)}
+              style={styles.linkTouch}
+            >
+              <Text style={styles.linkText}>
+                {passwordVisible ? 'Ocultar senha' : 'Mostrar senha'}
+              </Text>
+            </Pressable>
+          </View>
+          {authError ? <FeedbackBanner message={authError} variant="error" /> : null}
+          <View style={styles.actions}>
+            <Button title="Entrar" onPress={submit} loading={loading} />
+            <Button
+              title="Ajuda"
+              onPress={() => setHelpVisible((current) => !current)}
+              variant="secondary"
+            />
+          </View>
+        </View>
+        <FeedbackBanner
+          variant="info"
+          message={
+            helpVisible
+              ? 'Precisa de suporte? Utilize seu CPF cadastrado no Portal do Cartão Credsystem ou fale com nossa central.'
+              : appConfig.useMocks
+                ? 'Modo demonstração ativo. Utilize as credenciais de teste do README para navegar.'
+                : 'Seus dados são protegidos com criptografia de ponta a ponta.'
+          }
+        />
       </Screen>
     </KeyboardAvoidingView>
   );
@@ -77,11 +137,13 @@ export function LoginScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { flex: 1, justifyContent: 'center', gap: 12 },
-  subtitle: { color: colors.muted },
-  form: { gap: 16, marginBottom: 24 },
-  error: { color: colors.danger },
-  toggle: { alignSelf: 'flex-end', minHeight: 48, justifyContent: 'center' },
-  toggleText: { color: colors.primary, fontWeight: '700' },
-  help: { textAlign: 'center' },
+  brandHeader: { paddingTop: spacing.xs },
+  titleBlock: { gap: spacing.xs, paddingTop: spacing.md },
+  heroTitle: { color: colors.text, fontSize: typography.hero, fontWeight: '700', letterSpacing: -0.5 },
+  subtitle: { color: colors.text, fontSize: typography.body },
+  form: { gap: spacing.md, paddingTop: spacing.sm },
+  linksRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  linkTouch: { minHeight: 44, justifyContent: 'center' },
+  linkText: { color: colors.primaryLink, fontWeight: '600', fontSize: 14 },
+  actions: { gap: 10 },
 });

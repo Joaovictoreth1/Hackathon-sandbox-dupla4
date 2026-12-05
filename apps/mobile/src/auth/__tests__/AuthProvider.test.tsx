@@ -8,6 +8,7 @@ import { AuthProvider, useSession } from '../AuthProvider';
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn().mockResolvedValue(null),
   setItemAsync: jest.fn().mockResolvedValue(undefined),
+  deleteItemAsync: jest.fn().mockResolvedValue(undefined),
 }));
 
 const originalConfig = { ...appConfig };
@@ -21,6 +22,8 @@ function SessionGate() {
 beforeEach(() => {
   appConfig.baseUrl = 'https://api.example.test';
   appConfig.useMocks = false;
+  appConfig.clientId = 'cliente-id';
+  appConfig.clientSecret = 'cliente-secret';
 });
 
 afterEach(() => {
@@ -30,26 +33,41 @@ afterEach(() => {
 
 async function submitLogin() {
   await renderAsync(<AuthProvider><SessionGate /></AuthProvider>);
-  const cpf = screen.getByPlaceholderText('CPF');
+  const cpf = screen.getByLabelText('CPF');
   fireEvent.changeText(cpf, '52998224725');
-  expect(screen.getByPlaceholderText('CPF')).toHaveDisplayValue('529.982.247-25');
-  fireEvent.changeText(screen.getByPlaceholderText('Senha'), 'test-password');
-  fireEvent.press(screen.getByRole('button', { name: 'Acessar minha conta' }));
+  expect(screen.getByLabelText('CPF')).toHaveDisplayValue('529.982.247-25');
+  fireEvent.changeText(screen.getByLabelText('Senha'), 'test-password');
+  fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
 }
 
-it('salva a sessão e libera o conteúdo autenticado após o login', async () => {
-  const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
-    ok: true,
-    status: 200,
-    json: async () => ({ token: 'test-session', user: { id: 'user-1', name: 'Pessoa de teste' } }),
-  } as Response);
+it('salva a sessão via POST /login + GET /home e libera o conteúdo autenticado', async () => {
+  const fetch = jest
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ token: 'test-session' }),
+    } as Response)
+    .mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ nome: 'Bruno', possuiCartao: true, possuiConta: true }),
+    } as Response);
 
   await submitLogin();
-  expect(await screen.findByText('Pessoa de teste')).toBeOnTheScreen();
-  expect(fetch).toHaveBeenCalledWith('https://api.example.test/auth/login', expect.objectContaining({
-    method: 'POST',
-    body: JSON.stringify({ cpf: '52998224725', senha: 'test-password' }),
-  }));
+  expect(await screen.findByText('Bruno')).toBeOnTheScreen();
+  expect(fetch).toHaveBeenNthCalledWith(
+    1,
+    'https://api.example.test/login',
+    expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({
+        clientId: 'cliente-id',
+        clientSecret: 'cliente-secret',
+        user: { cpf: '52998224725', password: 'test-password' },
+      }),
+    }),
+  );
   expect(SecureStore.setItemAsync).toHaveBeenCalledWith('dupla4.session.token', 'test-session');
 });
 
@@ -57,20 +75,20 @@ it('mostra a falha de autenticação sem salvar uma sessão e volta a permitir e
   jest.spyOn(globalThis, 'fetch').mockResolvedValue({
     ok: false,
     status: 401,
-    json: async () => ({ code: 'INVALID_CREDENTIALS', message: 'CPF ou senha inválidos.' }),
+    json: async () => ({ message: 'CPF ou senha inválidos.' }),
   } as Response);
 
   await submitLogin();
   expect(await screen.findByText('CPF ou senha inválidos.')).toBeOnTheScreen();
   expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Acessar minha conta' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled());
 });
 
 it('não inicia uma sessão quando o servidor não devolve um token', async () => {
   jest.spyOn(globalThis, 'fetch').mockResolvedValue({
     ok: true,
     status: 200,
-    json: async () => ({ token: null, user: null }),
+    json: async () => ({ token: null }),
   } as Response);
 
   await submitLogin();
@@ -81,13 +99,13 @@ it('não inicia uma sessão quando o servidor não devolve um token', async () =
 it('alterna a visibilidade da senha e recusa CPF inválido antes da rede', async () => {
   const fetch = jest.spyOn(globalThis, 'fetch');
   await renderAsync(<AuthProvider><SessionGate /></AuthProvider>);
-  const password = screen.getByPlaceholderText('Senha');
+  const password = screen.getByLabelText('Senha');
   expect(password.props.secureTextEntry).toBe(true);
   fireEvent.press(screen.getByRole('button', { name: 'Mostrar senha' }));
-  expect(screen.getByPlaceholderText('Senha').props.secureTextEntry).toBe(false);
+  expect(screen.getByLabelText('Senha').props.secureTextEntry).toBe(false);
   fireEvent.press(screen.getByRole('button', { name: 'Ocultar senha' }));
-  expect(screen.getByPlaceholderText('Senha').props.secureTextEntry).toBe(true);
-  fireEvent.press(screen.getByRole('button', { name: 'Acessar minha conta' }));
-  expect(screen.getByText('Informe um CPF válido.')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Senha').props.secureTextEntry).toBe(true);
+  fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+  expect(screen.getByText('CPF inválido')).toBeOnTheScreen();
   expect(fetch).not.toHaveBeenCalled();
 });
