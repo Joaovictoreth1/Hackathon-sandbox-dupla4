@@ -317,6 +317,22 @@ export function LoadingState({ label = 'Carregando...' }: { label?: string }) {
   );
 }
 
+export function SkeletonState({ label }: { label: string }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      style={styles.skeleton}
+    >
+      <View style={[styles.skeletonTitle, { backgroundColor: colors.primarySoft }]} />
+      <View style={[styles.skeletonBar, { backgroundColor: colors.primarySoft }]} />
+      <View style={[styles.skeletonBar, { backgroundColor: colors.primarySoft }]} />
+    </View>
+  );
+}
+
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   const { colors } = useTheme();
   return (
@@ -627,6 +643,9 @@ const styles = StyleSheet.create({
   listCopy: { flex: 1, gap: spacing.xs },
   listTrailing: { maxWidth: '55%', alignItems: 'flex-end' },
   state: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
+  skeleton: { width: '100%', gap: spacing.md, padding: spacing.xl },
+  skeletonTitle: { width: '48%', height: 16, borderRadius: radius.full, opacity: 0.65 },
+  skeletonBar: { width: '100%', height: 16, borderRadius: radius.full, opacity: 0.65 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   brandBadge: {
     width: 40,

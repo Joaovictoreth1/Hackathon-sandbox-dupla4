@@ -8,10 +8,11 @@ import {
   ErrorState,
   formatCurrency,
   formatDate,
+  formatMonthName,
   Icon,
-  LoadingState,
   Screen,
   ScreenHeader,
+  SkeletonState,
   ShortcutBar,
   Text,
   TransactionList,
@@ -74,7 +75,7 @@ export function CardsHomeEntry({ onPress }: { onPress: () => void }) {
   }, [refresh]);
 
   if (loading && !summary) {
-    return <Card style={styles.homeLoading}><LoadingState label="Carregando cartão..." /></Card>;
+    return <Card style={styles.homeLoading}><SkeletonState label="Carregando cartão..." /></Card>;
   }
   if (error || !summary) {
     return (
@@ -155,7 +156,7 @@ function CardsView({
   };
 
   if (cardsState.loading && !card) {
-    return <Screen><LoadingState label="Carregando seus cartões..." /></Screen>;
+    return <Screen><SkeletonState label="Carregando seus cartões..." /></Screen>;
   }
   if (cardsState.error && !card) {
     return <Screen><ErrorState message={cardsState.error} onRetry={cardsState.refresh} /></Screen>;
@@ -238,7 +239,10 @@ function CardHero({ card, width }: { card: BankCard; width: number }) {
 
 function CardDetails({ card, service }: { card: BankCard; service: CardsService }) {
   const movementsState = useCardMovements(service, card.id);
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const { colors } = useTheme();
+  const selectedInvoice = card.faturasAnteriores.find((invoice) => invoice.id === selectedInvoiceId) ?? null;
+  const displayedMovements = selectedInvoice?.itens ?? movementsState.movements;
 
   return (
     <>
@@ -260,17 +264,58 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
         <Text variant="bodyBold">Atalhos</Text>
         <ShortcutBar gap={24} />
       </View>
-      <Text variant="h3" style={styles.movementsTitle}>Movimentações</Text>
-      {movementsState.error ? (
+      <Text variant="h3" style={styles.movementsTitle}>
+        {selectedInvoice ? `Movimentações · ${formatMonthName(selectedInvoice.mes)}` : 'Movimentações'}
+      </Text>
+      {selectedInvoice ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ver movimentações atuais"
+          onPress={() => setSelectedInvoiceId(null)}
+        >
+          <Text variant="link" style={{ color: colors.link }}>Ver movimentações atuais</Text>
+        </Pressable>
+      ) : null}
+      {!selectedInvoice && movementsState.error ? (
         <ErrorState message={movementsState.error} onRetry={movementsState.refresh} />
-      ) : movementsState.loading ? (
-        <LoadingState label="Carregando movimentações..." />
-      ) : movementsState.movements.length ? (
-        <TransactionList items={movementsState.movements} />
+      ) : !selectedInvoice && movementsState.loading ? (
+        <SkeletonState label="Carregando movimentações..." />
+      ) : displayedMovements.length ? (
+        <TransactionList items={displayedMovements} />
       ) : (
-        <EmptyState message="Nenhuma movimentação por enquanto." />
+        <EmptyState message={selectedInvoice ? 'Esta fatura não possui movimentações.' : 'Nenhuma movimentação por enquanto.'} />
       )}
       <View style={[styles.sectionDivider, { backgroundColor: colors.primarySoft }]} />
+      {card.faturasAnteriores.length ? (
+        <View style={styles.invoiceHistory}>
+          <Text variant="h3">Faturas anteriores</Text>
+          {card.faturasAnteriores.map((invoice) => {
+            const title = `Fatura de ${formatMonthName(invoice.mes)}`;
+            const active = selectedInvoiceId === invoice.id;
+            return (
+              <Pressable
+                key={invoice.id}
+                accessibilityRole="button"
+                accessibilityLabel={title}
+                accessibilityState={{ selected: active }}
+                onPress={() => setSelectedInvoiceId(active ? null : invoice.id)}
+                style={[
+                  styles.invoiceRow,
+                  active && { backgroundColor: colors.primarySoft, borderColor: colors.primaryBorder },
+                ]}
+              >
+                <View style={styles.invoiceCopy}>
+                  <Text variant="bodyBold">{title}</Text>
+                  <Text variant="body" style={{ color: colors.textSecondary }}>
+                    {active ? 'Selecionada · ' : ''}{invoice.itens.length} lançamentos
+                  </Text>
+                </View>
+                <Text variant="bodyBold">{formatCurrency(invoice.valor)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
     </>
   );
 }
@@ -294,6 +339,19 @@ const styles = StyleSheet.create({
   shortcutSection: { gap: 12, marginTop: 24 },
   movementsTitle: { marginBottom: 14 },
   sectionDivider: { height: 1, marginTop: 16 },
+  invoiceHistory: { gap: 8, marginTop: 16 },
+  invoiceRow: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+  },
+  invoiceCopy: { flex: 1, gap: 4 },
   homeCard: { gap: 8, paddingTop: 18, paddingBottom: 20 },
   homeCardTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   homeCardTitleText: { flex: 1 },

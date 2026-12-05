@@ -27,11 +27,13 @@ export interface BankCard {
   holder: string | null;
   lastFour: string | null;
   brand: string;
+  expiry: string | null;
+  status: string | null;
   totalLimit: number | null;
   availableLimit: number | null;
   dueDate: string | null;
   currentInvoice: number | null;
-  invoices: { id: string; date: string | null; amount: number | null }[];
+  invoices: { id: string; date: string | null; monthLabel: string | null; amount: number | null }[];
 }
 
 export interface AccountModuleContract {

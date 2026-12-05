@@ -7,9 +7,11 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@dupla4/core": "*"
+    "@dupla4/core": "*",
+    "expo-clipboard": "~8.0.8"
   },
   "peerDependencies": {
+    "expo": "~54.0.0",
     "react": ">=19",
     "react-native": ">=0.80"
   }

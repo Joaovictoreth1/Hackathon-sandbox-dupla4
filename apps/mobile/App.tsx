@@ -1,11 +1,11 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useFonts } from 'expo-font';
 import { Figtree_400Regular, Figtree_600SemiBold, Figtree_700Bold } from '@expo-google-fonts/figtree';
 import { NotoSans_400Regular, NotoSans_500Medium } from '@expo-google-fonts/noto-sans';
-import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '@dupla4/core';
 import { AuthProvider, useSession } from './src/auth/AuthProvider';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -24,19 +24,28 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function AppNavigator() {
   const { token, isRestoring, splashComplete, completeSplash } = useSession();
+  const { colors } = useTheme();
+  const [showSplash, setShowSplash] = useState(true);
+  const dismissSplash = useCallback(() => setShowSplash(false), []);
 
   useEffect(() => {
     const timer = setTimeout(completeSplash, 1500);
     return () => clearTimeout(timer);
   }, [completeSplash]);
 
-  if (isRestoring || !splashComplete) {
-    return <SplashScreen />;
+  if (showSplash) {
+    return <SplashScreen ready={!isRestoring && splashComplete} onFinish={dismissSplash} />;
   }
 
   return (
     <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+          animation: 'fade',
+        }}
+      >
         {token ? (
           <>
             <Stack.Screen name="Home" component={HomeScreen} />
@@ -51,7 +60,7 @@ function AppNavigator() {
 }
 
 function AppContent() {
-  const { scheme } = useTheme();
+  const { scheme, colors } = useTheme();
   const [fontsLoaded, fontError] = useFonts({
     Figtree_400Regular,
     Figtree_600SemiBold,
@@ -61,7 +70,7 @@ function AppContent() {
   });
 
   return (
-    <>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar
         style={scheme === 'dark' ? 'light' : 'dark'}
         backgroundColor="transparent"
@@ -72,9 +81,9 @@ function AppContent() {
           <AppNavigator />
         </AuthProvider>
       ) : (
-        <SplashScreen />
+        <SplashScreen ready={false} onFinish={() => undefined} />
       )}
-    </>
+    </SafeAreaView>
   );
 }
 

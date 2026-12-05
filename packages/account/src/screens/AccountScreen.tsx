@@ -9,6 +9,7 @@ import {
   LoadingState,
   Screen,
   ScreenHeader,
+  SkeletonState,
   ShortcutBar,
   Text,
   TransactionList,
@@ -17,6 +18,7 @@ import {
   useTheme,
 } from '@dupla4/core';
 import type { ModuleNavigationProps } from '@dupla4/core';
+import { setStringAsync } from 'expo-clipboard';
 import { useMemo, useState } from 'react';
 import type React from 'react';
 import {
@@ -118,14 +120,23 @@ function AccountView({
   const scale = useResponsiveScale();
   const { width } = useWindowDimensions();
   const [balanceVisible, setBalanceVisible] = useState(true);
+  const [copyFeedback, setCopyFeedback] = useState('');
   const horizontalPadding = width < 360 ? scale(24) : 24;
   const refreshAll = () => {
     void refresh();
     void transactionsState.refresh();
   };
+  const copyAccount = async () => {
+    try {
+      const copied = await setStringAsync(`Agência: ${account?.agencia ?? ''} · Conta: ${account?.numero ?? ''}`);
+      setCopyFeedback(copied ? 'Agência e conta copiadas.' : 'Não foi possível copiar os dados da conta.');
+    } catch {
+      setCopyFeedback('Não foi possível copiar os dados da conta.');
+    }
+  };
 
   if (loading && !account) {
-    return <Screen><LoadingState label="Carregando sua conta..." /></Screen>;
+    return <Screen><SkeletonState label="Carregando sua conta..." /></Screen>;
   }
   if (error && !account) {
     return <Screen><ErrorState message={error} onRetry={refresh} /></Screen>;
@@ -155,13 +166,27 @@ function AccountView({
             <Text variant="body">Conta corrente</Text>
             <Text variant="bodyLgBold" adjustsFontSizeToFit numberOfLines={1}>{account.numero}</Text>
           </View>
-          <IconButton
-            label="Ajuda sobre a conta"
-            onPress={() => Alert.alert('Conta corrente', 'Fale com a gente se precisar de ajuda.')}
-          >
-            <Icon name="help-outline" color={colors.onPrimarySoft} />
-          </IconButton>
+          <View style={styles.accountActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Copiar agência e conta"
+              onPress={() => void copyAccount()}
+              style={styles.copyButton}
+            >
+              <Icon name="content-copy" size={18} color={colors.onPrimarySoft} />
+              <Text variant="label" style={{ color: colors.onPrimarySoft }}>Copiar</Text>
+            </Pressable>
+            <IconButton
+              label="Ajuda sobre a conta"
+              onPress={() => Alert.alert('Conta corrente', 'Fale com a gente se precisar de ajuda.')}
+            >
+              <Icon name="help-outline" color={colors.onPrimarySoft} />
+            </IconButton>
+          </View>
         </View>
+        {copyFeedback ? (
+          <Text variant="caption" accessibilityLiveRegion="polite">{copyFeedback}</Text>
+        ) : null}
 
         <Card style={styles.balanceCard}>
           <Text variant="body">Saldo da conta</Text>
@@ -182,7 +207,7 @@ function AccountView({
         {transactionsState.error ? (
           <ErrorState message={transactionsState.error} onRetry={transactionsState.refresh} />
         ) : transactionsState.loading ? (
-          <LoadingState label="Carregando lançamentos..." />
+          <SkeletonState label="Carregando lançamentos..." />
         ) : transactionsState.transactions.length ? (
           <TransactionList items={transactionsState.transactions} />
         ) : (
@@ -221,6 +246,8 @@ const styles = StyleSheet.create({
   scrollContent: { paddingBottom: 24 },
   accountNumber: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 1 },
   accountIdentity: { gap: 0 },
+  accountActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  copyButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6 },
   iconButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   balanceCard: { gap: 0, paddingVertical: 24, marginTop: 15, marginBottom: 27 },
   shortcutSection: { gap: 6, marginBottom: 42 },

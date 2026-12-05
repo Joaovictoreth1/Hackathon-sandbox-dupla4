@@ -105,6 +105,8 @@ function mapCard(
     final,
     tipo,
     bandeira: readText(detail.bandeira) ?? nomeCartao,
+    validade: readText(detail.validade) ?? readText(summary.validade),
+    status: readText(detail.status) ?? readText(summary.status),
     limiteTotal: readNumber(detail.limiteTotal) ?? readNumber(summary.limiteTotal),
     limiteDisponivel: readNumber(detail.limiteDisponivel) ?? readNumber(summary.limiteDisponivel),
     vencimento: readText(detail.vencimento) ?? readText(summary.vencimento),

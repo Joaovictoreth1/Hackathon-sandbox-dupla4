@@ -1,6 +1,6 @@
-# Credsystem Digital Banking — Hackathon 2026
+# CredFlow — Hackathon Credsystem 2026
 
-> **Dupla4 Banking** reúne um app Android (React Native 0.81.5 e Expo SDK 54) e um frontend web (React 19, Vite e Tailwind CSS). Ambos usam TypeScript, módulos de conta e cartões isolados, carregamento sob demanda, contenção de falhas por módulo e uma Anti-Corruption Layer (ACL) para os dados da API.
+> **CredFlow** é o projeto de banco digital para o Hackathon Credsystem. Reúne um app Android (React Native 0.81.5 e Expo SDK 54) e um frontend web (React 19, Vite e Tailwind CSS). Ambos usam TypeScript, módulos de conta e cartões isolados, carregamento sob demanda, contenção de falhas por módulo e uma Anti-Corruption Layer (ACL) para os dados da API.
 
 ![React Native](https://img.shields.io/badge/React%20Native-0.81.5-61DAFB?logo=react&logoColor=white)
 ![Expo SDK](https://img.shields.io/badge/Expo%20SDK-54-000020?logo=expo&logoColor=white)
@@ -38,19 +38,19 @@
 
 ## 1. Visão Geral da Solução
 
-O **Dupla4 Banking** oferece consulta de conta e cartões em dois clientes. No Android, o fluxo principal é:
+O **CredFlow** oferece consulta de conta e cartões em dois clientes. No Android, o fluxo principal é:
 
 ```text
 Splash Screen ──► Login (CPF + Senha) ──► Home ──┬──► Minha Conta (@dupla4/account)
                                                  └──► Meus Cartões (@dupla4/cards)
 ```
 
-- **Experiência completa em PT-BR:** inicialização com restauração segura de sessão (`SplashScreen`), autenticação com máscara e validação de CPF + alternância de visibilidade de senha (`LoginScreen`), tela inicial com saudação e atalhos para produtos (`HomeScreen`), consulta de conta e extrato (`AccountScreen`) e gestão de cartões, limites, faturas e movimentações (`CardsScreen`).
-- **Resiliência na integração com API (ACL):** todos os payloads HTTP passam por uma *Anti-Corruption Layer* (`packages/core/src/dto.ts` e mappers de domínio) que normaliza respostas desconhecidas, descarta registros inválidos e preserva valores monetários ausentes como desconhecidos (`—`) em vez de mascará-los como `R$ 0,00`.
-- **Modo Demo pronto para avaliação:** na ausência de URL de API ou com `EXPO_PUBLIC_USE_MOCKS=true`, o app opera com adaptadores locais determinísticos, permitindo testar todos os fluxos ponta a ponta imediatamente.
+- **Experiência em PT-BR baseada no Figma oficial:** Splash com as marcas Portal do Cartão e Credsystem, login com CPF mascarado e alternância de senha, e banner de erro. A Home inclui controle de privacidade, atalhos e cards de produtos; os módulos oferecem cópia dos dados da conta, lançamentos, limite utilizado e faturas anteriores, em temas claro e escuro.
+- **Integração oficial com a API Credsystem + ACL:** todos os payloads da API oficial (`POST /login`, `GET /home`, `GET /contas`, `GET /contas/{id}/saldo`, `GET /contas/{id}/transacoes`, `GET /cartoes`, `GET /cartoes/{id}`, `GET /cartoes/{id}/faturas-anteriores`) usam `AuthHeader: Bearer <token>` e passam por uma *Anti-Corruption Layer* (`packages/core/src/dto.ts` e mappers de domínio) que normaliza respostas desconhecidas, descarta registros inválidos e preserva valores monetários ausentes como desconhecidos (`—`) em vez de mascará-los como `R$ 0,00`.
+- **Modo Demo opcional para fallback/offline:** definindo `EXPO_PUBLIC_USE_MOCKS=true` (ou na web via botão de modo demonstração), o app opera com adaptadores locais determinísticos alinhados ao contrato real da API.
 - **Responsividade Android:** proteção de áreas seguras (`SafeAreaProvider` / `SafeAreaView`), ajuste de teclado (`KeyboardAvoidingView`), escala fluida (`useResponsiveScale`), listagem performática com `FlatList` e prevenção de quebra/overflow em valores monetários e numerações de cartão (`adjustsFontSizeToFit` + `numberOfLines={1}`).
-- **Design System tokenizado:** cores, tipografia e espaçamentos do Android são centralizados em `@dupla4/core` para manter a consistência visual.
-- **Web responsiva:** o fluxo vai da tela de login ao **Início**, com os módulos **Minha conta** e **Meus cartões**. O modo demonstração usa dados simulados e não pede credenciais.
+- **Design System por cliente:** o Android mantém o tema claro/escuro no pacote `@dupla4/core`; a web usa os tokens de `packages/core-design-system`, sem substituir o tema React Native.
+- **Web responsiva:** o fluxo vai da tela de login ao **Início**, com os módulos **Minha conta** e **Meus cartões** conectados à API real (com proxy `/api` em desenvolvimento local e fallback automático para demonstração caso haja bloqueio de CORS no navegador).
 
 ---
 
@@ -126,26 +126,25 @@ cp apps/web/.env.example apps/web/.env
 O Expo carrega automaticamente variáveis prefixadas com `EXPO_PUBLIC_*` a partir de `apps/mobile/.env`, criado a partir do modelo `.env.example` na raiz:
 
 ```env
-# Public settings only. An empty URL always enables demo mode.
-EXPO_PUBLIC_API_BASE_URL=
+EXPO_PUBLIC_API_BASE_URL=https://hacktowncredback2026-sandbox.mxapps.io/rest/digitalbanking/v1
 EXPO_PUBLIC_USE_MOCKS=false
 EXPO_PUBLIC_ENABLED_MODULES=account,cards
 ```
 
 | Variável | Padrão | Descrição |
 | --- | --- | --- |
-| `EXPO_PUBLIC_API_BASE_URL` | *(vazio)* | URL base da API de Digital Banking. Quando vazia, o app ativa automaticamente o modo demo com adaptadores locais. |
-| `EXPO_PUBLIC_USE_MOCKS` | `false` | `true` força o uso dos adaptadores simulados mesmo quando há uma URL configurada; `false` usa os serviços HTTP quando `EXPO_PUBLIC_API_BASE_URL` está preenchida. |
+| `EXPO_PUBLIC_API_BASE_URL` | `https://hacktowncredback2026-sandbox.mxapps.io/rest/digitalbanking/v1` | URL base oficial da API Credsystem Digital Banking (definida na coleção Postman do Hackathon). |
+| `EXPO_PUBLIC_USE_MOCKS` | `false` | `false` conecta diretamente na API real oficial; `true` ativa os adaptadores locais determinísticos para execução offline. |
 | `EXPO_PUBLIC_ENABLED_MODULES` | `account,cards` | Lista separada por vírgula dos módulos habilitados no shell (`account`, `cards`). Permite ligar/desligar domínios independentemente sem alterar código. |
 
 ### Web (`apps/web/.env`)
 
 | Variável | Padrão | Descrição |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | *(vazio)* | URL base HTTPS (HTTP apenas para `localhost` ou `127.0.0.1`). Sem URL válida, inicia em modo demonstração. |
-| `VITE_USE_MOCKS` | `false` | `true` inicia em modo demonstração mesmo com uma URL válida. Com uma URL válida, a interface permite alternar entre os modos. |
+| `VITE_API_BASE_URL` | `https://hacktowncredback2026-sandbox.mxapps.io/rest/digitalbanking/v1` (ou `/api` em `npm run dev`) | URL base da API oficial. Em desenvolvimento local (`vite`), o proxy `/api` encaminha requisições para a API oficial sem bloqueio de CORS. |
+| `VITE_USE_MOCKS` | `false` | `false` inicia conectado na API real; `true` inicia em modo demonstração. A interface permite alternar entre os modos. |
 
-No navegador, uma falha de rede ou bloqueio de CORS ativa a demonstração com aviso. Respostas HTTP como `401` não ativam esse fallback. Para usar a API pelo Pages, o servidor precisa autorizar a origem e os cabeçalhos `Content-Type` e `Authorization` no preflight de CORS.
+No navegador, uma falha de rede ou bloqueio de CORS (ex.: preflight `OPTIONS` em hospedagem estática) ativa o modo demonstração com aviso. Respostas HTTP como `401` permanecem como erro de autenticação no formulário.
 
 ### Política de Segurança
 
@@ -228,29 +227,34 @@ Os artefatos gerados ficam em:
 
 ## 7. Dados de Teste
 
-### 7.1 Modo Demo / Mock (Ativo por Padrão)
+### 7.1 API Real Oficial (Ativa por Padrão)
 
-Quando `EXPO_PUBLIC_API_BASE_URL` está vazia ou `EXPO_PUBLIC_USE_MOCKS=true`, utilize as credenciais fictícias abaixo (validadas em `apps/mobile/src/auth/mockAuthService.ts`):
+A aplicação inicia conectada à API oficial do Hackathon (`https://hacktowncredback2026-sandbox.mxapps.io/rest/digitalbanking/v1`). Utilize na tela de login as credenciais configuradas na coleção Postman oficial do desafio (`materiais/colecao-postman-digital-banking.json` — variáveis `username` e `password`), sem nunca versioná-las no código ou no `.env`.
+
+Fluxo oficial consumido após autenticação (`POST /login` + header `AuthHeader: Bearer <token>`):
+- **Home (`GET /home`):** retorna o nome do cliente (`Bruno`) e os indicadores de produtos (`possuiCartao`, `possuiConta`).
+- **Conta (`GET /contas`, `GET /contas/{contaId}/saldo`, `GET /contas/{contaId}/transacoes`):** conta corrente, saldo, limite e lançamentos (`ENTRADA`/`SAIDA`).
+- **Cartões (`GET /cartoes`, `GET /cartoes/{id}`, `GET /cartoes/{id}/faturas-anteriores`):** cartão, parceiro, limites total e disponível, vencimento, melhor dia de compra, gastos da fatura atual e faturas anteriores.
+
+### 7.2 Modo Demo / Mock (Opcional via `EXPO_PUBLIC_USE_MOCKS=true`)
+
+Para testes offline ou demonstração sem rede, defina `EXPO_PUBLIC_USE_MOCKS=true` em `apps/mobile/.env` e use:
 
 | Campo | Valor de Teste (Mock) |
 | --- | --- |
-| **CPF** | `000.000.000-00` |
+| **CPF** | `529.982.247-25` |
 | **Senha** | `123456` |
-| **Conta Mock (`contaId`)** | `acc-001` (Agência `0001` · Conta `12345-6` · Saldo `R$ 4.280,75`) |
-| **Cartão Mock (`cardId`)** | `card-001` (Visa · Final `4821` · Limite Total `R$ 8.000,00` · Disponível `R$ 6.120,50`) |
+| **Conta Mock (`contaId`)** | `conta-1` (Conta `123456-7` · Titular `Bruno Gomes` · Saldo `R$ 1.500,00`) |
+| **Cartão Mock (`cardId`)** | `1` (Skala · Final `3456` · Limite Total `R$ 2.000,00` · Disponível `R$ 1.200,00`) |
 
-Na web, selecione **Entrar na demonstração**. Os dados simulados são locais e independentes dos exemplos Android acima.
-
-### 7.2 Teste com uma API compatível
-
-Os adaptadores HTTP dos dois clientes usam rotas e formatos de resposta provisórios, ainda não validados contra a coleção oficial do Hackathon. Configure a URL base e desative o mock conforme a [Seção 5](#5-configurações-de-ambiente) apenas se tiver uma API compatível. Use credenciais autorizadas somente na tela de login, nunca no repositório ou no `.env`.
+Na web, selecione **Experimentar modo demonstração** → **Entrar na demonstração** caso queira testar sem API.
 
 ### 7.3 Cenários Testáveis
 
-- **Login válido:** preencher CPF `000.000.000-00` e senha `123456` → spinner de carregamento → acesso à Home com saudação da sessão.
-- **CPF inválido:** informar sequência inválida → bloqueio imediato no formulário com mensagem `"Informe um CPF válido."`.
-- **Senha vazia ou incorreta:** tentar entrar sem senha (`"Informe sua senha."`) ou com senha errada (`"CPF ou senha inválidos."`), mantendo o formulário interativo para nova tentativa.
-- **Carregamento, erro e atualização:** navegar entre Home, Minha Conta e Meus Cartões, acionar atualização manual e testar estados de carregamento/erro/vazio.
+- **Login válido:** preencher o CPF e senha válidos da coleção oficial (ou do modo mock) → spinner de carregamento → acesso à Home com saudação real retornada por `GET /home`.
+- **CPF inválido:** informar menos de 11 dígitos → bloqueio imediato no formulário com banner de erro `"CPF inválido"`.
+- **Senha vazia ou incorreta:** tentar entrar sem senha (`"Informe sua senha para continuar."`) ou com credenciais erradas (banner `"CPF ou senha inválidos"`), mantendo o formulário interativo para nova tentativa.
+- **Carregamento, erro e atualização:** navegar entre Home, Minha Conta e Meus Cartões, acionar atualização manual, ocultar/exibir saldo e testar estados de carregamento/erro/vazio.
 
 ---
 
@@ -328,20 +332,20 @@ Hackathon-sandbox-dupla4/
 
 ### 9.2 Design System Tokenizado
 
-- Os tokens visuais ficam centralizados em `packages/core/src/theme.ts` (`colors`, `typography`, `spacing`) e são consumidos exclusivamente pelos primitivos reutilizáveis em `packages/core/src/ui.tsx` (`Screen`, `Text`, `Button`, `TextInput`, `Card`, `ListItem`, `ShortcutGrid`, `LoadingState`, `ErrorState`, `EmptyState`).
-- Os tokens são provisórios. A web mantém suas variáveis CSS separadas em `apps/web/src/core/design-system/tokens.css`, para atualizar cores, tipografia e espaçamentos quando o material oficial estiver disponível.
+- O Android usa os tokens Figma de `packages/core/src/theme.ts`; `ThemeProvider` escolhe as cores claras ou escuras conforme `useColorScheme()`, e o `StatusBar` acompanha o tema. A web mantém seu sistema separado em `packages/core-design-system`, exposto em variáveis CSS por `apps/web/src/core/design-system/tokens.css`.
+- As fontes distribuídas com o app são carregadas por `useFonts` antes de liberar a navegação.
 
 ### 9.3 Responsividade Android
 
 - **Áreas seguras e teclado:** `App.tsx` encapsula a navegação com `SafeAreaProvider` + `SafeAreaView`, e `LoginScreen` utiliza `KeyboardAvoidingView` combinado com `ScrollView` (`keyboardShouldPersistTaps="handled"`).
 - **Densidades e larguras de tela:** `useResponsiveScale` (`packages/core/src/responsive.ts`) adapta espaçamentos proporcionalmente a partir da largura base de `375dp` com teto de `1.25x` para telas maiores.
 - **Prevenção de overflow monetário:** valores de saldo, limites, faturas e número do cartão utilizam `adjustsFontSizeToFit` e `numberOfLines={1}`, e o container lateral do `ListItem` limita sua largura a `maxWidth: '55%'` com alinhamento à direita.
-- **Desempenho de listas:** o extrato de `AccountScreen` utiliza `FlatList` com `ListHeaderComponent`, `ListEmptyComponent` e `ListFooterComponent`.
+- **Listagem e atualização:** `AccountScreen` e `CardsScreen` usam `ScrollView`, atualização por gesto e componentes compartilhados para movimentações e estados vazios.
 
 ### 9.4 Gestão de Estado, Sessão e Tratamento de Erros
 
 - **Sessão centralizada no Shell:** `AuthProvider` gerencia `token`, `user`, `isRestoring`, `splashComplete`, `signIn` e `signOut`, persistindo o token via `expo-secure-store` e expondo apenas o contrato público (`SessionContext` + `HttpProvider`) aos módulos.
-- **Estados explícitos de UI:** todas as telas de dados implementam explicitamente os 4 estados (*Loading* com `LoadingState`, *Success*, *Empty* com `EmptyState` e *Error* com `ErrorState` + ação de nova tentativa).
+- **Estados explícitos de UI:** as telas de dados implementam carregamento com `SkeletonState`/`LoadingState`, sucesso, vazio com `EmptyState` e erro com `ErrorState` + ação de nova tentativa.
 - **Datas sem distorção de fuso:** `formatDate` (`packages/core/src/formatters.ts`) interpreta strings `YYYY-MM-DD` em horário local, evitando deslocamento de dia em dispositivos no fuso `America/Sao_Paulo`.
 
 ---
@@ -370,14 +374,6 @@ graph TD
 
 > Note que **não existe nenhuma seta ou dependência direta entre `packages/account` e `packages/cards`**, nem qualquer dependência dos módulos de domínio apontando para `apps/mobile`.
 
-- npm workspaces mantém o app e os pacotes em um monorepo.
-- `@dupla4/core` concentra contratos compartilhados, componentes básicos, tema e infraestrutura HTTP.
-- Serviços de domínio separam interface, implementação HTTP e adaptador mock.
-- A ACL converte a resposta de transporte de tipo desconhecido para modelos de tela; valores monetários ausentes permanecem desconhecidos, sem virar zero.
-- A sessão pertence ao shell e persiste o token usando `expo-secure-store`.
-- A camada HTTP envia JSON, token Bearer quando presente e timeout; erros expõem status, código e mensagem.
-- Os tokens visuais seguem a especificação oficial do Figma; a escala responsiva continua disponível para telas menores.
-
 ### 10.2 Justificativa da Estratégia
 
 A arquitetura de **Shell Host + Domínios Independentes em Monorepo (`npm workspaces`)** foi escolhida para permitir evolução paralela por times distintos (Conta e Cartões), reduzir acoplamento de build/manutenção, habilitar feature flags por domínio (`EXPO_PUBLIC_ENABLED_MODULES`) e isolar falhas de execução em produção sem comprometer o restante do aplicativo.
@@ -393,6 +389,7 @@ A arquitetura de **Shell Host + Domínios Independentes em Monorepo (`npm worksp
 3. **Carregamento dinâmico (*lazy loading*) pelo app principal:**
    - `HomeScreen` não importa nenhum código de `@dupla4/account` ou `@dupla4/cards`. Ela consulta `moduleRegistry` (`apps/mobile/src/modules/registry.ts`), que registra carregadores assíncronos `load: () => import('@dupla4/account')` e `load: () => import('@dupla4/cards')`.
    - `ModuleScreen` (`apps/mobile/src/screens/ModuleScreen.tsx`) resolve a rota sob demanda com `React.lazy` + `Suspense`, exibindo `"Abrindo módulo..."` durante o carregamento.
+   - Os cards `homeEntry` de Conta e Cartões carregam seus próprios resumos pelos serviços de cada domínio; o shell não importa implementações internas desses módulos.
 4. **Tratamento isolado de falhas via `ModuleErrorBoundary`:**
    - Em `apps/mobile/src/screens/ModuleScreen.tsx`, cada módulo carregado é protegido por `ModuleErrorBoundary`. Caso um módulo falhe no carregamento, lance exceção em renderização ou esteja desabilitado via `EXPO_PUBLIC_ENABLED_MODULES`, o usuário vê o fallback controlado `"Módulo indisponível"` com botão **"Tentar novamente"** (`resetModuleLoad`), enquanto a Home e os demais módulos continuam operando normalmente.
 5. **Execução isolada (*Standalone Harness*) de cada módulo:**
@@ -411,12 +408,12 @@ Roteiro objetivo de validação para a banca avaliadora:
 ### 11.1 Checklist de Fluxos no Aplicativo
 
 1. **Splash Screen:**
-   - Abra o aplicativo e observe a exibição da tela inicial (`Dupla4` + indicador de carregamento) durante a restauração da sessão local (`SecureStore`) antes do redirecionamento automático.
+   - Abra o aplicativo e observe a exibição da tela inicial (logotipos Portal do Cartão e Credsystem + indicador de carregamento) durante a restauração da sessão local (`SecureStore`) antes do redirecionamento automático.
 2. **Login (validação, loading, erro e sucesso):**
-   - Teste um CPF inválido → verifique a mensagem `"Informe um CPF válido."`.
-   - Informe `000.000.000-00` sem senha → verifique `"Informe sua senha."`.
-   - Informe `000.000.000-00` e uma senha incorreta → clique em **Mostrar senha / Ocultar senha**, envie e verifique o erro `"CPF ou senha inválidos."` sem bloquear nova tentativa.
-   - Informe `000.000.000-00` e senha `123456` → observe o indicador de carregamento no botão e a transição para a Home.
+   - Teste `111.111.111-11` ou `529.982.247-24` → verifique a mensagem `"CPF inválido"` sem chamada à API.
+   - Informe `000.000.000-00` sem senha → verifique `"Informe sua senha para continuar."` no Android.
+   - No modo demo do Android, informe `000.000.000-00` e uma senha incorreta → clique em **Mostrar senha / Ocultar senha**, envie e verifique o erro `"CPF ou senha inválidos"` sem bloquear nova tentativa.
+   - No modo demo do Android, informe `000.000.000-00` e senha `123456` → observe a transição para a Home.
 3. **Home:**
    - Confirme a saudação com o nome do usuário da sessão, os cards de destaque e os atalhos **Minha Conta** e **Meus Cartões**.
    - *(Teste bônus de modularização)* Altere `EXPO_PUBLIC_ENABLED_MODULES=account` em `apps/mobile/.env`, reinicie o Metro e verifique que **Meus Cartões** aparece sinalizado como indisponível enquanto **Minha Conta** continua funcionando normalmente.
@@ -455,7 +452,7 @@ npm run build --workspace @dupla4/web
 ### 11.4 Publicar a web no GitHub Pages
 
 1. Em **Settings → Pages → Build and deployment**, selecione **GitHub Actions** como origem.
-2. Se quiser usar uma API compatível, configure as variáveis do repositório `VITE_API_BASE_URL` e `VITE_USE_MOCKS`. Sem configuração, o site inicia em demonstração. Não inclua segredos nessas variáveis.
+2. Para substituir a URL padrão do sandbox, configure `VITE_API_BASE_URL`. Para iniciar diretamente na demonstração, configure `VITE_USE_MOCKS=true`. Não inclua segredos nessas variáveis.
 3. Com o workflow na `main`, um push nessa branch aciona **Deploy web to GitHub Pages**. O workflow também pode ser acionado manualmente na `main` e publica o build estático de `apps/web/dist`.
 
 A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackathon-sandbox-dupla4/`. O Vite usa a base `/Hackathon-sandbox-dupla4/` e o `HashRouter` mantém rotas como `/#/conta` e `/#/cartoes` funcionais ao recarregar a página.
@@ -468,9 +465,9 @@ A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackath
 
 1. Abra no dispositivo Android o e-mail de convite enviado pelo **Firebase App Distribution** para a conta cadastrada pela organização e toque em **Aceitar convite** (*Accept invitation*).
 2. Siga o redirecionamento para instalar e autenticar-se no aplicativo **Firebase App Tester** com a mesma conta Google convidada.
-3. No **App Tester**, localize o aplicativo **Dupla4 Banking** (`br.com.dupla4.digitalbanking`), selecione a versão mais recente publicada e toque em **Download**.
+3. No **App Tester**, localize o aplicativo pelo identificador `br.com.dupla4.digitalbanking`, selecione a versão mais recente publicada e toque em **Download**.
 4. Quando o Android solicitar permissão, habilite **"Instalar apps desconhecidos"** / **"Fontes confiáveis"** para o App Tester e conclua a instalação do APK.
-5. Abra o **Dupla4 Banking** no aparelho e siga o roteiro da [Seção 7 (Dados de Teste)](#7-dados-de-teste) e da [Seção 11 (Fluxos Obrigatórios)](#11-instruções-para-testar-os-fluxos-obrigatórios).
+5. Abra o aplicativo no aparelho e siga o roteiro da [Seção 7 (Dados de Teste)](#7-dados-de-teste) e da [Seção 11 (Fluxos Obrigatórios)](#11-instruções-para-testar-os-fluxos-obrigatórios).
 
 ### 12.2 Para a Equipe (Publicação de Novas Builds)
 
@@ -488,7 +485,7 @@ A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackath
      apps/mobile/android/app/build/outputs/apk/release/app-release.apk \
      --app "$FIREBASE_APP_ID" \
      --groups "$FIREBASE_TESTER_GROUP" \
-     --release-notes "Build Hackathon Credsystem 2026 - Dupla4 Banking"
+     --release-notes "Build Hackathon Credsystem 2026 - CredFlow"
    ```
 
 ---
@@ -497,13 +494,14 @@ A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackath
 
 Com transparência técnica sobre o escopo atual do MVP de Hackathon:
 
-- **Coleção Postman e endpoints oficiais pendentes:** os endpoints e os formatos de payload ainda não foram validados contra a API oficial.
-- **Atalhos secundários demonstrativos no Android:** itens como *Fazer um Pix*, *Pagar contas*, *Transferir*, *Bloquear cartão*, *Ver fatura* e *Cartão virtual* são apenas ilustrativos; não executam operações.
-- **Restauração de sessão sem validação remota:** ao reabrir o app, `AuthProvider` restaura o token salvo em `expo-secure-store` localmente sem consultar um endpoint `/me` ou `/session/validate` (será ativado quando o contrato da API definir esse endpoint).
-- **Persistência offline:** além do token de sessão no `expo-secure-store`, não há cache persistente em banco local para extratos e faturas em modo offline.
-- **Próximos passos de evolução:** alinhar os dois clientes com a coleção Postman e o Figma oficiais, adicionar testes E2E em emulador Android e automatizar o envio de builds assinados ao Firebase App Distribution via GitHub Actions.
+- **CORS no navegador em hospedagem estática (GitHub Pages):** a API sandbox oficial responde `405` para preflight `OPTIONS` em chamadas cross-origin diretas de navegador. Em desenvolvimento local (`npm run dev --workspace @dupla4/web`), o proxy `/api` do Vite contorna o CORS e consome a API real; no GitHub Pages estático, a web exibe aviso e ativa o modo demonstração automaticamente caso o navegador bloqueie o preflight. No Android nativo (React Native), não há restrição de CORS e todas as chamadas vão direto para a API real.
+- **Atalhos secundários visuais:** itens como *Pagar*, *Cartão Digital*, *PIX*, *Transferir*, *Investir*, *Gestão do Cartão*, *Minha Fatura* e *Ajuda* reproduzem o layout oficial do Figma de forma visual, mantendo funcionais os fluxos obrigatórios (Splash, Login, Home, Minha Conta e Meus Cartões).
+- **Restauração de sessão local:** ao reabrir o app, `AuthProvider` restaura o token salvo em `expo-secure-store` e invalida a sessão automaticamente caso qualquer chamada autenticada retorne `401`.
+- **Persistência offline:** além do token de sessão no `expo-secure-store`, não há cache persistente em banco local para lançamentos e faturas sem conexão.
+- **Próximos passos de evolução:** adicionar testes E2E automatizados em emulador Android e automatizar o envio de builds assinados ao Firebase App Distribution via GitHub Actions.
 
 ## Identidade visual
 
-- A interface segue os tokens, componentes e layouts da especificação oficial extraída do Figma.
-- A fonte proprietária Averta Std foi substituída por Figtree; Noto Sans é usada em labels, campos e botões.
+- O Android segue os tokens, componentes e layouts da especificação oficial extraída do Figma, com suporte aos temas claro e escuro.
+- Figtree substitui a fonte proprietária Averta Std; Noto Sans é usada em labels, campos e botões.
+- Os logos Portal do Cartão e Credsystem são mantidos como assets locais em `apps/mobile/assets/brand/` e `packages/cards/assets/`.

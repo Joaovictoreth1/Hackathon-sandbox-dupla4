@@ -2,17 +2,21 @@ import {
   appConfig,
   BottomTabBar,
   Card,
+  ErrorState,
   Icon,
   LoadingState,
+  readRecord,
+  readText,
   ShortcutBar,
   Text,
+  useHttp,
   useTheme,
   ValueVisibilityProvider,
 } from '@dupla4/core';
 import type { FeatureModule } from '@dupla4/core';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Component, lazy, Suspense, useState } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { RootStackParamList } from '../../App';
@@ -93,9 +97,13 @@ function createLazyHomeEntry(moduleId: string) {
 export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, signOut } = useSession();
+  const http = useHttp();
   const { colors, scheme } = useTheme();
   const [valuesVisible, setValuesVisible] = useState(true);
-  const firstName = user?.name?.trim().split(/\s+/)[0] || 'Bruno';
+  const [homeName, setHomeName] = useState(user?.name ?? 'Bruno');
+  const [homeLoading, setHomeLoading] = useState(!appConfig.useMocks);
+  const [homeError, setHomeError] = useState<string | null>(null);
+  const firstName = homeName.trim().split(/\s+/)[0] || user?.name?.trim().split(/\s+/)[0] || 'Bruno';
   const initials = user?.name
     ?.trim()
     .split(/\s+/)
@@ -106,6 +114,29 @@ export function HomeScreen() {
   const logo = scheme === 'dark'
     ? require('../../assets/brand/portal-logo-white.png')
     : require('../../assets/brand/portal-logo.png');
+
+  const loadHome = useCallback(async () => {
+    if (appConfig.useMocks) {
+      setHomeName(user?.name ?? 'Bruno');
+      setHomeLoading(false);
+      setHomeError(null);
+      return;
+    }
+    setHomeLoading(true);
+    setHomeError(null);
+    try {
+      const dto = readRecord(await http.get<unknown>('/home'));
+      setHomeName(readText(dto.nome) ?? user?.name ?? 'Cliente');
+    } catch (cause) {
+      setHomeError(cause instanceof Error ? cause.message : 'Não foi possível carregar a tela inicial.');
+    } finally {
+      setHomeLoading(false);
+    }
+  }, [http, user?.name]);
+
+  useEffect(() => {
+    void loadHome();
+  }, [loadHome]);
 
   const confirmSignOut = () => Alert.alert('Sair da conta?', 'Deseja realmente sair?', [
     { text: 'Cancelar', style: 'cancel' },
@@ -174,6 +205,8 @@ export function HomeScreen() {
         contentContainerStyle={styles.homeContent}
         showsVerticalScrollIndicator={false}
       >
+        {homeLoading ? <LoadingState label="Carregando sua Home..." /> : null}
+        {homeError ? <ErrorState message={homeError} onRetry={() => void loadHome()} /> : null}
         <View style={styles.shortcutSection}>
           <Text variant="bodyBold">Atalhos</Text>
           <ShortcutBar gap={20} />

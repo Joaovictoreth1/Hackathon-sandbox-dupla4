@@ -7,6 +7,8 @@ export interface BankCard {
   final: string;
   tipo: string;
   bandeira: string;
+  validade: string | null;
+  status: string | null;
   limiteTotal: number | null;
   limiteDisponivel: number | null;
   vencimento: string | null;

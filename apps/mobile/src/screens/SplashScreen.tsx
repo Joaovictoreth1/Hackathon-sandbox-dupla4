@@ -1,8 +1,22 @@
 import { Screen, useTheme } from '@dupla4/core';
-import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  Animated,
+  Image,
+  StyleSheet,
+} from 'react-native';
 
-export function SplashScreen() {
+export function SplashScreen({
+  ready,
+  onFinish,
+}: {
+  ready: boolean;
+  onFinish: () => void;
+}) {
   const { scheme, colors } = useTheme();
+  const reveal = useRef(new Animated.Value(1)).current;
   const portalLogo = scheme === 'dark'
     ? require('../../assets/brand/portal-logo-white.png')
     : require('../../assets/brand/portal-logo.png');
@@ -10,9 +24,48 @@ export function SplashScreen() {
     ? require('../../assets/brand/credsystem-dark.png')
     : require('../../assets/brand/credsystem.png');
 
+  useEffect(() => {
+    let active = true;
+    const animation = Animated.timing(reveal, {
+      toValue: ready ? 0 : 1,
+      duration: ready ? 220 : 380,
+      useNativeDriver: true,
+    });
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reducedMotion) => {
+        if (!active) return;
+        if (reducedMotion) {
+          if (ready) {
+            reveal.setValue(0);
+            onFinish();
+          } else {
+            reveal.setValue(1);
+          }
+          return;
+        }
+        if (!ready) reveal.setValue(0);
+        animation.start(({ finished }) => {
+          if (finished && active && ready) onFinish();
+        });
+      });
+    return () => {
+      active = false;
+      animation.stop();
+    };
+  }, [onFinish, ready, reveal]);
+
   return (
     <Screen contentStyle={styles.content}>
-      <View style={styles.fullscreen}>
+      <Animated.View
+        style={[
+          styles.fullscreen,
+          {
+            opacity: reveal,
+            transform: [{ scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }],
+          },
+        ]}
+      >
         <Image
           accessibilityLabel="Portal do cartão"
           source={portalLogo}
@@ -31,7 +84,7 @@ export function SplashScreen() {
           resizeMode="contain"
           style={styles.credsystemLogo}
         />
-      </View>
+      </Animated.View>
     </Screen>
   );
 }
