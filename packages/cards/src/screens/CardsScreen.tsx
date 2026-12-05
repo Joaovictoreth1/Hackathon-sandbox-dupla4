@@ -6,7 +6,6 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  formatCurrency,
   formatDate,
   formatMonthName,
   Icon,
@@ -18,9 +17,11 @@ import {
   ShortcutBar,
   Text,
   TransactionList,
+  useAmountFormatter,
   useHttp,
   useLedger,
   useTheme,
+  useValueVisibility,
 } from '@dupla4/core';
 import type { ModuleNavigationProps } from '@dupla4/core';
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
@@ -297,6 +298,8 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
   const movementsState = useCardMovements(service, card.id);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const { colors } = useTheme();
+  const { visible } = useValueVisibility();
+  const formatAmount = useAmountFormatter();
   const usedLimit = card.limiteTotal !== null && card.limiteDisponivel !== null
     ? Math.max(0, card.limiteTotal - card.limiteDisponivel)
     : null;
@@ -309,18 +312,18 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
   return (
     <>
       <Card style={styles.limitsCard}>
-        {usage !== null ? (
+        {visible && usage !== null ? (
           <View style={[styles.progressTrack, { backgroundColor: colors.primarySoft }]} accessibilityRole="progressbar" accessibilityLabel="Limite utilizado" accessibilityValue={{ min: 0, max: 100, now: usage }}>
             <View style={[styles.progressFill, { width: `${usage}%`, backgroundColor: colors.primary }]} />
           </View>
         ) : null}
         <View style={styles.limitRow}>
-      <Text variant="label">Limite disponível</Text>
-          <Text variant="bodyLgBold" style={{ fontVariant: ['tabular-nums'] }}>{formatCurrency(card.limiteDisponivel)}</Text>
+          <Text variant="label">Limite disponível</Text>
+          <Text variant="bodyLgBold" style={{ fontVariant: ['tabular-nums'] }}>{formatAmount(card.limiteDisponivel)}</Text>
         </View>
         <View style={styles.limitRow}>
           <Text variant="label">Limite total</Text>
-          <Text variant="bodyLgBold" style={{ fontVariant: ['tabular-nums'] }}>{formatCurrency(card.limiteTotal)}</Text>
+          <Text variant="bodyLgBold" style={{ fontVariant: ['tabular-nums'] }}>{formatAmount(card.limiteTotal)}</Text>
         </View>
         <View style={styles.limitRow}>
           <Text variant="label">Vencimento da fatura</Text>
@@ -377,7 +380,7 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
                     {active ? 'Selecionada · ' : ''}{invoice.itens.length} lançamentos
                   </Text>
                 </View>
-                <Text variant="bodyBold" style={{ fontVariant: ['tabular-nums'] }}>{formatCurrency(invoice.valor)}</Text>
+                <Text variant="bodyBold" style={{ fontVariant: ['tabular-nums'] }}>{formatAmount(invoice.valor)}</Text>
               </Pressable>
             );
           })}

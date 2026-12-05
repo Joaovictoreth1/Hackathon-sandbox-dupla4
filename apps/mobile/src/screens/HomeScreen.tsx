@@ -10,10 +10,11 @@ import {
   readRecord,
   readText,
   ShortcutBar,
+  SkeletonState,
   Text,
   useHttp,
   useTheme,
-  ValueVisibilityProvider,
+  useValueVisibility,
 } from '@dupla4/core';
 import type { FeatureModule } from '@dupla4/core';
 import { useNavigation } from '@react-navigation/native';
@@ -24,6 +25,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { RootStackParamList } from '../../App';
 import { useSession } from '../auth/AuthProvider';
 import { loadFeatureModule, moduleRegistry, resetModuleLoad } from '../modules/registry';
+import { useLedgerRepository } from './LedgerProvider';
 
 interface HomeEntryBoundaryProps {
   children: ReactNode;
@@ -100,9 +102,11 @@ export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, isDemo, isRegisteredProfile, signOut } = useSession();
   const isLocal = isDemo || isRegisteredProfile;
+  const ledger = useLedgerRepository();
+  const waitingForLedger = isLocal && !ledger?.snapshot;
   const http = useHttp();
   const { colors } = useTheme();
-  const [valuesVisible, setValuesVisible] = useState(true);
+  const { visible: valuesVisible, toggle: toggleValues } = useValueVisibility();
   const [homeName, setHomeName] = useState(user?.name ?? 'Bruno');
   const [homeLoading, setHomeLoading] = useState(!isLocal);
   const [products, setProducts] = useState({ account: isLocal, cards: isLocal });
@@ -191,7 +195,7 @@ export function HomeScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={valuesVisible ? 'Ocultar valores' : 'Mostrar valores'}
-            onPress={() => setValuesVisible((visible) => !visible)}
+            onPress={toggleValues}
             style={styles.visibility}
           >
             <Icon
@@ -231,19 +235,23 @@ export function HomeScreen() {
           <Text variant="bodyBold">Atalhos</Text>
           <ShortcutBar />
         </View>
-        <ValueVisibilityProvider visible={valuesVisible}>
-          <View style={styles.moduleCards}>
-            {moduleRegistry.filter(({ id }) => (
-              id === 'account' ? products.account : id === 'cards' ? products.cards : true
-            )).map((module) => (
-              <HomeModuleCard
-                key={module.id}
-                moduleId={module.id}
-                onPress={() => openModule(module.id)}
-              />
-            ))}
-          </View>
-        </ValueVisibilityProvider>
+        <View style={styles.moduleCards}>
+          {waitingForLedger && ledger?.error ? (
+            <ErrorState message={ledger.error} onRetry={ledger.retry} />
+          ) : moduleRegistry.filter(({ id }) => (
+            id === 'account' ? products.account : id === 'cards' ? products.cards : true
+          )).map((module) => waitingForLedger && appConfig.enabledModules.includes(module.id) ? (
+            <Card key={module.id} style={styles.loadingCard}>
+              <SkeletonState label={module.id === 'account' ? 'Carregando saldo...' : 'Carregando cartão...'} />
+            </Card>
+          ) : (
+            <HomeModuleCard
+              key={module.id}
+              moduleId={module.id}
+              onPress={() => openModule(module.id)}
+            />
+          ))}
+        </View>
       </ScrollView>
       <BottomTabBar activeTab="home" onPress={goToTab} />
     </View>

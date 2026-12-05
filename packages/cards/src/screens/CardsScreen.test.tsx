@@ -28,6 +28,51 @@ it('exibe e permite selecionar as faturas anteriores no modo demonstração', as
   expect(screen.getByText('Selecionada · 2 lançamentos')).toBeOnTheScreen();
   expect(screen.getByText('Mercado Exemplo')).toBeOnTheScreen();
 });
+
+it('oculta a fatura simulada junto com os demais valores na Home', async () => {
+  const http = createHttpClient({ baseUrl: 'https://api.example.test' });
+  jest.spyOn(http, 'get')
+    .mockResolvedValueOnce([{ id: '1', bin: '123456' }])
+    .mockResolvedValueOnce({ faturaAtual: { gastos: [{ valor: 25 }] }, limiteDisponivel: 100 })
+    .mockResolvedValueOnce([]);
+  const ledger = { isDemo: false, open: jest.fn(), snapshot: {
+    balance: 100, invested: 0, due: 32199, card: { number: '0000', blocked: 0 },
+    keys: [], favorites: [], receipts: [], movements: [],
+  } };
+  const tree = (visible: boolean) => (
+    <HttpProvider client={http}>
+      <LedgerContext.Provider value={ledger}>
+        <ValueVisibilityProvider visible={visible}><CardsHomeEntry onPress={jest.fn()} /></ValueVisibilityProvider>
+      </LedgerContext.Provider>
+    </HttpProvider>
+  );
+  const view = render(tree(true));
+  expect(await screen.findByText('R$321,99')).toBeOnTheScreen();
+  view.rerender(tree(false));
+  expect(screen.queryByText('R$321,99')).toBeNull();
+  expect(screen.getAllByText('R$ ••••')).toHaveLength(3);
+});
+
+it('respeita a privacidade global nos limites, nas faturas e nas suas movimentações', async () => {
+  const tree = (visible: boolean) => (
+    <ValueVisibilityProvider visible={visible}><StandaloneHarness /></ValueVisibilityProvider>
+  );
+  const view = render(tree(true));
+  expect(await screen.findByText(/R\$\s*2\.500,00/)).toBeOnTheScreen();
+  expect(await screen.findByText(/^-R\$\s*56,70$/)).toBeOnTheScreen();
+  expect(screen.getByLabelText('Limite utilizado')).toBeOnTheScreen();
+
+  view.rerender(tree(false));
+  expect(screen.queryByText(/R\$\s*\d/)).toBeNull();
+  expect(screen.queryByLabelText('Limite utilizado')).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'Fatura de Agosto' }));
+  expect(screen.getByText('Mercado Exemplo')).toBeOnTheScreen();
+  expect(screen.queryByText(/R\$\s*\d/)).toBeNull();
+
+  view.rerender(tree(true));
+  expect(screen.getByText(/^-R\$\s*150,00$/)).toBeOnTheScreen();
+});
+
 it('normaliza apenas um status ativo exato e usa o estilo lime', async () => {
   const view = await renderCardWithStatus('ATIVO');
 
@@ -55,28 +100,4 @@ it('não renderiza badge quando o status está ausente ou vazio', async () => {
     expect(screen.queryByTestId('card-status')).toBeNull();
     view.unmount();
   }
-});
-
-it('oculta a fatura simulada junto com os demais valores na Home', async () => {
-  const http = createHttpClient({ baseUrl: 'https://api.example.test' });
-  jest.spyOn(http, 'get')
-    .mockResolvedValueOnce([{ id: '1', bin: '123456' }])
-    .mockResolvedValueOnce({ faturaAtual: { gastos: [{ valor: 25 }] }, limiteDisponivel: 100 })
-    .mockResolvedValueOnce([]);
-  const ledger = { isDemo: false, open: jest.fn(), snapshot: {
-    balance: 100, invested: 0, due: 32199, card: { number: '0000', blocked: 0 },
-    keys: [], favorites: [], receipts: [], movements: [],
-  } };
-  const tree = (visible: boolean) => (
-    <HttpProvider client={http}>
-      <LedgerContext.Provider value={ledger}>
-        <ValueVisibilityProvider visible={visible}><CardsHomeEntry onPress={jest.fn()} /></ValueVisibilityProvider>
-      </LedgerContext.Provider>
-    </HttpProvider>
-  );
-  const view = render(tree(true));
-  expect(await screen.findByText('R$321,99')).toBeOnTheScreen();
-  view.rerender(tree(false));
-  expect(screen.queryByText('R$321,99')).toBeNull();
-  expect(screen.getAllByText('R$ ••••')).toHaveLength(3);
 });

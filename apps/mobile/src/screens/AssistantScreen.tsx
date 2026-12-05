@@ -1,5 +1,5 @@
 import {
-  Button, formatCurrency, interpretMessage, ScreenHeader, Text, useTheme,
+  Button, formatCurrency, interpretMessage, ScreenHeader, Text, useTheme, useValueVisibility,
 } from '@dupla4/core';
 import type { AssistantAction, AssistantReply, LedgerSnapshot, Receipt } from '@dupla4/core';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -72,6 +72,7 @@ export function AssistantScreen({
   navigation,
 }: NativeStackScreenProps<RootStackParamList, 'Assistant'>) {
   const ledger = useLedgerRepository();
+  const { visible: valuesVisible } = useValueVisibility();
   const { colors } = useTheme();
   const [messages, setMessages] = useState<Message[]>([greeting]);
   const [pending, setPending] = useState<string | null>(null);
@@ -102,7 +103,11 @@ export function AssistantScreen({
       return;
     }
 
-    const reply: AssistantReply = interpretMessage(text, ledger.snapshot);
+    const interpreted = interpretMessage(text, ledger.snapshot);
+    const revealsAmount = /\bR\$\s?[\d•]/.test(interpreted.text) || interpreted.action?.type === 'command';
+    const reply: AssistantReply = !valuesVisible && revealsAmount
+      ? { ...interpreted, text: 'Seus valores estão ocultos. Toque no olho para exibir.', action: undefined }
+      : interpreted;
     if (!ledger.repository && reply.action) {
       addMessage(createMessage('assistant', 'Sem acesso à carteira local, posso responder consultas, mas operações não ficam disponíveis.', {
         suggestions: reply.suggestions,
@@ -162,8 +167,13 @@ export function AssistantScreen({
           { backgroundColor: user ? colors.primary : colors.surface, borderColor: user ? colors.primary : colors.border },
           user && styles.userBubble,
         ]}>
-          <Text style={{ color: user ? colors.onPrimary : colors.text }}>{item.text}</Text>
-          {item.action && pending === item.id ? (
+          <Text style={{ color: user ? colors.onPrimary : colors.text }}>
+            {!valuesVisible && !user
+              && (item.action?.type === 'command' || /\bR\$\s?[\d•]/.test(item.text))
+              ? 'Seus valores estão ocultos. Toque no olho para exibir.'
+              : item.text}
+          </Text>
+          {item.action && pending === item.id && (valuesVisible || item.action.type !== 'command') ? (
             <View style={styles.confirmation}>
               <Text variant="caption" style={{ color: user ? colors.onPrimary : colors.textSecondary }}>
                 {confirmationText(item.action)}

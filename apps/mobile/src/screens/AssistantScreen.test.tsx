@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { ValueVisibilityProvider } from '@dupla4/core';
 import type { LedgerRepository } from '@dupla4/core';
 import { AssistantScreen } from './AssistantScreen';
 import { useLedgerRepository } from './LedgerProvider';
@@ -24,7 +25,7 @@ const receipt = {
   date: '2026-01-01T00:00:00.000Z',
 };
 
-function setup() {
+function setup(valuesVisible = true) {
   const repository = {
     execute: jest.fn().mockResolvedValue(receipt),
     setCardBlocked: jest.fn().mockResolvedValue(undefined),
@@ -39,7 +40,11 @@ function setup() {
     refresh,
   });
   const navigation = { goBack: jest.fn(), navigate: jest.fn() };
-  render(<AssistantScreen navigation={navigation as never} route={{ key: 'assistant', name: 'Assistant' } as never} />);
+  render(
+    <ValueVisibilityProvider visible={valuesVisible}>
+      <AssistantScreen navigation={navigation as never} route={{ key: 'assistant', name: 'Assistant' } as never} />
+    </ValueVisibilityProvider>,
+  );
   return { repository, refresh };
 }
 
@@ -63,5 +68,15 @@ it('cancels a suggested action without calling the repository', () => {
   fireEvent.press(screen.getByRole('button', { name: 'Enviar mensagem' }));
   fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
 
+  expect(repository.execute).not.toHaveBeenCalled();
+});
+
+it('replaces amount-bearing replies when global privacy is enabled', async () => {
+  const { repository } = setup(false);
+
+  fireEvent.changeText(screen.getByLabelText('Mensagem para Senior IA'), 'qual meu saldo?');
+  fireEvent.press(screen.getByRole('button', { name: 'Enviar mensagem' }));
+
+  expect(await screen.findByText('Seus valores estão ocultos. Toque no olho para exibir.')).toBeOnTheScreen();
   expect(repository.execute).not.toHaveBeenCalled();
 });
