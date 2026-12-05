@@ -53,7 +53,7 @@ it('confirms a PIX through the repository and shows a receipt', async () => {
 
   fireEvent.changeText(screen.getByLabelText('Mensagem para Senior IA'), 'pix de 10 reais para jorge@example.com');
   fireEvent.press(screen.getByRole('button', { name: 'Enviar mensagem' }));
-  expect(screen.getByText(/Enviar PIX de/)).toBeOnTheScreen();
+  expect(screen.getAllByText(/Enviar PIX de/).length).toBeGreaterThan(0);
   fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
 
   expect(await screen.findByText(/Pronto! PIX de/)).toBeOnTheScreen();

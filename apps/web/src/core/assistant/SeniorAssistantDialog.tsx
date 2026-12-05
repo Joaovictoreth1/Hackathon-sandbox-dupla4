@@ -98,18 +98,19 @@ export function SeniorAssistantDialog({ onClose }: { onClose: () => void }) {
   const [pending, setPending] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (!ledger) return null;
+  const sessionLedger = ledger;
 
   function sendMessage(value: string) {
     const text = value.trim();
     if (!text) return;
     setMessages((current) => [...current, createMessage('user', text)]);
     setInput('');
-    if (ledger.balanceCents === null) {
+    if (sessionLedger.balanceCents === null) {
       setMessages((current) => [...current, createMessage('assistant', 'Aguarde o carregamento da carteira local para consultar seus dados.')]);
       return;
     }
 
-    const result = hiddenValues(interpretMessage(text, assistantSnapshot(ledger)), ledger.valuesVisible);
+    const result = hiddenValues(interpretMessage(text, assistantSnapshot(sessionLedger)), sessionLedger.valuesVisible);
     const message = createMessage('assistant', result.text, { suggestions: result.suggestions, action: result.action });
     setMessages((current) => [...current, message]);
     if (result.action) setPending(message.id);
@@ -130,7 +131,7 @@ export function SeniorAssistantDialog({ onClose }: { onClose: () => void }) {
     const action = message.action;
     if (action.type === 'open') {
       const flow = openedFlow(action.shortcut);
-      if (flow) ledger.openFlow(flow);
+      if (flow) sessionLedger.openFlow(flow);
       else if (action.shortcut === 'digital-card') navigate('/cartoes');
       setPending(null);
       onClose();
@@ -139,12 +140,12 @@ export function SeniorAssistantDialog({ onClose }: { onClose: () => void }) {
     setBusy(true);
     try {
       if (action.type === 'command') {
-        const receipt = ledger.apply(draftFor(action.command));
-        const balance = (ledger.balanceCents ?? 0)
+        const receipt = sessionLedger.apply(draftFor(action.command));
+        const balance = (sessionLedger.balanceCents ?? 0)
           + (action.command.kind === 'redeem' || action.command.kind === 'deposit' ? receipt.cents : -receipt.cents);
         setMessages((current) => [...current, createMessage('assistant', receiptMessage(action, receipt.cents, balance))]);
       } else {
-        ledger.setCardBlocked(action.block);
+        sessionLedger.setCardBlocked(action.block);
         setMessages((current) => [...current, createMessage('assistant', `Pronto! Cartão ${action.block ? 'bloqueado' : 'desbloqueado'}.`)]);
       }
       setPending(null);
