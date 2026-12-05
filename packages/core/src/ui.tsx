@@ -538,6 +538,7 @@ function transactionIcon(category: string): string {
 
 export function TransactionList({ items }: { items: TransactionListItem[] }) {
   const { colors } = useTheme();
+  const formatAmount = useAmountFormatter();
   const groups = new Map<string, TransactionListItem[]>();
   for (const item of items) {
     const groupLabel = formatDateLong(item.data);
@@ -552,9 +553,9 @@ export function TransactionList({ items }: { items: TransactionListItem[] }) {
           {groupItems.map((item) => {
             const category = item.categoria ?? 'Movimentação';
             const isCredit = item.tipo === 'credito' || (item.tipo == null && (item.valor ?? 0) > 0);
-            const amount = item.valor === null
+            const amount = formatAmount(item.valor, (value) => value === null
               ? '—'
-              : `${isCredit ? '+' : '-'}${formatCurrency(Math.abs(item.valor))}`;
+              : `${isCredit ? '+' : '-'}${formatCurrency(Math.abs(value))}`);
             return (
               <View key={item.id}>
                 <View style={styles.transactionRow}>
@@ -583,20 +584,35 @@ export function TransactionList({ items }: { items: TransactionListItem[] }) {
   );
 }
 
-const ValueVisibilityContext = createContext(true);
+const ValueVisibilityContext = createContext({ visible: true, toggle: () => {} });
+const hiddenAmount = 'R$ ••••';
 
 export function ValueVisibilityProvider({
   visible,
   children,
 }: {
-  visible: boolean;
+  visible?: boolean;
   children: React.ReactNode;
 }) {
+  const [localVisible, setLocalVisible] = useState(true);
   return (
-    <ValueVisibilityContext.Provider value={visible}>
+    <ValueVisibilityContext.Provider value={{
+      visible: visible ?? localVisible,
+      toggle: () => setLocalVisible((current) => !current),
+    }}>
       {children}
     </ValueVisibilityContext.Provider>
   );
+}
+
+export function useValueVisibility() {
+  return useContext(ValueVisibilityContext);
+}
+
+export function useAmountFormatter() {
+  const { visible } = useValueVisibility();
+  return (value: number | null, formatter = formatCurrency) =>
+    visible ? formatter(value) : hiddenAmount;
 }
 
 export function AmountText({
@@ -615,12 +631,12 @@ export function AmountText({
   formatter?: (value: number | null) => string;
 }) {
   const { colors } = useTheme();
-  const inheritedVisibility = useContext(ValueVisibilityContext);
+  const { visible: inheritedVisibility } = useValueVisibility();
   const isVisible = visible ?? inheritedVisibility;
   return (
     <View style={styles.amountContainer}>
       <Text variant={variant} style={[{ fontVariant: ['tabular-nums'] }, style]} adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail">
-        {isVisible ? formatter(value).replace(/\u00a0/g, '') : 'R$ ••••'}
+        {isVisible ? formatter(value).replace(/\u00a0/g, '') : hiddenAmount}
       </Text>
       {onToggle ? (
         <Pressable

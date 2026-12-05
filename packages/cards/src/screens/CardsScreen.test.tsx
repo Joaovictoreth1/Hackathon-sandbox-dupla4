@@ -52,6 +52,26 @@ it('oculta a fatura simulada junto com os demais valores na Home', async () => {
   expect(screen.getAllByText('R$ ••••')).toHaveLength(3);
 });
 
+it('respeita a privacidade global nos limites, nas faturas e nas suas movimentações', async () => {
+  const tree = (visible: boolean) => (
+    <ValueVisibilityProvider visible={visible}><StandaloneHarness /></ValueVisibilityProvider>
+  );
+  const view = render(tree(true));
+  expect(await screen.findByText(/R\$\s*2\.500,00/)).toBeOnTheScreen();
+  expect(await screen.findByText(/^-R\$\s*56,70$/)).toBeOnTheScreen();
+  expect(screen.getByLabelText('Limite utilizado')).toBeOnTheScreen();
+
+  view.rerender(tree(false));
+  expect(screen.queryByText(/R\$\s*\d/)).toBeNull();
+  expect(screen.queryByLabelText('Limite utilizado')).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'Fatura de Agosto' }));
+  expect(screen.getByText('Mercado Exemplo')).toBeOnTheScreen();
+  expect(screen.queryByText(/R\$\s*\d/)).toBeNull();
+
+  view.rerender(tree(true));
+  expect(screen.getByText(/^-R\$\s*150,00$/)).toBeOnTheScreen();
+});
+
 it('normaliza apenas um status ativo exato e usa o estilo lime', async () => {
   await renderCardWithStatus('ATIVO');
 

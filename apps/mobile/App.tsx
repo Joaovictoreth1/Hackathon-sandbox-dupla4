@@ -11,7 +11,7 @@ import {
   Manrope_800ExtraBold,
 } from '@expo-google-fonts/manrope';
 import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { ThemeProvider, useTheme } from '@dupla4/core';
+import { ThemeProvider, useTheme, ValueVisibilityProvider } from '@dupla4/core';
 import type { LedgerShortcut } from '@dupla4/core';
 import { AuthProvider, useSession } from './src/auth/AuthProvider';
 import { CreateAccountScreen } from './src/screens/CreateAccountScreen';
@@ -58,28 +58,30 @@ function AppNavigator() {
     <NavigationContainer ref={navigation}>
       <LedgerProvider key={owner ?? 'no-wallet'} owner={owner} isDemo={isDemo || isRegisteredProfile}
         isRegisteredProfile={isRegisteredProfile} open={openOperation}>
-        <Stack.Navigator
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-            animation: 'fade',
-          }}
-        >
-          {token ? (
-            <>
-              <Stack.Screen name="Home" component={HomeScreen} />
-              <Stack.Screen name="Feature" component={ModuleScreen} />
-              <Stack.Screen name="Operation" component={LedgerScreen} />
-            </>
-          ) : (
-            <>
-              <Stack.Screen name="Login">
-                {({ navigation: stack }) => <LoginScreen onCreateAccount={() => stack.navigate('CreateAccount')} />}
-              </Stack.Screen>
-              <Stack.Screen name="CreateAccount" component={CreateAccountScreen} />
-            </>
-          )}
-        </Stack.Navigator>
+        <ValueVisibilityProvider>
+          <Stack.Navigator
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+              animation: 'fade',
+            }}
+          >
+            {token ? (
+              <>
+                <Stack.Screen name="Home" component={HomeScreen} />
+                <Stack.Screen name="Feature" component={ModuleScreen} />
+                <Stack.Screen name="Operation" component={LedgerScreen} />
+              </>
+            ) : (
+              <>
+                <Stack.Screen name="Login">
+                  {({ navigation: stack }) => <LoginScreen onCreateAccount={() => stack.navigate('CreateAccount')} />}
+                </Stack.Screen>
+                <Stack.Screen name="CreateAccount" component={CreateAccountScreen} />
+              </>
+            )}
+          </Stack.Navigator>
+        </ValueVisibilityProvider>
       </LedgerProvider>
     </NavigationContainer>
   );

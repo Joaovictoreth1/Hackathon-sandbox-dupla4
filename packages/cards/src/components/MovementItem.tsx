@@ -1,10 +1,12 @@
-import { colors, formatCurrency, formatDate, ListItem, Text } from '@dupla4/core';
+import { colors, formatCurrency, formatDate, ListItem, Text, useAmountFormatter } from '@dupla4/core';
 import type { CardMovement } from '../types';
 
 export function MovementItem({ movement }: { movement: CardMovement }) {
+  const formatAmount = useAmountFormatter();
   const isCredit = movement.tipo === 'credito';
   const prefix = movement.valor === null ? '' : isCredit ? '+ ' : '− ';
-  const amount = `${prefix}${formatCurrency(movement.valor !== null ? Math.abs(movement.valor) : null)}`;
+  const amount = formatAmount(movement.valor, (value) =>
+    `${prefix}${formatCurrency(value !== null ? Math.abs(value) : null)}`);
 
   return (
     <ListItem

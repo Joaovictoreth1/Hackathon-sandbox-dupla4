@@ -56,6 +56,8 @@ export {
   TextInput,
   TransactionList,
   SHORTCUTS,
+  useAmountFormatter,
+  useValueVisibility,
   ValueVisibilityProvider,
 } from './ui';
 export type { TransactionListItem } from './ui';

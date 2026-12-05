@@ -1,7 +1,7 @@
 import {
-  AmountText, Button, Card, ErrorState, FeedbackBanner, formatCurrency, formatDate,
+  AmountText, Button, Card, ErrorState, FeedbackBanner, formatDate,
   installmentAmounts, ledgerLabels, LoadingState, parseMoney, pressShortcut, readBoleto, Screen,
-  ScreenHeader, Text, TextInput, validateCommand,
+  ScreenHeader, Text, TextInput, useAmountFormatter, useValueVisibility, validateCommand,
 } from '@dupla4/core';
 import type { LedgerCommand, LedgerRepository, LedgerShortcut, LedgerSnapshot, Receipt } from '@dupla4/core';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -77,6 +77,7 @@ function Action({ shortcut, open, onDone, ...props }: ActionProps & {
 
 function InvoicePlan({ due }: { due: number }) {
   const [count, setCount] = useState(0);
+  const formatAmount = useAmountFormatter();
   return (
     <>
       <Text>Compare opções sem juros para a fatura simulada. Nenhum parcelamento será contratado.</Text>
@@ -88,7 +89,7 @@ function InvoicePlan({ due }: { due: number }) {
         <Card>
           <Text variant="h3">Resultado da simulação</Text>
           {installmentAmounts(due, count).map((cents, i) => (
-            <Text key={i}>{`Parcela ${i + 1}: ${formatCurrency(cents / 100)}`}</Text>
+            <Text key={i}>{`Parcela ${i + 1}: ${formatAmount(cents / 100)}`}</Text>
           ))}
         </Card>
       ) : null}
@@ -204,6 +205,8 @@ function MoneyFlow({ shortcut, snapshot, repository, refresh, open, onDone }: Ac
   const [confirmation, setConfirmation] = useState<{ command: LedgerCommand; detail: string; id: string }>();
   const [receipt, setReceipt] = useState<Receipt>();
   const { busy, error, run } = useMutation(refresh);
+  const formatAmount = useAmountFormatter();
+  const { visible } = useValueVisibility();
   function review() {
     const cents = parseMoney(amount);
     const command: LedgerCommand = shortcut === 'pay' ? { kind: 'pay', destination, cents }
@@ -264,8 +267,8 @@ function MoneyFlow({ shortcut, snapshot, repository, refresh, open, onDone }: Ac
       <Card>
         <Text>Saldo da carteira local</Text>
         <AmountText value={snapshot.balance / 100} variant="h2" />
-        {shortcut === 'invest' ? <Text>Aplicado em CDB simulado: {formatCurrency(snapshot.invested / 100)}. Sem rendimentos reais.</Text> : null}
-        {shortcut === 'invoice-pay' ? <Text>Restante da fatura simulada: {formatCurrency(snapshot.due / 100)}. Você pode fazer um pagamento parcial.</Text> : null}
+        {shortcut === 'invest' ? <Text>Aplicado em CDB simulado: {formatAmount(snapshot.invested / 100)}. Sem rendimentos reais.</Text> : null}
+        {shortcut === 'invoice-pay' ? <Text>Restante da fatura simulada: {formatAmount(snapshot.due / 100)}. Você pode fazer um pagamento parcial.</Text> : null}
       </Card>
       {shortcut === 'invoice-pay' ? <Button title={ledgerLabels.deposit} variant="outline" onPress={() => open('deposit')} /> : null}
       {shortcut === 'pay' ? <TextInput label="Código do boleto" accessibilityLabel="Código do boleto" value={destination} onChangeText={updateBoleto} keyboardType="number-pad" maxLength={64} /> : null}
@@ -285,7 +288,7 @@ function MoneyFlow({ shortcut, snapshot, repository, refresh, open, onDone }: Ac
         </>
       ) : null}
       {shortcut === 'invest' ? <Button title={redeem ? 'Mudar para aplicação' : 'Mudar para resgate'} variant="outline" onPress={() => setRedeem(!redeem)} /> : null}
-      <TextInput label={redeem ? 'Valor do resgate (R$)' : 'Valor (R$)'} accessibilityLabel="Valor em reais" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" maxLength={12} />
+      <TextInput label={redeem ? 'Valor do resgate (R$)' : 'Valor (R$)'} accessibilityLabel="Valor em reais" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" secureTextEntry={!visible} maxLength={12} />
       {validation ? <FeedbackBanner tone="error" message={validation} /> : null}
       <Button title="Revisar operação" onPress={review} />
     </>

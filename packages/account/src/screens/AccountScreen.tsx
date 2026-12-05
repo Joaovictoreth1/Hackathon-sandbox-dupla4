@@ -18,6 +18,8 @@ import {
   useLedger,
   useResponsiveScale,
   useTheme,
+  useValueVisibility,
+  ValueVisibilityProvider,
 } from '@dupla4/core';
 import type { ModuleNavigationProps } from '@dupla4/core';
 import { setStringAsync } from 'expo-clipboard';
@@ -116,7 +118,11 @@ function CardPressable({ children, onPress }: { children: React.ReactNode; onPre
 }
 
 export function StandaloneHarness() {
-  return <AccountView service={mockAccountService} onBack={() => undefined} onTab={() => undefined} />;
+  return (
+    <ValueVisibilityProvider>
+      <AccountView service={mockAccountService} onBack={() => undefined} onTab={() => undefined} />
+    </ValueVisibilityProvider>
+  );
 }
 
 function AccountView({
@@ -133,7 +139,7 @@ function AccountView({
   const { colors } = useTheme();
   const scale = useResponsiveScale();
   const { width } = useWindowDimensions();
-  const [balanceVisible, setBalanceVisible] = useState(true);
+  const { toggle: toggleValues } = useValueVisibility();
   const [copyFeedback, setCopyFeedback] = useState('');
   const horizontalPadding = width < 360 ? scale(24) : 24;
   const refreshAll = () => {
@@ -215,14 +221,13 @@ function AccountView({
           <AmountText
             value={ledger?.isRegisteredProfile ? (local?.balance ?? 0) / 100
               : ledger?.isDemo && local ? local.balance / 100 : account.saldo}
-            visible={balanceVisible}
-            onToggle={() => setBalanceVisible((visible) => !visible)}
+            onToggle={toggleValues}
             variant="h2"
           />
           {!ledger?.isDemo && local ? (
             <>
               <Text variant="body">Carteira simulada</Text>
-              <AmountText value={local.balance / 100} visible={balanceVisible} />
+              <AmountText value={local.balance / 100} />
             </>
           ) : null}
         </Card>

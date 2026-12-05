@@ -1,8 +1,9 @@
-import { formatCurrency, formatDate, ListItem, Text, useTheme } from '@dupla4/core';
+import { formatCurrency, formatDate, ListItem, Text, useAmountFormatter, useTheme } from '@dupla4/core';
 import type { Transaction } from '../types';
 
 export function TransactionItem({ transaction }: { transaction: Transaction }) {
   const { colors } = useTheme();
+  const formatAmount = useAmountFormatter();
   const parts = transaction.descricao.split(' - ');
   const title = transaction.categoria ?? parts[0] ?? transaction.descricao;
   const subtitle = transaction.categoria
@@ -16,7 +17,8 @@ export function TransactionItem({ transaction }: { transaction: Transaction }) {
       : transaction.tipo === 'credito'
         ? '+ '
         : '− ';
-  const amount = `${prefix}${formatCurrency(prefix && transaction.valor !== null ? Math.abs(transaction.valor) : transaction.valor)}`;
+  const amount = formatAmount(transaction.valor, (value) =>
+    `${prefix}${formatCurrency(prefix && value !== null ? Math.abs(value) : value)}`);
   return (
     <ListItem
       title={title}
