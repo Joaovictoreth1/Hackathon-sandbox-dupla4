@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ValueVisibilityProvider } from '@dupla4/core';
 import type { LedgerRepository } from '@dupla4/core';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AssistantScreen } from './AssistantScreen';
 import { useLedgerRepository } from './LedgerProvider';
 
@@ -41,9 +42,14 @@ function setup(valuesVisible = true) {
   });
   const navigation = { goBack: jest.fn(), navigate: jest.fn() };
   render(
-    <ValueVisibilityProvider visible={valuesVisible}>
-      <AssistantScreen navigation={navigation as never} route={{ key: 'assistant', name: 'Assistant' } as never} />
-    </ValueVisibilityProvider>,
+    <SafeAreaProvider initialMetrics={{
+      frame: { x: 0, y: 0, width: 360, height: 800 },
+      insets: { top: 24, right: 0, bottom: 24, left: 0 },
+    }}>
+      <ValueVisibilityProvider visible={valuesVisible}>
+        <AssistantScreen navigation={navigation as never} route={{ key: 'assistant', name: 'Assistant' } as never} />
+      </ValueVisibilityProvider>
+    </SafeAreaProvider>,
   );
   return { repository, refresh };
 }

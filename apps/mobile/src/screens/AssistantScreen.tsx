@@ -6,9 +6,10 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useRef, useState } from 'react';
 import type { ListRenderItem } from 'react-native';
 import {
-  FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View,
+  FlatList, Pressable, ScrollView, StyleSheet, TextInput, View,
 } from 'react-native';
 import type { RootStackParamList } from '../../App';
+import { LoginKeyboardAvoidingView } from './LoginKeyboardAvoidingView';
 import { useLedgerRepository } from './LedgerProvider';
 
 type Message = {
@@ -207,8 +208,8 @@ export function AssistantScreen({
   };
 
   return (
-    <KeyboardAvoidingView style={[styles.root, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <LoginKeyboardAvoidingView>
+      <View style={[styles.root, { backgroundColor: colors.background }]}>
       <ScreenHeader title="Senior IA" onBack={navigation.goBack} />
       <Text variant="caption" style={[styles.subtitle, { color: colors.textSecondary }]}>
         assistente local · funciona offline
@@ -236,7 +237,8 @@ export function AssistantScreen({
         />
         <Button title="Enviar" accessibilityLabel="Enviar mensagem" onPress={() => sendMessage()} disabled={busy} />
       </View>
-    </KeyboardAvoidingView>
+      </View>
+    </LoginKeyboardAvoidingView>
   );
 }
 
