@@ -36,6 +36,25 @@ describe('autenticação', () => {
     await expect(api.login('fixture', 'fixture')).rejects.toBeInstanceOf(ApiUnavailable);
   });
 
+  it('trata a interrupção durante a leitura do corpo como falha de rede', async () => {
+    const response = new Response(new ReadableStream({
+      pull(controller) {
+        controller.error(new TypeError('Connection closed while reading the body'));
+      },
+    }), { status: 200 });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(response);
+    const api = createBankingApi({ baseUrl, getToken: () => null, fetcher });
+
+    await expect(api.login('fixture', 'fixture')).rejects.toBeInstanceOf(ApiUnavailable);
+  });
+
+  it('mantém JSON malformado como erro de resposta, sem acionar o modo demo', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response('{invalid json}', { status: 200 }));
+    const api = createBankingApi({ baseUrl, getToken: () => 'test-token', fetcher });
+
+    await expect(api.getAccount()).rejects.toEqual(new ApiError(502, 'O serviço devolveu uma resposta inválida.'));
+  });
+
   it('não aceita URL insegura para transmissão de credenciais', () => {
     expect(normalizeBaseUrl('http://api.example.test')).toBe('');
     expect(normalizeBaseUrl('https://api.example.test/v1/')).toBe('https://api.example.test/v1');

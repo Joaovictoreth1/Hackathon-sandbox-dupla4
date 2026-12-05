@@ -61,8 +61,9 @@ export function createBankingApi({
       }
       if (!response.ok) throw new ApiError(response.status, 'Não foi possível concluir a solicitação.');
       if (response.status === 204) return null;
+      const body = await response.text();
       try {
-        return await response.json() as unknown;
+        return JSON.parse(body) as unknown;
       } catch {
         throw new ApiError(502, 'O serviço devolveu uma resposta inválida.');
       }
