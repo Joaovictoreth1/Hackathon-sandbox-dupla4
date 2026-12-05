@@ -11,7 +11,10 @@
     "typecheck": "tsc --noEmit -p packages/core/tsconfig.json && tsc --noEmit -p packages/account/tsconfig.json && tsc --noEmit -p packages/cards/tsconfig.json && tsc --noEmit -p apps/mobile/tsconfig.json",
     "test": "jest --runInBand",
     "check:boundaries": "node scripts/check-boundaries.mjs",
-    "android": "npm run android --workspace @dupla4/mobile"
+    "android": "npm run android --workspace @dupla4/mobile",
+    "export:android": "npx --workspace @dupla4/mobile expo export --platform android --output-dir dist/android",
+    "web:build": "npm run build --workspace @dupla4/web",
+    "web:test": "npm test --workspace @dupla4/web"
   },
   "devDependencies": {
     "@eslint/js": "^9.35.0",
