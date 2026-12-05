@@ -29,9 +29,7 @@ export function LoginScreen() {
   const submit = async () => {
     if (loading) return;
     setAuthError('');
-    const digits = cpf.replace(/\D/g, '');
-    const allowsSandboxDigits = appConfig.useMocks || appConfig.baseUrl.includes('sandbox');
-    if (!isValidCpf(cpf) && !(allowsSandboxDigits && digits.length === 11)) {
+    if (!isValidCpf(cpf)) {
       setCpfError(loginDesign.invalidCpf);
       return;
     }

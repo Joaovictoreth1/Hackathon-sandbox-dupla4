@@ -1,0 +1,43 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { Login } from './Login';
+
+let host: HTMLDivElement;
+let root: ReturnType<typeof createRoot>;
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  host = document.body.appendChild(document.createElement('div'));
+  root = createRoot(host);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+async function fillLogin(cpf: string, onLogin: (cpf: string, password: string) => Promise<void>) {
+  await act(async () => root.render(
+    <Login mode="api" canUseApi notice="" onLogin={onLogin} onDemo={vi.fn()} onModeChange={vi.fn()} />,
+  ));
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+  await act(async () => {
+    for (const [id, value] of [['cpf', cpf], ['senha', 'test-password']]) {
+      const input = host.querySelector<HTMLInputElement>(`#${id}`)!;
+      setValue.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  });
+  await act(async () => host.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
+}
+
+it.each(['000.000.000-00', '529.982.247-24'])('recusa o CPF %s antes da autenticação', async (cpf) => {
+  const onLogin = vi.fn();
+  await fillLogin(cpf, onLogin);
+
+  expect(host.querySelector('#cpf-error')?.textContent).toBe('CPF inválido');
+  expect(onLogin).not.toHaveBeenCalled();
+});

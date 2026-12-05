@@ -109,3 +109,23 @@ it('alterna a visibilidade da senha e recusa CPF inválido antes da rede', async
   expect(screen.getByText('CPF inválido')).toBeOnTheScreen();
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it.each([
+  ['000.000.000-00', false],
+  ['529.982.247-24', false],
+  ['000.000.000-00', true],
+  ['529.982.247-24', true],
+] as const)('recusa o CPF %s no sandbox ou na demonstração (demo=%s)', async (cpf, useMocks) => {
+  appConfig.baseUrl = 'https://sandbox.example.test';
+  appConfig.useMocks = useMocks;
+  const fetch = jest.spyOn(globalThis, 'fetch');
+  await renderAsync(<AuthProvider><SessionGate /></AuthProvider>);
+
+  fireEvent.changeText(screen.getByLabelText('CPF'), cpf);
+  fireEvent.changeText(screen.getByLabelText('Senha'), '123456');
+  fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+
+  expect(screen.getByText('CPF inválido')).toBeOnTheScreen();
+  expect(fetch).not.toHaveBeenCalled();
+  expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+});

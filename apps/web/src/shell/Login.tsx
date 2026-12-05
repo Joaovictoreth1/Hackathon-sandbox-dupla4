@@ -5,7 +5,7 @@ import { loginDesign } from '../../../../packages/core-design-system/tokens';
 import type { Mode } from '../core/contracts';
 import { Alert, Button, Input } from '../core/design-system/ui';
 import { ApiError } from '../core/network/client';
-import { cpfDigits, maskCpf } from './cpf';
+import { isValidCpf, maskCpf } from './cpf';
 
 interface LoginProps {
   mode: Mode;
@@ -29,7 +29,7 @@ export function Login({ mode, canUseApi, notice, onLogin, onDemo, onModeChange }
     event.preventDefault();
     if (busy) return;
     setError('');
-    const validCpf = cpfDigits(cpf).length === 11;
+    const validCpf = isValidCpf(cpf);
     setCpfError(!validCpf);
     if (!validCpf) return;
     if (!password) return setError('Informe sua senha.');

@@ -242,7 +242,7 @@ Para testes offline ou demonstração sem rede, defina `EXPO_PUBLIC_USE_MOCKS=tr
 
 | Campo | Valor de Teste (Mock) |
 | --- | --- |
-| **CPF** | `000.000.000-00` |
+| **CPF** | `529.982.247-25` |
 | **Senha** | `123456` |
 | **Conta Mock (`contaId`)** | `conta-1` (Conta `123456-7` · Titular `Bruno Gomes` · Saldo `R$ 1.500,00`) |
 | **Cartão Mock (`cardId`)** | `1` (Skala · Final `3456` · Limite Total `R$ 2.000,00` · Disponível `R$ 1.200,00`) |
@@ -409,10 +409,10 @@ Roteiro objetivo de validação para a banca avaliadora:
 1. **Splash Screen:**
    - Abra o aplicativo e observe a exibição da tela inicial (`Dupla4` + indicador de carregamento) durante a restauração da sessão local (`SecureStore`) antes do redirecionamento automático.
 2. **Login (validação, loading, erro e sucesso):**
-   - Teste um CPF inválido → verifique a mensagem `"Informe um CPF válido."`.
-   - Informe `000.000.000-00` sem senha → verifique `"Informe sua senha."`.
-   - Informe `000.000.000-00` e uma senha incorreta → clique em **Mostrar senha / Ocultar senha**, envie e verifique o erro `"CPF ou senha inválidos."` sem bloquear nova tentativa.
-   - Informe `000.000.000-00` e senha `123456` → observe o indicador de carregamento no botão e a transição para a Home.
+   - Teste `000.000.000-00` ou `529.982.247-24` → verifique a mensagem `"CPF inválido"` sem chamada à API.
+   - Informe `529.982.247-25` sem senha → verifique `"Informe sua senha para continuar."` no Android.
+   - No modo demo do Android, informe `529.982.247-25` e uma senha incorreta → clique em **Mostrar senha / Ocultar senha**, envie e verifique o erro `"CPF ou Senha invávlidos"` sem bloquear nova tentativa.
+   - No modo demo do Android, informe `529.982.247-25` e senha `123456` → observe a transição para a Home.
 3. **Home:**
    - Confirme a saudação com o nome do usuário da sessão, os cards de destaque e os atalhos **Minha Conta** e **Meus Cartões**.
    - *(Teste bônus de modularização)* Altere `EXPO_PUBLIC_ENABLED_MODULES=account` em `apps/mobile/.env`, reinicie o Metro e verifique que **Meus Cartões** aparece sinalizado como indisponível enquanto **Minha Conta** continua funcionando normalmente.
