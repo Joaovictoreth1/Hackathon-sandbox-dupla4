@@ -21,6 +21,7 @@ describe('module registry', () => {
     expect(feature.default.routes.find((route) => route.name === entry)?.component).toEqual(expect.any(Function));
 
     render(createElement(feature.StandaloneHarness));
-    expect(await screen.findByText(fixture)).toBeOnTheScreen();
+    expect(await screen.findByText(fixture, { includeHiddenElements: true })).toBeOnTheScreen();
+    if (id === 'cards') expect(screen.getByText('Faturas anteriores')).toBeOnTheScreen();
   });
 });

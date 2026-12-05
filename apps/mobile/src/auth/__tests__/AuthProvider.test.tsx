@@ -77,3 +77,17 @@ it('não inicia uma sessão quando o servidor não devolve um token', async () =
   expect(await screen.findByText('Não foi possível iniciar sua sessão.')).toBeOnTheScreen();
   expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
 });
+
+it('alterna a visibilidade da senha e recusa CPF inválido antes da rede', async () => {
+  const fetch = jest.spyOn(globalThis, 'fetch');
+  render(<AuthProvider><SessionGate /></AuthProvider>);
+  const password = await screen.findByPlaceholderText('Senha');
+  expect(password.props.secureTextEntry).toBe(true);
+  fireEvent.press(screen.getByRole('button', { name: 'Mostrar senha' }));
+  expect(screen.getByPlaceholderText('Senha').props.secureTextEntry).toBe(false);
+  fireEvent.press(screen.getByRole('button', { name: 'Ocultar senha' }));
+  expect(screen.getByPlaceholderText('Senha').props.secureTextEntry).toBe(true);
+  fireEvent.press(screen.getByRole('button', { name: 'Acessar minha conta' }));
+  expect(screen.getByText('Informe um CPF válido.')).toBeOnTheScreen();
+  expect(fetch).not.toHaveBeenCalled();
+});

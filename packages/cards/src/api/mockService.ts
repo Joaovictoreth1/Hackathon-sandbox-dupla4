@@ -10,6 +10,11 @@ const cards: BankCard[] = [
     limiteTotal: 8000,
     limiteDisponivel: 6120.5,
     vencimento: '2025-11-18',
+    faturaAtual: 1879.5,
+    faturasAnteriores: [
+      { id: 'invoice-oct', data: '2025-10-18', valor: 1420.8 },
+      { id: 'invoice-sep', data: '2025-09-18', valor: 980 },
+    ],
   },
 ];
 

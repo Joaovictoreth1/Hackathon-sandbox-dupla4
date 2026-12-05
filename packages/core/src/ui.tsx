@@ -7,6 +7,7 @@ import {
   Text as NativeText,
   TextInput as NativeTextInput,
   View,
+  type TextProps,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
@@ -15,7 +16,7 @@ import { colors, spacing, typography } from './theme';
 export function Screen({ children, scroll = false }: { children: React.ReactNode; scroll?: boolean }) {
   const content = <View style={styles.screenContent}>{children}</View>;
   return scroll ? (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.screenScroll}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.screen} contentContainerStyle={styles.screenScroll}>
       {content}
     </ScrollView>
   ) : (
@@ -27,12 +28,13 @@ export function Text({
   children,
   variant = 'body',
   style,
+  ...props
 }: {
   children: React.ReactNode;
   variant?: 'title' | 'heading' | 'body' | 'caption';
-  style?: object;
-}) {
-  return <NativeText style={[styles[variant], style]}>{children}</NativeText>;
+  style?: TextProps['style'];
+} & Pick<TextProps, 'adjustsFontSizeToFit' | 'numberOfLines' | 'accessibilityLiveRegion'>) {
+  return <NativeText {...props} style={[styles[variant], style]}>{children}</NativeText>;
 }
 
 export function Button({
@@ -51,6 +53,8 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ busy: loading }}
       disabled={disabled || loading}
       onPress={onPress}
       style={[styles.button, variant === 'secondary' && styles.buttonSecondary, (disabled || loading) && styles.disabled]}
@@ -103,7 +107,13 @@ export function ListItem({
         <Text>{title}</Text>
         {subtitle ? <Text variant="caption" style={styles.muted}>{subtitle}</Text> : null}
       </View>
-      {typeof trailing === 'string' || typeof trailing === 'number' ? <Text>{trailing}</Text> : trailing}
+      {trailing != null ? (
+        <View style={styles.listTrailing}>
+          {typeof trailing === 'string' || typeof trailing === 'number'
+            ? <Text adjustsFontSizeToFit numberOfLines={1}>{trailing}</Text>
+            : trailing}
+        </View>
+      ) : null}
     </View>
   );
   return onPress ? <Pressable onPress={onPress}>{content}</Pressable> : content;
@@ -159,6 +169,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 18, padding: spacing.md, backgroundColor: colors.surface, gap: spacing.sm, borderWidth: 1, borderColor: colors.border },
   listItem: { minHeight: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   listCopy: { flex: 1, gap: spacing.xs },
+  listTrailing: { maxWidth: '55%', alignItems: 'flex-end' },
   muted: { color: colors.muted },
   state: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.lg },
   shortcutGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

@@ -8,7 +8,7 @@ export function TransactionItem({ transaction }: { transaction: Transaction }) {
     <ListItem
       title={transaction.descricao}
       subtitle={formatDate(transaction.data)}
-      trailing={<Text style={{ color: transaction.tipo === 'credito' ? '#18794E' : '#17211F' }}>{amount}</Text>}
+      trailing={<Text adjustsFontSizeToFit numberOfLines={1} style={{ color: transaction.tipo === 'credito' ? '#18794E' : '#17211F' }}>{amount}</Text>}
     />
   );
 }

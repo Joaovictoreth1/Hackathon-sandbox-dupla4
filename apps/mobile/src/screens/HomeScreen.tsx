@@ -13,9 +13,9 @@ export function HomeScreen() {
   return (
     <Screen scroll>
       <View style={styles.topBar}>
-        <View>
+        <View style={styles.greeting}>
           <Text variant="caption">Bem-vindo(a),</Text>
-          <Text variant="heading">{user?.name ?? 'Olá!'}</Text>
+          <Text variant="heading" adjustsFontSizeToFit numberOfLines={2}>{user?.name ?? 'Olá!'}</Text>
         </View>
         <Pressable onPress={() => void signOut()}><Text style={styles.signOut}>Sair</Text></Pressable>
       </View>
@@ -53,6 +53,7 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  greeting: { flex: 1, marginRight: 16 },
   signOut: { color: colors.primary, fontWeight: '700' },
   welcome: { backgroundColor: colors.primary, padding: 24, minHeight: 170, justifyContent: 'center' },
   welcomeCaption: { color: '#CDE3D8', letterSpacing: 1 },
