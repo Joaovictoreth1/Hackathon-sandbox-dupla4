@@ -57,6 +57,7 @@ export function Login({ mode, canUseApi, notice, onLogin, onDemo, onModeChange }
             {notice ? <Alert message={notice} /> : null}
             {mode === 'api' ? (
               <form onSubmit={(event) => void submit(event)} className="space-y-6" noValidate>
+                {error ? <Alert message={error} /> : null}
                 <div>
                   <Input id="cpf" label={loginDesign.cpf} value={cpf} onChange={(event) => { setCpf(maskCpf(event.target.value)); setCpfError(false); setError(''); }}
                     aria-invalid={cpfError} aria-describedby={cpfError ? 'cpf-error' : undefined}
@@ -71,7 +72,6 @@ export function Login({ mode, canUseApi, notice, onLogin, onDemo, onModeChange }
                   </button>
                 </Input>
                 <button type="button" onClick={() => setHelpVisible((value) => !value)} className="min-h-11 text-base font-semibold text-[var(--figma-link)]">{loginDesign.forgot}</button>
-                {error ? <Alert message={error} /> : null}
                 <div className="grid gap-2">
                   <Button type="submit" busy={busy}>{loginDesign.submit}</Button>
                   <Button kind="secondary" aria-expanded={helpVisible} onClick={() => setHelpVisible((value) => !value)}>{loginDesign.help}</Button>

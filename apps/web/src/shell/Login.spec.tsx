@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { ApiError } from '../core/network/client';
 import { Login } from './Login';
 
 let host: HTMLDivElement;
@@ -40,4 +41,15 @@ it.each(['000.000.000-00', '529.982.247-24'])('recusa o CPF %s antes da autentic
 
   expect(host.querySelector('#cpf-error')?.textContent).toBe('CPF inválido');
   expect(onLogin).not.toHaveBeenCalled();
+});
+
+it('exibe o banner de credenciais inválidas antes do campo CPF', async () => {
+  const onLogin = vi.fn().mockRejectedValue(new ApiError(401, 'Unauthorized'));
+  await fillLogin('52998224725', onLogin);
+
+  expect(onLogin).toHaveBeenCalledWith('529.982.247-25', 'test-password');
+  const alert = host.querySelector('[role="alert"]')!;
+  const cpf = host.querySelector('#cpf')!;
+  expect(alert.textContent).toBe('CPF ou Senha invávlidos');
+  expect(alert.compareDocumentPosition(cpf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
