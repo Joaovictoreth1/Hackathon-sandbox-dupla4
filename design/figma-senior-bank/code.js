@@ -232,7 +232,7 @@ function orbit(parent, diameter, x, y) {
     ring.resize(size, size);
     ring.x = ring.y = (diameter - size) / 2;
     ring.fills = [];
-    ring.strokes = [{ ...solid('onPrimary'), opacity: 0.34 }];
+    ring.strokes = [{ ...solid('primary'), opacity: 0.34 }];
     art.appendChild(ring);
   }
   parent.insertChild(0, art);
@@ -327,7 +327,7 @@ function login(shell, web, error) {
     orbit(hero, 412, 334, 376);
     const headline = column(hero, 'Mensagem editorial', 620, 20);
     text(headline, 'SEU DINHEIRO, SEU RITMO', 'label', 'accent');
-    text(headline, 'Menos\nruído.\nMais\nclareza.', 'editorial', 'onPrimary');
+    text(headline, 'Menos\nruído.\nMais\nclareza.', 'editorial', 'ink');
     text(headline, 'Sua conta, seus cartões e o que\nimporta, no mesmo lugar.', 'body', 'accent');
   }
   partners(hero, 205);
@@ -410,8 +410,8 @@ function home(shell, web, hidden) {
     text(hero, '✦  VISÃO GERAL', 'label', 'accent');
   }
   else brand(hero, 226, false);
-  text(hero, web ? 'Olá, Bruno.' : 'Olá, Bruno', web ? 'webTitle' : 'androidTitle', 'onPrimary');
-  text(hero, web ? 'Seu saldo e sua fatura, juntos para facilitar o dia.' : 'Que bom te ver por aqui.', 'body', 'onPrimary');
+  text(hero, web ? 'Olá, Bruno.' : 'Olá, Bruno', web ? 'webTitle' : 'androidTitle', 'ink');
+  text(hero, web ? 'Seu saldo e sua fatura, juntos para facilitar o dia.' : 'Que bom te ver por aqui.', 'body', 'ink');
   const toggle = button(hero, hidden ? 'Mostrar valores' : 'Ocultar valores', 151, false);
   if (web) {
     toggle.layoutPositioning = 'ABSOLUTE';
@@ -491,12 +491,12 @@ function cards(shell, web) {
   const tileWidth = web ? (width - 20) / 2 : width;
   const card = panel(grid, 'Cartão Skala', tileWidth, 'night', 20, 14);
   const top = spaceBetween(row(card, 'Bandeira e status', tileWidth - 40));
-  text(top, 'Skala', 'label', 'onPrimary');
+  text(top, 'Skala', 'label', 'ink');
   text(top, 'Ativo', 'label', 'accent');
-  text(card, '••••  ••••  ••••  3456', 'section', 'onPrimary');
+  text(card, '••••  ••••  ••••  3456', 'section', 'ink');
   const bottom = spaceBetween(row(card, 'Titular e validade', tileWidth - 40));
-  text(bottom, 'Bruno Gomes · Skala Ltda', 'body', 'onPrimary');
-  text(bottom, 'Validade 10/29', 'caption', 'onPrimary');
+  text(bottom, 'Bruno Gomes · Skala Ltda', 'body', 'ink');
+  text(bottom, 'Validade 10/29', 'caption', 'ink');
   const invoice = panel(grid, 'Fatura e limites', tileWidth);
   text(invoice, 'Fatura atual (Setembro)', 'body', 'muted');
   text(invoice, 'R$ 259,90', 'value');
