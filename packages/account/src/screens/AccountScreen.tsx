@@ -76,18 +76,18 @@ export function AccountHomeEntry({ onPress }: { onPress: () => void }) {
     <CardPressable onPress={onPress}>
       <View style={styles.homeEntryTitle}>
         <Icon name="account-balance-wallet" size={18} color={colors.onPrimarySoft} />
-        <Text variant="bodyBold" style={styles.homeEntryTitleText}>Conta corrente</Text>
+        <Text variant="label" style={styles.homeEntryTitleText}>Conta corrente</Text>
         <Icon name="chevron-right" color={colors.onPrimarySoft} />
       </View>
       <View style={styles.homeEntryBalance}>
         <View style={styles.homeEntryAmount}>
-          <Text variant="body">Saldo</Text>
+          <Text variant="label">Saldo</Text>
           <AmountText value={account.saldo} variant="h2" />
         </View>
       </View>
       <View style={[styles.homeEntryDivider, { backgroundColor: colors.accentLine }]} />
       <View style={styles.homeEntryLimit}>
-        <Text variant="body">Limite disponível</Text>
+        <Text variant="label">Limite disponível</Text>
         <AmountText
           value={account.limiteDisponivel ?? null}
           variant="bodyLgBold"
@@ -131,7 +131,7 @@ function AccountView({
   const copyAccount = async () => {
     try {
       const copied = await setStringAsync(`Agência: ${account?.agencia ?? ''} · Conta: ${account?.numero ?? ''}`);
-      setCopyFeedback(copied ? 'Agência e conta copiadas.' : 'Não foi possível copiar os dados da conta.');
+      setCopyFeedback(copied ? '✓ Agência e conta copiadas.' : 'Não foi possível copiar os dados da conta.');
     } catch {
       setCopyFeedback('Não foi possível copiar os dados da conta.');
     }
@@ -165,7 +165,7 @@ function AccountView({
         {error ? <ErrorState message={error} onRetry={refresh} /> : null}
         <View style={styles.accountNumber}>
           <View style={styles.accountIdentity}>
-            <Text variant="body">Conta corrente</Text>
+            <Text variant="label">Conta corrente</Text>
             <Text variant="bodyLgBold" adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail">{account.numero}</Text>
           </View>
           <View style={styles.accountActions}>
@@ -187,11 +187,17 @@ function AccountView({
           </View>
         </View>
         {copyFeedback ? (
-          <Text variant="caption" accessibilityLiveRegion="polite">{copyFeedback}</Text>
+          <Text
+            variant="bodyBold"
+            accessibilityLiveRegion="polite"
+            style={{ color: copyFeedback.startsWith('Não') ? colors.danger : colors.primary }}
+          >
+            {copyFeedback}
+          </Text>
         ) : null}
 
         <Card style={styles.balanceCard}>
-          <Text variant="body">Saldo da conta</Text>
+          <Text variant="label">Saldo da conta</Text>
           <AmountText
             value={account.saldo}
             visible={balanceVisible}
@@ -201,11 +207,11 @@ function AccountView({
         </Card>
 
         <View style={styles.shortcutSection}>
-          <Text variant="bodyBold">Atalhos</Text>
+          <Text variant="label">Atalhos</Text>
           <ShortcutBar />
         </View>
 
-        <Text variant="h3" style={styles.transactionsTitle}>Lançamentos</Text>
+        <Text variant="label" style={styles.transactionsTitle}>Lançamentos</Text>
         {transactionsState.error ? (
           <ErrorState message={transactionsState.error} onRetry={transactionsState.refresh} />
         ) : transactionsState.loading ? (

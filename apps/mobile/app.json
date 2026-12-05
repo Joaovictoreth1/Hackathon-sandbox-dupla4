@@ -4,7 +4,11 @@
     "slug": "dupla4-banking",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#151A18",
+    "splash": {
+      "backgroundColor": "#151A18"
+    },
     "scheme": "dupla4banking",
     "android": {
       "package": "br.com.dupla4.digitalbanking",
@@ -12,7 +16,8 @@
       "softwareKeyboardLayoutMode": "resize"
     },
     "androidStatusBar": {
-      "barStyle": "dark-content",
+      "barStyle": "light-content",
+      "backgroundColor": "#151A18",
       "translucent": true
     },
     "plugins": [

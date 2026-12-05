@@ -14,7 +14,7 @@ export function MovementItem({ movement }: { movement: CardMovement }) {
         <Text
           adjustsFontSizeToFit
           numberOfLines={1}
-          style={{ color: isCredit ? colors.success : colors.text, fontWeight: '700' }}
+          style={{ color: isCredit ? colors.success : colors.text, fontFamily: 'Manrope_700Bold', fontVariant: ['tabular-nums'] }}
         >
           {amount}
         </Text>

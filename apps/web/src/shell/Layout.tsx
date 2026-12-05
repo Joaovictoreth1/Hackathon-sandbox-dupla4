@@ -22,9 +22,9 @@ export function Layout({ session, notice, canUseApi, signOut, toggleMode }: {
           <Brand />
           <button type="button" onClick={signOut} className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20 lg:hidden" aria-label="Sair"><LogOut size={19} aria-hidden="true" /></button>
         </div>
-        <nav aria-label="Menu principal" className="main-nav senior-glass mobile-safe-bottom fixed inset-x-2 bottom-1 z-10 grid grid-cols-3 gap-1 rounded-[1.35rem] border border-line p-1.5 text-ink shadow-lg lg:static lg:mx-4 lg:mt-9 lg:flex lg:flex-col lg:border-white/15 lg:bg-transparent lg:p-1 lg:text-on-primary lg:shadow-none">
+        <nav aria-label="Menu principal" className="main-nav senior-glass mobile-safe-bottom fixed inset-x-2 bottom-1 z-10 grid grid-cols-3 gap-1 rounded-[1.35rem] border border-line p-1.5 text-ink shadow-lg lg:static lg:mx-4 lg:mt-9 lg:flex lg:flex-col lg:border-white/15 lg:bg-transparent lg:p-1 lg:text-ink lg:shadow-none">
           {links.map(({ to, label, icon: Icon }) => (
-            <NavLink to={to} key={to} end={to === '/'} className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center text-xs font-bold transition hover:bg-soft hover:text-brand lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-sm">
+            <NavLink to={to} key={to} end={to === '/'} className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center text-xs font-bold transition hover:bg-soft hover:text-primary lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-sm">
               <Icon size={20} aria-hidden="true" />{label}
             </NavLink>
           ))}

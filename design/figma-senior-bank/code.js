@@ -1,26 +1,33 @@
 /* global figma */
 
 const palette = {
-  "canvas": "#f8f4ed",
-  "surface": "#fffdf8",
-  "ink": "#251d2d",
-  "muted": "#655968",
-  "brand": "#533681",
-  "primary": "#36224d",
-  "onPrimary": "#fffaf4",
-  "line": "#ded3cb",
-  "soft": "#eee5f8",
-  "accent": "#ead9ff",
-  "peach": "#ffdac6",
-  "mint": "#e3f1e7",
-  "danger": "#8a2838",
-  "dangerSoft": "#fde8e8",
-  "positive": "#255b46",
-  "night": "#2c2038",
-  "nightEnd": "#62477a",
-  "warm": "#f7e5fa",
-  "warmEnd": "#ffdbc8",
-  "mintEnd": "#d5ebdf"
+  "canvas": "#151A18",
+  "surface": "#1C2320",
+  "soft": "#222B27",
+  "line": "#2E3A34",
+  "lineTranslucent": "rgba(255,255,255,0.12)",
+  "ink": "#FFFFFF",
+  "muted": "#A9B6AC",
+  "subtle": "#C9D1CC",
+  "primary": "#D5FC65",
+  "brand": "#D5FC65",
+  "accent": "#D5FC65",
+  "onPrimary": "#151A18",
+  "peach": "#D5FC65",
+  "positive": "#4ADE80",
+  "mint": "#1E2A22",
+  "mintEnd": "#222B27",
+  "danger": "#F87171",
+  "dangerSoft": "#2D1618",
+  "dangerBorder": "#EF4444",
+  "frozen": "#64748B",
+  "inputBorder": "#7E8C77",
+  "night": "#1C2320",
+  "nightEnd": "#26332D",
+  "warm": "#1C2320",
+  "warmEnd": "#222B27",
+  "cardStart": "#1C2320",
+  "cardEnd": "#26332D"
 };
 const copy = {
   "title": "Bem-vindo!",
@@ -75,13 +82,19 @@ async function load(family, style) {
 }
 
 function rgb(hex) {
+  const match = hex.match(/^rgba?\(([^)]+)\)$/i);
+  if (match) {
+    const [red, green, blue, alpha = 1] = match[1].split(',').map(Number);
+    return { r: red / 255, g: green / 255, b: blue / 255, a: alpha };
+  }
   const value = parseInt(hex.slice(1), 16);
-  return { r: (value >> 16) / 255, g: ((value >> 8) & 255) / 255, b: (value & 255) / 255 };
+  return { r: (value >> 16) / 255, g: ((value >> 8) & 255) / 255, b: (value & 255) / 255, a: 1 };
 }
 
 /** @returns {SolidPaint} */
 function solid(key) {
-  return { type: 'SOLID', color: rgb(palette[key]) };
+  const { a, ...color } = rgb(palette[key]);
+  return { type: 'SOLID', color, opacity: a };
 }
 
 /** @returns {GradientPaint} */
@@ -89,7 +102,7 @@ function gradient(start, end) {
   return {
     type: 'GRADIENT_LINEAR',
     gradientTransform: [[0.75, 0.25, 0], [-0.25, 0.75, 0.25]],
-    gradientStops: [start, end].map((key, position) => ({ position, color: { ...rgb(palette[key]), a: 1 } })),
+    gradientStops: [start, end].map((key, position) => ({ position, color: rgb(palette[key]) })),
   };
 }
 
@@ -197,13 +210,13 @@ function brand(parent, width, web) {
   corners(badge, 13, 5);
   badge.fills = [solid('peach')];
   if (web) {
-    const icon = figma.createNodeFromSvg('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#36224d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m3-11 5 7h-5M9 6l-5 7h5m-6 3h18l-3 4H6l-3-4z"/></svg>');
+    const icon = figma.createNodeFromSvg('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#151A18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m3-11 5 7h-5M9 6l-5 7h5m-6 3h18l-3 4H6l-3-4z"/></svg>');
     icon.name = 'Veleiro';
     badge.appendChild(icon);
   } else {
-    text(badge, 'S', 'label', 'primary');
+    text(badge, 'S', 'label', 'onPrimary');
   }
-  text(bar, web && width < 210 ? 'Senior\nBank' : 'Senior Bank', web ? 'webBrand' : 'androidBrand', 'onPrimary');
+  text(bar, web && width < 210 ? 'Senior\nBank' : 'Senior Bank', web ? 'webBrand' : 'androidBrand', 'ink');
 }
 
 function orbit(parent, diameter, x, y) {
@@ -219,7 +232,7 @@ function orbit(parent, diameter, x, y) {
     ring.resize(size, size);
     ring.x = ring.y = (diameter - size) / 2;
     ring.fills = [];
-    ring.strokes = [{ ...solid('onPrimary'), opacity: 0.34 }];
+    ring.strokes = [{ ...solid('primary'), opacity: 0.34 }];
     art.appendChild(ring);
   }
   parent.insertChild(0, art);
@@ -314,7 +327,7 @@ function login(shell, web, error) {
     orbit(hero, 412, 334, 376);
     const headline = column(hero, 'Mensagem editorial', 620, 20);
     text(headline, 'SEU DINHEIRO, SEU RITMO', 'label', 'accent');
-    text(headline, 'Menos\nruído.\nMais\nclareza.', 'editorial', 'onPrimary');
+    text(headline, 'Menos\nruído.\nMais\nclareza.', 'editorial', 'ink');
     text(headline, 'Sua conta, seus cartões e o que\nimporta, no mesmo lugar.', 'body', 'accent');
   }
   partners(hero, 205);
@@ -397,8 +410,8 @@ function home(shell, web, hidden) {
     text(hero, '✦  VISÃO GERAL', 'label', 'accent');
   }
   else brand(hero, 226, false);
-  text(hero, web ? 'Olá, Bruno.' : 'Olá, Bruno', web ? 'webTitle' : 'androidTitle', 'onPrimary');
-  text(hero, web ? 'Seu saldo e sua fatura, juntos para facilitar o dia.' : 'Que bom te ver por aqui.', 'body', 'onPrimary');
+  text(hero, web ? 'Olá, Bruno.' : 'Olá, Bruno', web ? 'webTitle' : 'androidTitle', 'ink');
+  text(hero, web ? 'Seu saldo e sua fatura, juntos para facilitar o dia.' : 'Que bom te ver por aqui.', 'body', 'ink');
   const toggle = button(hero, hidden ? 'Mostrar valores' : 'Ocultar valores', 151, false);
   if (web) {
     toggle.layoutPositioning = 'ABSOLUTE';
@@ -478,12 +491,12 @@ function cards(shell, web) {
   const tileWidth = web ? (width - 20) / 2 : width;
   const card = panel(grid, 'Cartão Skala', tileWidth, 'night', 20, 14);
   const top = spaceBetween(row(card, 'Bandeira e status', tileWidth - 40));
-  text(top, 'Skala', 'label', 'onPrimary');
+  text(top, 'Skala', 'label', 'ink');
   text(top, 'Ativo', 'label', 'accent');
-  text(card, '••••  ••••  ••••  3456', 'section', 'onPrimary');
+  text(card, '••••  ••••  ••••  3456', 'section', 'ink');
   const bottom = spaceBetween(row(card, 'Titular e validade', tileWidth - 40));
-  text(bottom, 'Bruno Gomes · Skala Ltda', 'body', 'onPrimary');
-  text(bottom, 'Validade 10/29', 'caption', 'onPrimary');
+  text(bottom, 'Bruno Gomes · Skala Ltda', 'body', 'ink');
+  text(bottom, 'Validade 10/29', 'caption', 'ink');
   const invoice = panel(grid, 'Fatura e limites', tileWidth);
   text(invoice, 'Fatura atual (Setembro)', 'body', 'muted');
   text(invoice, 'R$ 259,90', 'value');
@@ -615,7 +628,7 @@ async function platform(page, web) {
 
 async function main() {
   [font.webBody, font.webBold, font.webDisplay, font.androidBold] = await Promise.all([
-    load('Manrope', 'Regular'), load('Manrope', 'Bold'), load('Space Grotesk', 'Bold'), load('Roboto', 'Bold'),
+    load('Manrope', 'Regular'), load('Manrope', 'Bold'), load('Manrope', 'Bold'), load('Roboto', 'Bold'),
   ]);
   for (const logo of logos) logo[1] = figma.createImage(figma.base64Decode(logo[1])).hash;
   for (const key of Object.keys(palette)) {

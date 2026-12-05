@@ -28,7 +28,8 @@ export function TransactionItem({ transaction }: { transaction: Transaction }) {
           ellipsizeMode="tail"
           style={{
             color: transaction.tipo === 'credito' ? colors.success : colors.text,
-            fontWeight: '700',
+            fontFamily: 'Manrope_700Bold',
+            fontVariant: ['tabular-nums'],
           }}
         >
           {amount}

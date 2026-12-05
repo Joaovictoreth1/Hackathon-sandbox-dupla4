@@ -106,7 +106,7 @@ export function CardsHomeEntry({ onPress }: { onPress: () => void }) {
         </View>
       </Pressable>
       <View style={styles.homeInvoice}>
-        <Text variant="body">Fatura aberta</Text>
+        <Text variant="label">Fatura aberta</Text>
         <AmountText value={summary.faturaAtual} variant="h2" />
         <Text variant="body">Anuidade Bonificada</Text>
       </View>
@@ -124,7 +124,7 @@ export function CardsHomeEntry({ onPress }: { onPress: () => void }) {
         />
       </View>
       <View style={styles.homeLimit}>
-        <Text variant="body">Limite disponível</Text>
+        <Text variant="label">Limite disponível</Text>
         <AmountText
           value={summary.limiteDisponivel}
           variant="body"
@@ -210,8 +210,16 @@ function CardsView({
 
 function CardHero({ card, width }: { card: BankCard; width: number }) {
   const { colors } = useTheme();
+  const raw = card.status?.trim() ?? '';
+  const active = /^(ativo|ativado|active)$/i.test(raw);
+  const label = active ? 'Ativo' : raw;
   return (
-    <Card style={[styles.cardHero, { width, backgroundColor: colors.primary }]}>
+    <Card style={[styles.cardHero, {
+      width,
+      backgroundColor: colors.cardStart,
+      experimental_backgroundImage: `linear-gradient(135deg, ${colors.cardStart}, ${colors.cardEnd})`,
+    } as never]}>
+      <View style={[styles.accentStripe, { backgroundColor: colors.primary }]} />
       <View style={styles.cardHeroTop}>
         <Image
           source={require('../../assets/portal-logo-white.png')}
@@ -225,15 +233,26 @@ function CardHero({ card, width }: { card: BankCard; width: number }) {
       </View>
       <View style={styles.cardHolderRow}>
         <View style={styles.cardHolder}>
-          <Text variant="body" style={styles.cardWhite}>Nome</Text>
-          <Text variant="h2" adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail" style={styles.cardWhite}>
+          <Text variant="body" style={{ color: colors.text }}>Nome</Text>
+          <Text variant="h2" adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail" style={{ color: colors.text }}>
             {card.nomeTitular}
           </Text>
         </View>
         <View style={styles.cardFinal}>
-          <Text variant="body" style={styles.cardWhite}>Final</Text>
-          <Text variant="h3" style={styles.cardWhite}>{card.final}</Text>
+          <Text variant="body" style={{ color: colors.text }}>Final</Text>
+          <Text variant="h3" style={{ color: colors.text }}>{card.final}</Text>
         </View>
+      </View>
+      <View style={styles.cardMetaRow}>
+        <View>
+          <Text variant="body" style={{ color: colors.text }}>{card.bandeira}</Text>
+          <Text variant="body" style={{ color: colors.text }}>Validade {card.validade ?? '—'}</Text>
+        </View>
+        {raw ? (
+          <View testID="card-status" style={[styles.statusTag, { backgroundColor: active ? colors.primary : colors.frozen }]}>
+            <Text variant="label" style={{ color: active ? colors.onPrimary : colors.text }}>{label}</Text>
+          </View>
+        ) : null}
       </View>
     </Card>
   );
@@ -243,27 +262,38 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
   const movementsState = useCardMovements(service, card.id);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const { colors } = useTheme();
+  const usedLimit = card.limiteTotal !== null && card.limiteDisponivel !== null
+    ? Math.max(0, card.limiteTotal - card.limiteDisponivel)
+    : null;
+  const usage = card.limiteTotal && card.limiteTotal > 0 && usedLimit !== null
+    ? Math.min(100, Math.round((usedLimit / card.limiteTotal) * 100))
+    : null;
   const selectedInvoice = card.faturasAnteriores.find((invoice) => invoice.id === selectedInvoiceId) ?? null;
   const displayedMovements = selectedInvoice?.itens ?? movementsState.movements;
 
   return (
     <>
       <Card style={styles.limitsCard}>
+        {usage !== null ? (
+          <View style={[styles.progressTrack, { backgroundColor: colors.primarySoft }]} accessibilityRole="progressbar" accessibilityLabel="Limite utilizado" accessibilityValue={{ min: 0, max: 100, now: usage }}>
+            <View style={[styles.progressFill, { width: `${usage}%`, backgroundColor: colors.primary }]} />
+          </View>
+        ) : null}
         <View style={styles.limitRow}>
-          <Text variant="body">Limite disponível</Text>
-          <Text variant="bodyLgBold">{formatCurrency(card.limiteDisponivel)}</Text>
+      <Text variant="label">Limite disponível</Text>
+          <Text variant="bodyLgBold" style={{ fontVariant: ['tabular-nums'] }}>{formatCurrency(card.limiteDisponivel)}</Text>
         </View>
         <View style={styles.limitRow}>
-          <Text variant="body">Limite total</Text>
-          <Text variant="bodyLgBold">{formatCurrency(card.limiteTotal)}</Text>
+          <Text variant="label">Limite total</Text>
+          <Text variant="bodyLgBold" style={{ fontVariant: ['tabular-nums'] }}>{formatCurrency(card.limiteTotal)}</Text>
         </View>
         <View style={styles.limitRow}>
-          <Text variant="body">Vencimento da fatura</Text>
+          <Text variant="label">Vencimento da fatura</Text>
           <Text variant="bodyLgBold">{formatDate(card.vencimento)}</Text>
         </View>
       </Card>
       <View style={styles.shortcutSection}>
-        <Text variant="bodyBold">Atalhos</Text>
+        <Text variant="label">Atalhos</Text>
         <ShortcutBar />
       </View>
       <Text variant="h3" style={styles.movementsTitle}>
@@ -312,7 +342,7 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
                     {active ? 'Selecionada · ' : ''}{invoice.itens.length} lançamentos
                   </Text>
                 </View>
-                <Text variant="bodyBold">{formatCurrency(invoice.valor)}</Text>
+                <Text variant="bodyBold" style={{ fontVariant: ['tabular-nums'] }}>{formatCurrency(invoice.valor)}</Text>
               </Pressable>
             );
           })}
@@ -328,14 +358,18 @@ const styles = StyleSheet.create({
   scrollContent: { paddingHorizontal: 24, paddingBottom: 24 },
   carousel: { marginHorizontal: -24, marginTop: 7, marginBottom: 8 },
   carouselContent: { gap: 12, paddingHorizontal: 24 },
-  cardHero: { height: 148, justifyContent: 'space-between', paddingVertical: 16 },
+  cardHero: { minHeight: 176, justifyContent: 'space-between', paddingVertical: 16 },
+  accentStripe: { width: 38, height: 3, borderRadius: 2 },
   cardHeroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   cardLogo: { width: 151, height: 44 },
   ownershipTag: { height: 25, paddingHorizontal: 8, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   cardHolderRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
   cardHolder: { flex: 1, gap: 4 },
   cardFinal: { minWidth: 50, gap: 4 },
-  cardWhite: { color: '#FFFFFF' },
+  cardMetaRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  statusTag: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
+  progressTrack: { height: 8, borderRadius: 8, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 8 },
   limitsCard: { marginTop: 16, paddingVertical: 16 },
   limitRow: { minHeight: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   shortcutSection: { gap: 12, marginTop: 24 },
