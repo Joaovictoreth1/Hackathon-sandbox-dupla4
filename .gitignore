@@ -6,6 +6,8 @@ node_modules/
 dist/
 web-build/
 android/
+!/apps/mobile/modules/login-keyboard-insets/android/
+/apps/mobile/modules/login-keyboard-insets/android/build/
 ios/
 coverage/
 .DS_Store
