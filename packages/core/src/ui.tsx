@@ -219,8 +219,14 @@ export function BrandWordmark({ compact = false }: { compact?: boolean }) {
       <View style={[styles.brandBadge, compact && styles.brandBadgeCompact]}>
         <Text style={[styles.brandBadgeText, compact && styles.brandBadgeTextCompact]}>S</Text>
       </View>
-      <View>
-        <Text style={[styles.brandTitle, compact && styles.brandTitleCompact]}>Senior Bank</Text>
+      <View style={styles.brandTitleContainer}>
+        <Text
+          style={[styles.brandTitle, compact && styles.brandTitleCompact]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          Senior Bank
+        </Text>
       </View>
     </View>
   );
@@ -388,11 +394,11 @@ export function FeedbackBanner({
 export const SHORTCUTS = [
   { id: 'pay', label: 'Pagar', icon: 'attach-money' },
   { id: 'pix', label: 'PIX', icon: 'pix' },
-  { id: 'digital-card', label: 'Cartão Digital', icon: 'credit-card' },
+  { id: 'digital-card', label: 'Cartão\nDigital', icon: 'credit-card' },
   { id: 'transfer', label: 'Transferir', icon: 'arrow-forward' },
   { id: 'invest', label: 'Investir', icon: 'trending-up' },
-  { id: 'invoice', label: 'Minha Fatura', icon: 'receipt-long' },
-  { id: 'manage-card', label: 'Gestão do Cartão', icon: 'settings' },
+  { id: 'invoice', label: 'Minha\nFatura', icon: 'receipt-long' },
+  { id: 'manage-card', label: 'Gestão do\nCartão', icon: 'settings' },
   { id: 'help', label: 'Ajuda', icon: 'help-outline' },
 ] as const;
 
@@ -414,7 +420,7 @@ export function ShortcutBar({
         <Pressable
           key={shortcut.id}
           accessibilityRole="button"
-          accessibilityLabel={shortcut.label}
+          accessibilityLabel={shortcut.label.replace(/\n/g, ' ')}
           onPress={() => onPress?.(shortcut.id)}
           style={styles.shortcutItem}
         >
@@ -662,7 +668,8 @@ const styles = StyleSheet.create({
   skeleton: { width: '100%', gap: spacing.md, padding: spacing.xl },
   skeletonTitle: { width: '48%', height: 16, borderRadius: radius.full, opacity: 0.65 },
   skeletonBar: { width: '100%', height: 16, borderRadius: radius.full, opacity: 0.65 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1, minWidth: 0 },
+  brandTitleContainer: { flexShrink: 1, minWidth: 0 },
   brandBadge: {
     width: 40,
     height: 40,
@@ -675,7 +682,7 @@ const styles = StyleSheet.create({
   brandBadgeText: { color: colors.onPrimary, fontSize: 20, fontFamily: 'Manrope_800ExtraBold' },
   brandBadgeTextCompact: { fontSize: 16 },
   brandTitle: { color: colors.text, fontSize: 20, fontFamily: 'Manrope_800ExtraBold', letterSpacing: -0.6 },
-  brandTitleCompact: { fontSize: 16 },
+  brandTitleCompact: { fontSize: 15 },
   brandSubtitle: { color: colors.muted, fontSize: typography.label.fontSize },
   shortcutSection: { gap: spacing.sm },
   shortcutSectionTitle: { color: colors.muted, fontSize: typography.label.fontSize, fontFamily: 'Manrope_700Bold', letterSpacing: 1.2, textTransform: 'uppercase' },
@@ -707,7 +714,7 @@ const styles = StyleSheet.create({
   bannerText: { flex: 1 },
   shortcutLabel: { alignSelf: 'stretch', textAlign: 'center', fontSize: 12, lineHeight: 15 },
   shortcutBar: { flexDirection: 'row', alignItems: 'flex-start' },
-  shortcutItem: { width: spacing.shortcutSize, alignItems: 'center', gap: spacing.xs },
+  shortcutItem: { width: 88, alignItems: 'center', gap: spacing.xs, flexShrink: 0 },
   shortcutButton: {
     width: spacing.shortcutSize,
     height: spacing.shortcutSize,

@@ -97,7 +97,7 @@ export function LoginScreen() {
               setCpfError('');
               setAuthError('');
             }}
-            error={cpfError || (hasCredentialError ? 'CPF inválido' : '')}
+            error={cpfError}
             invalid={Boolean(cpfError || hasCredentialError)}
             maxLength={14}
             editable={!loading}
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     paddingBottom: 36,
     gap: 0,
   },
-  heading: { gap: 4 },
+  heading: { gap: 4, width: '100%', minWidth: 0 },
   errorBanner: { marginTop: 46 },
   form: { gap: 0 },
   formDefault: { marginTop: 48 },

@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
   scrollContent: { paddingHorizontal: 24, paddingBottom: 24 },
   carousel: { marginHorizontal: -24, marginTop: 7, marginBottom: 8 },
   carouselContent: { gap: 12, paddingHorizontal: 24 },
-  cardHero: { height: 176, justifyContent: 'space-between', paddingVertical: 16 },
+  cardHero: { minHeight: 176, justifyContent: 'space-between', paddingVertical: 16 },
   accentStripe: { width: 38, height: 3, borderRadius: 2 },
   cardHeroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   cardLogo: { width: 151, height: 44 },

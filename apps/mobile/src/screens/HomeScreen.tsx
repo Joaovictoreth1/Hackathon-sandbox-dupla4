@@ -244,8 +244,8 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { paddingTop: 40, paddingHorizontal: 24, paddingBottom: 20 },
-  topRow: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  topRow: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 18, flexShrink: 0 },
   avatar: {
     width: 40,
     height: 40,
