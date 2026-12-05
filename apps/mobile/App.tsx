@@ -3,8 +3,13 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { useFonts } from 'expo-font';
-import { Figtree_400Regular, Figtree_600SemiBold, Figtree_700Bold } from '@expo-google-fonts/figtree';
-import { NotoSans_400Regular, NotoSans_500Medium } from '@expo-google-fonts/noto-sans';
+import {
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+  Manrope_800ExtraBold,
+} from '@expo-google-fonts/manrope';
 import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '@dupla4/core';
 import type { LedgerShortcut } from '@dupla4/core';
@@ -81,19 +86,19 @@ function AppNavigator() {
 }
 
 function AppContent() {
-  const { scheme, colors } = useTheme();
+  const { colors } = useTheme();
   const [fontsLoaded, fontError] = useFonts({
-    Figtree_400Regular,
-    Figtree_600SemiBold,
-    Figtree_700Bold,
-    NotoSans_400Regular,
-    NotoSans_500Medium,
+    Manrope_400Regular,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
   });
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar
-        style={scheme === 'dark' ? 'light' : 'dark'}
+        style="light"
         backgroundColor="transparent"
         translucent
       />

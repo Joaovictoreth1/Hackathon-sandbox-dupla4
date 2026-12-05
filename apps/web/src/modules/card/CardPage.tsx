@@ -37,6 +37,9 @@ function CardDetails({ card, service, onError }: ModuleProps<CardModuleContract>
     ? Math.max(0, card.totalLimit - card.availableLimit) : null;
   const usage = used !== null && card.totalLimit !== null && card.totalLimit > 0
     ? Math.min(100, (used / card.totalLimit) * 100) : null;
+  const raw = card.status?.trim() ?? '';
+  const active = /^(ativo|ativado|active)$/i.test(raw);
+  const label = active ? 'Ativo' : raw;
   const details = [
     ['Limite disponível', money(card.availableLimit)], ['Limite total', money(card.totalLimit)],
     ['Fatura atual', money(card.currentInvoice)], ['Vencimento', date(card.dueDate)],
@@ -47,10 +50,10 @@ function CardDetails({ card, service, onError }: ModuleProps<CardModuleContract>
       <div className="grid gap-4 md:grid-cols-[1.05fr_1fr] sm:gap-5">
         <Card className="senior-card-art flex min-h-52 flex-col justify-between border-transparent">
           <div className="flex items-center justify-between gap-2">
-            <span className="flex min-w-0 items-center gap-2 font-display text-xl font-bold wrap-anywhere"><CreditCard size={24} className="shrink-0 text-accent" aria-hidden="true" />{card.brand}</span>
-            <span className="rounded-full bg-mint px-3 py-1 text-xs font-extrabold text-positive wrap-anywhere">{card.status ?? 'Status indisponível'}</span>
+            <span className="flex min-w-0 items-center gap-2 font-display text-xl font-bold tracking-[-0.03em] wrap-anywhere"><CreditCard size={24} className="shrink-0 text-primary" aria-hidden="true" />{card.brand}</span>
+            {raw ? <span data-testid="card-status" className={`rounded-[8px] px-3 py-1 text-xs font-extrabold wrap-anywhere ${active ? 'bg-primary text-on-primary' : 'bg-frozen text-ink'}`}>{label}</span> : null}
           </div>
-          <p className="mt-10 font-display text-xl font-bold tracking-[0.1em] wrap-anywhere sm:text-2xl">•••• •••• •••• {card.lastFour ?? '—'}</p>
+          <p className="mt-10 font-display text-xl font-bold tracking-[0.1em] wrap-anywhere tabular-nums sm:text-2xl">•••• •••• •••• {card.lastFour ?? '—'}</p>
           <div className="mt-3 flex flex-wrap justify-between gap-2 text-sm font-semibold wrap-anywhere">
             <p>{card.holder ?? 'Titular indisponível'}</p><p>Validade {card.expiry ?? '—'}</p>
           </div>
@@ -66,7 +69,7 @@ function CardDetails({ card, service, onError }: ModuleProps<CardModuleContract>
           <dl className="divide-y divide-line text-sm">
             {details.map(([label, value]) => (
               <div key={label} className="grid grid-cols-[1fr_1fr] gap-3 py-2.5">
-                <dt className="text-muted">{label}</dt><dd className="text-right font-bold wrap-anywhere tabular-nums">{value}</dd>
+                <dt className="text-xs tracking-[1.2px] text-muted uppercase">{label}</dt><dd className="text-right font-bold wrap-anywhere tabular-nums">{value}</dd>
               </div>
             ))}
           </dl>

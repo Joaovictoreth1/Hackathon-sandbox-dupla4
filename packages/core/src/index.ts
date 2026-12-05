@@ -28,7 +28,7 @@ export type {
 export { HttpProvider, SessionContext, useHttp, useSessionContract } from './session';
 export type { SessionUser, SessionValue } from './session';
 export { scale, useResponsiveScale } from './responsive';
-export { colors, darkColors, radii, spacing, typography } from './theme';
+export { colors, darkColors, fonts, radii, spacing, typography } from './theme';
 export { ThemeProvider, lightColors, radius, useTheme } from './theme';
 export type { ThemeColors, TypographyVariant } from './theme';
 export { Icon } from './icon';

@@ -147,6 +147,26 @@ EXPO_PUBLIC_ENABLED_MODULES=account,cards
 
 No navegador, uma falha de rede ou bloqueio de CORS (ex.: preflight `OPTIONS` em hospedagem estática) ativa o modo demonstração com aviso. Respostas HTTP como `401` permanecem como erro de autenticação no formulário.
 
+### Banco de dados MySQL (`senior_bank`)
+
+O modelo relacional fica em `database/` (`schema.sql`, `seed.sql` e `README.md`). Para subir localmente com MySQL 8.0:
+
+```bash
+docker compose up -d   # aplica schema.sql e seed.sql na primeira subida
+```
+
+Sem Docker: `mysql -u root -p < database/schema.sql` e depois `mysql -u root -p < database/seed.sql`.
+
+| Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `DB_HOST` | `127.0.0.1` | Host do MySQL. |
+| `DB_PORT` | `3306` | Porta exposta pelo `docker-compose.yml`. |
+| `DB_USER` | `root` | Usuário do banco local. |
+| `DB_PASSWORD` | `senior_bank_local` | Senha apenas para desenvolvimento local. |
+| `DB_NAME` | `senior_bank` | Nome do banco. |
+
+Tabelas: `perfil`, `contas`, `transacoes`, `cartoes` e `faturas_movimentacoes`, com FKs `ON DELETE CASCADE` e índices `idx_transacoes_conta`, `idx_cartoes_perfil` e `idx_faturas_cartao`. As senhas do seed são hashes bcrypt; os clientes continuam usando a API oficial.
+
 ### Política de Segurança
 
 - O arquivo `.env` está listado no `.gitignore` e **nunca deve ser versionado no Git**.
@@ -269,6 +289,11 @@ Estrutura real do monorepo e responsabilidade de cada diretório e pacote:
 ```text
 Hackathon-sandbox-dupla4/
 ├── .env.example                            # Modelo de variáveis públicas do Expo
+├── docker-compose.yml                      # MySQL 8.0 local (senior_bank) com schema e seed
+├── database/
+│   ├── schema.sql                          # Banco senior_bank: tabelas, FKs e índices (idempotente)
+│   ├── seed.sql                            # Dados sintéticos de demonstração (senhas em bcrypt)
+│   └── README.md                           # Modelo relacional e comandos de execução
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml                          # CI: typecheck, lint, check:boundaries e Jest (Node 22)
@@ -495,7 +520,7 @@ Com transparência técnica sobre o escopo atual do MVP de Hackathon:
 - **CORS no navegador em hospedagem estática (GitHub Pages):** a API sandbox oficial responde `405` para preflight `OPTIONS` em chamadas cross-origin diretas de navegador. Em desenvolvimento local (`npm run dev --workspace @dupla4/web`), o proxy `/api` do Vite contorna o CORS e consome a API real; no GitHub Pages estático, a web exibe aviso e ativa o modo demonstração automaticamente caso o navegador bloqueie o preflight. No Android nativo (React Native), não há restrição de CORS e todas as chamadas vão direto para a API real.
 - **Carteira local no Android:** os atalhos permitem simular boleto bancário, PIX, transferência, cartão virtual, fatura e investimento. Os dados e comprovantes ficam no SQLite do aparelho. Em modo API, saldos e faturas oficiais continuam separados da carteira simulada. Use somente dados fictícios: nada é enviado a bancos, e limpar os dados do aplicativo apaga a carteira. O parcelamento é apenas um simulador.
 - **Cadastro no Android:** em **Criar conta**, o perfil recebe uma carteira local com saldo inicial fictício e cartão virtual. O app consulta primeiro o SQLite; no APK API, só tenta o sandbox se o CPF não existir localmente. O cadastro não é enviado ao servidor. A sessão é restaurada até o usuário sair.
-- **Modelo de servidor:** `database/mysql/schema.sql` define o perfil no MySQL e não é usado pelo Android. No SQLite, o CPF é texto com 11 dígitos. As senhas são protegidas com PBKDF2-HMAC-SHA256, salt e 600.000 iterações. Os hashes SHA-256 antigos são atualizados no primeiro login bem-sucedido com senha.
+- **Modelos de banco separados:** `database/schema.sql` e `database/seed.sql` são os scripts do MySQL de referência e do Docker. `database/mysql/schema.sql` preserva o exemplo original de `perfil`; não o aplique junto com o schema completo, pois ambos criam a mesma tabela. O Android não se conecta diretamente ao MySQL. No SQLite, o CPF é texto com 11 dígitos. As senhas são protegidas com PBKDF2-HMAC-SHA256, salt e 600.000 iterações. Os hashes SHA-256 antigos são atualizados no primeiro login bem-sucedido com senha.
 - **Restauração de sessão local:** ao reabrir o app, `AuthProvider` restaura o token salvo em `expo-secure-store` e invalida a sessão automaticamente caso qualquer chamada autenticada retorne `401`.
 - **Persistência offline:** além do token de sessão no `expo-secure-store`, não há cache persistente em banco local para lançamentos e faturas sem conexão.
 - **Próximos passos de evolução:** adicionar testes E2E automatizados em emulador Android e automatizar o envio de builds assinados ao Firebase App Distribution via GitHub Actions.

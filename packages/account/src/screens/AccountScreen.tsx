@@ -78,12 +78,12 @@ export function AccountHomeEntry({ onPress }: { onPress: () => void }) {
     <CardPressable onPress={onPress}>
       <View style={styles.homeEntryTitle}>
         <Icon name="account-balance-wallet" size={18} color={colors.onPrimarySoft} />
-        <Text variant="bodyBold" style={styles.homeEntryTitleText}>{ledger?.isRegisteredProfile ? 'Conta local' : 'Conta corrente'}</Text>
+        <Text variant="label" style={styles.homeEntryTitleText}>{ledger?.isRegisteredProfile ? 'Conta local' : 'Conta corrente'}</Text>
         <Icon name="chevron-right" color={colors.onPrimarySoft} />
       </View>
       <View style={styles.homeEntryBalance}>
         <View style={styles.homeEntryAmount}>
-          <Text variant="body">Saldo</Text>
+          <Text variant="label">Saldo</Text>
           <AmountText value={ledger?.isRegisteredProfile ? (ledger.snapshot?.balance ?? 0) / 100
             : ledger?.isDemo && ledger.snapshot ? ledger.snapshot.balance / 100 : account.saldo} variant="h2" />
         </View>
@@ -92,7 +92,7 @@ export function AccountHomeEntry({ onPress }: { onPress: () => void }) {
         <>
           <View style={[styles.homeEntryDivider, { backgroundColor: colors.accentLine }]} />
           <View style={styles.homeEntryLimit}>
-            <Text variant="body">Limite disponível</Text>
+            <Text variant="label">Limite disponível</Text>
             <AmountText value={account.limiteDisponivel ?? null} variant="bodyLgBold" />
           </View>
         </>
@@ -143,7 +143,7 @@ function AccountView({
   const copyAccount = async () => {
     try {
       const copied = await setStringAsync(`Agência: ${account?.agencia ?? ''} · Conta: ${account?.numero ?? ''}`);
-      setCopyFeedback(copied ? 'Agência e conta copiadas.' : 'Não foi possível copiar os dados da conta.');
+      setCopyFeedback(copied ? '✓ Agência e conta copiadas.' : 'Não foi possível copiar os dados da conta.');
     } catch {
       setCopyFeedback('Não foi possível copiar os dados da conta.');
     }
@@ -177,7 +177,7 @@ function AccountView({
         {error ? <ErrorState message={error} onRetry={refresh} /> : null}
         <View style={styles.accountNumber}>
           <View style={styles.accountIdentity}>
-            <Text variant="body">{ledger?.isRegisteredProfile ? 'Conta local de simulação' : 'Conta corrente'}</Text>
+            <Text variant="label">{ledger?.isRegisteredProfile ? 'Conta local de simulação' : 'Conta corrente'}</Text>
             {!ledger?.isRegisteredProfile ? (
               <Text variant="bodyLgBold" adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail">{account.numero}</Text>
             ) : null}
@@ -201,11 +201,17 @@ function AccountView({
           </View> : null}
         </View>
         {copyFeedback ? (
-          <Text variant="caption" accessibilityLiveRegion="polite">{copyFeedback}</Text>
+          <Text
+            variant="bodyBold"
+            accessibilityLiveRegion="polite"
+            style={{ color: copyFeedback.startsWith('Não') ? colors.danger : colors.primary }}
+          >
+            {copyFeedback}
+          </Text>
         ) : null}
 
         <Card style={styles.balanceCard}>
-          <Text variant="body">Saldo da conta</Text>
+          <Text variant="label">Saldo da conta</Text>
           <AmountText
             value={ledger?.isRegisteredProfile ? (local?.balance ?? 0) / 100
               : ledger?.isDemo && local ? local.balance / 100 : account.saldo}
@@ -222,11 +228,11 @@ function AccountView({
         </Card>
 
         <View style={styles.shortcutSection}>
-          <Text variant="bodyBold">Atalhos</Text>
+          <Text variant="label">Atalhos</Text>
           <ShortcutBar />
         </View>
 
-        <Text variant="h3" style={styles.transactionsTitle}>Lançamentos</Text>
+        <Text variant="label" style={styles.transactionsTitle}>Lançamentos</Text>
         {local?.movements.length ? (
           <>
             <Text variant="bodyBold">Operações simuladas neste aparelho</Text>
