@@ -5,7 +5,11 @@ node_modules/
 .expo/
 dist/
 web-build/
-android/
+*.apk
+*.aab
+**/android/.gradle/
+**/android/**/build/
+**/android/local.properties
 ios/
 coverage/
 .DS_Store
