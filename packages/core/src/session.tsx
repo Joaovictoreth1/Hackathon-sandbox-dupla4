@@ -9,6 +9,7 @@ export interface SessionUser {
 export interface SessionValue {
   token: string | null;
   user: SessionUser | null;
+  isDemo: boolean;
   signIn: (cpf: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 }

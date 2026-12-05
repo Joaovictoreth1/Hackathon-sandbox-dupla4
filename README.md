@@ -1,6 +1,6 @@
-# Credsystem Digital Banking — Hackathon 2026
+# Senior Bank — Hackathon Credsystem 2026
 
-> **Dupla4 Banking** reúne um app Android (React Native 0.81.5 e Expo SDK 54) e um frontend web (React 19, Vite e Tailwind CSS). Ambos usam TypeScript, módulos de conta e cartões isolados, carregamento sob demanda, contenção de falhas por módulo e uma Anti-Corruption Layer (ACL) para os dados da API.
+> **Senior Bank** é o projeto de banco digital para o Hackathon Credsystem. Reúne um app Android (React Native 0.81.5 e Expo SDK 54) e um frontend web (React 19, Vite e Tailwind CSS). Ambos usam TypeScript, módulos de conta e cartões isolados, carregamento sob demanda, contenção de falhas por módulo e uma Anti-Corruption Layer (ACL) para os dados da API.
 
 ![React Native](https://img.shields.io/badge/React%20Native-0.81.5-61DAFB?logo=react&logoColor=white)
 ![Expo SDK](https://img.shields.io/badge/Expo%20SDK-54-000020?logo=expo&logoColor=white)
@@ -14,7 +14,7 @@
 - **Pipeline de CI (GitHub Actions):** [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)
 - **Validação de Fronteiras entre Módulos:** [`scripts/check-boundaries.mjs`](./scripts/check-boundaries.mjs)
 - **Variáveis de Ambiente de Referência:** [Android](./.env.example) · [Web](./apps/web/.env.example)
-- **Web:** [Guia do workspace](./apps/web/README.md) · [Workflow de GitHub Pages](./.github/workflows/deploy-pages.yml)
+- **Web:** [Senior Bank ao vivo no GitHub Pages](https://joaovictoreth1.github.io/Hackathon-sandbox-dupla4/) · [Guia do workspace](./apps/web/README.md) · [Workflow de GitHub Pages](./.github/workflows/deploy-pages.yml)
 
 ---
 
@@ -38,18 +38,18 @@
 
 ## 1. Visão Geral da Solução
 
-O **Dupla4 Banking** oferece consulta de conta e cartões em dois clientes. No Android, o fluxo principal é:
+O **Senior Bank** oferece consulta de conta e cartões em dois clientes. No Android, o fluxo principal é:
 
 ```text
 Splash Screen ──► Login (CPF + Senha) ──► Home ──┬──► Minha Conta (@dupla4/account)
                                                  └──► Meus Cartões (@dupla4/cards)
 ```
 
-- **Experiência em PT-BR baseada no protótipo escuro oficial:** Splash (`12841:13007`) com as marcas Portal do Cartão e Credsystem, login (`12841:12770`) com CPF mascarado e alternância de senha, e banner de erro do frame `12841:12783`. A Home inclui controle de privacidade, atalhos e cards de produtos; os módulos oferecem cópia dos dados da conta, lançamentos, limite utilizado e faturas anteriores.
+- **Experiência em PT-BR:** Android e web usam a identidade Senior Bank. O splash (`12841:13007`), o login (`12841:12770`) e o erro (`12841:12783`) mantêm os fluxos, as mensagens de autenticação e as marcas parceiras do protótipo oficial.
 - **Integração oficial com a API Credsystem + ACL:** todos os payloads da API oficial (`POST /login`, `GET /home`, `GET /contas`, `GET /contas/{id}/saldo`, `GET /contas/{id}/transacoes`, `GET /cartoes`, `GET /cartoes/{id}`, `GET /cartoes/{id}/faturas-anteriores`) usam `AuthHeader: Bearer <token>` e passam por uma *Anti-Corruption Layer* (`packages/core/src/dto.ts` e mappers de domínio) que normaliza respostas desconhecidas, descarta registros inválidos e preserva valores monetários ausentes como desconhecidos (`—`) em vez de mascará-los como `R$ 0,00`.
-- **Modo Demo opcional para fallback/offline:** definindo `EXPO_PUBLIC_USE_MOCKS=true` (ou na web via botão de modo demonstração), o app opera com adaptadores locais determinísticos alinhados ao contrato real da API.
+- **Modo Demo opcional para fallback/offline:** ambos os clientes oferecem acesso à demonstração com adaptadores locais determinísticos. No Android, uma falha de rede oferece a opção sem substituir automaticamente a sessão real.
 - **Responsividade Android:** proteção de áreas seguras (`SafeAreaProvider` / `SafeAreaView`), ajuste de teclado (`KeyboardAvoidingView`), escala fluida (`useResponsiveScale`), listagem performática com `FlatList` e prevenção de quebra/overflow em valores monetários e numerações de cartão (`adjustsFontSizeToFit` + `numberOfLines={1}`).
-- **Design System compartilhado:** Android e web consomem as cores escuras, os textos do login e os logotipos em `packages/core-design-system`.
+- **Design System:** a paleta quente, os gradientes suaves e os cartões com cantos assimétricos da web agora também aparecem no Android.
 - **Web responsiva:** o fluxo vai da tela de login ao **Início**, com os módulos **Minha conta** e **Meus cartões** conectados à API real (com proxy `/api` em desenvolvimento local e fallback automático para demonstração caso haja bloqueio de CORS no navegador).
 
 ---
@@ -224,7 +224,7 @@ Os artefatos gerados ficam em:
 - **Debug:** `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`
 - **Release:** `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`
 
-O projeto Android gerado pelo Expo assina esses APKs com a chave de debug do template. O release é instalável e serve para o Firebase App Distribution do hackathon, mas não para produção. Para atualizar uma instalação existente, use a mesma chave ou desinstale antes o APK assinado com outra chave.
+Para instalar no celular, transfira o APK **release** e abra o arquivo no Android. Se solicitado, permita temporariamente a instalação de apps dessa origem. Via USB com depuração habilitada, use `adb install -r app/build/outputs/apk/release/app-release.apk` a partir da pasta `apps/mobile/android`. O projeto gerado pelo Expo usa a chave de debug para instalação de demonstração; para distribuição de produção, configure uma chave de release fora do Git. Uma versão instalada com outra assinatura precisa ser desinstalada antes de instalar este APK.
 
 ---
 
@@ -239,13 +239,13 @@ Fluxo oficial consumido após autenticação (`POST /login` + header `AuthHeader
 - **Conta (`GET /contas`, `GET /contas/{contaId}/saldo`, `GET /contas/{contaId}/transacoes`):** conta corrente, saldo, limite e lançamentos (`ENTRADA`/`SAIDA`).
 - **Cartões (`GET /cartoes`, `GET /cartoes/{id}`, `GET /cartoes/{id}/faturas-anteriores`):** cartão, parceiro, limites total e disponível, vencimento, melhor dia de compra, gastos da fatura atual e faturas anteriores.
 
-### 7.2 Modo Demo / Mock (Opcional via `EXPO_PUBLIC_USE_MOCKS=true`)
+### 7.2 Modo Demo / Mock
 
-Para testes offline ou demonstração sem rede, defina `EXPO_PUBLIC_USE_MOCKS=true` em `apps/mobile/.env` e use:
+Para testes offline ou demonstração sem rede, toque em **Entrar na demonstração** na tela de login; não é preciso preencher CPF ou senha. Para testar o formulário com dados simulados, defina `EXPO_PUBLIC_USE_MOCKS=true` em `apps/mobile/.env` e use:
 
 | Campo | Valor de Teste (Mock) |
 | --- | --- |
-| **CPF** | `000.000.000-00` |
+| **CPF** | `529.982.247-25` |
 | **Senha** | `123456` |
 | **Conta Mock (`contaId`)** | `conta-1` (Conta `123456-7` · Titular `Bruno Gomes` · Saldo `R$ 1.500,00`) |
 | **Cartão Mock (`cardId`)** | `1` (Skala · Final `3456` · Limite Total `R$ 2.000,00` · Disponível `R$ 1.200,00`) |
@@ -335,8 +335,8 @@ Hackathon-sandbox-dupla4/
 
 ### 9.2 Design System Tokenizado
 
-- A paleta escura, as medidas e os textos do login e as marcas exportadas do Figma ficam em `packages/core-design-system`. O Android aplica os tokens via `packages/core/src/theme.ts`; a web os expõe em variáveis CSS usadas por `apps/web/src/core/design-system/tokens.css`.
-- O Figma especifica Averta Std. Sem o arquivo da fonte no projeto, a web tenta usar uma instalação local e os dois clientes têm fallback para a fonte do sistema.
+- A paleta Senior Bank em `packages/core-design-system/tokens.ts` abastece o Android por `packages/core/src/theme.ts` e a web por `apps/web/src/core/design-system/tokens.css`. A cópia de autenticação e os logotipos Credsystem e Portal do Cartão vêm do design system do protótipo.
+- O Figma especifica Averta Std; sem o arquivo da fonte, o Android usa a fonte do sistema. A web usa Manrope e Space Grotesk, com fallback para a fonte do sistema.
 
 ### 9.3 Responsividade Android
 
@@ -410,12 +410,12 @@ Roteiro objetivo de validação para a banca avaliadora:
 ### 11.1 Checklist de Fluxos no Aplicativo
 
 1. **Splash Screen:**
-   - Abra o aplicativo e observe a exibição da tela inicial (`Dupla4` + indicador de carregamento) durante a restauração da sessão local (`SecureStore`) antes do redirecionamento automático.
+   - Abra o aplicativo e observe a exibição da tela inicial (logotipos Portal do Cartão e Credsystem + indicador de carregamento) durante a restauração da sessão local (`SecureStore`) antes do redirecionamento automático.
 2. **Login (validação, loading, erro e sucesso):**
-   - Teste um CPF inválido → verifique a mensagem `"Informe um CPF válido."`.
-   - Informe `000.000.000-00` sem senha → verifique `"Informe sua senha."`.
-   - Informe `000.000.000-00` e uma senha incorreta → clique em **Mostrar senha / Ocultar senha**, envie e verifique o erro `"CPF ou senha inválidos."` sem bloquear nova tentativa.
-   - Informe `000.000.000-00` e senha `123456` → observe o indicador de carregamento no botão e a transição para a Home.
+   - Teste `000.000.000-00` ou `529.982.247-24` → verifique a mensagem `"CPF inválido"` sem chamada à API.
+   - Informe `529.982.247-25` sem senha → verifique `"Informe sua senha para continuar."` no Android.
+   - No modo demo do Android, informe `529.982.247-25` e uma senha incorreta → clique em **Mostrar senha / Ocultar senha**, envie e verifique o erro `"CPF ou Senha invávlidos"` sem bloquear nova tentativa.
+   - No modo demo do Android, informe `529.982.247-25` e senha `123456` → observe a transição para a Home.
 3. **Home:**
    - Confirme a saudação com o nome do usuário da sessão, os cards de destaque e os atalhos **Minha Conta** e **Meus Cartões**.
    - *(Teste bônus de modularização)* Altere `EXPO_PUBLIC_ENABLED_MODULES=account` em `apps/mobile/.env`, reinicie o Metro e verifique que **Meus Cartões** aparece sinalizado como indisponível enquanto **Minha Conta** continua funcionando normalmente.
@@ -467,9 +467,9 @@ A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackath
 
 1. Abra no dispositivo Android o e-mail de convite enviado pelo **Firebase App Distribution** para a conta cadastrada pela organização e toque em **Aceitar convite** (*Accept invitation*).
 2. Siga o redirecionamento para instalar e autenticar-se no aplicativo **Firebase App Tester** com a mesma conta Google convidada.
-3. No **App Tester**, localize o aplicativo **Dupla4 Banking** (`br.com.dupla4.digitalbanking`), selecione a versão mais recente publicada e toque em **Download**.
+3. No **App Tester**, localize o aplicativo pelo identificador `br.com.dupla4.digitalbanking`, selecione a versão mais recente publicada e toque em **Download**.
 4. Quando o Android solicitar permissão, habilite **"Instalar apps desconhecidos"** / **"Fontes confiáveis"** para o App Tester e conclua a instalação do APK.
-5. Abra o **Dupla4 Banking** no aparelho e siga o roteiro da [Seção 7 (Dados de Teste)](#7-dados-de-teste) e da [Seção 11 (Fluxos Obrigatórios)](#11-instruções-para-testar-os-fluxos-obrigatórios).
+5. Abra o aplicativo no aparelho e siga o roteiro da [Seção 7 (Dados de Teste)](#7-dados-de-teste) e da [Seção 11 (Fluxos Obrigatórios)](#11-instruções-para-testar-os-fluxos-obrigatórios).
 
 ### 12.2 Para a Equipe (Publicação de Novas Builds)
 
@@ -481,7 +481,7 @@ A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackath
      apps/mobile/android/app/build/outputs/apk/release/app-release.apk \
      --app "$FIREBASE_APP_ID" \
      --groups "$FIREBASE_TESTER_GROUP" \
-     --release-notes "Build Hackathon Credsystem 2026 - Dupla4 Banking"
+     --release-notes "Build Hackathon Credsystem 2026 - Senior Bank"
    ```
 
 ---

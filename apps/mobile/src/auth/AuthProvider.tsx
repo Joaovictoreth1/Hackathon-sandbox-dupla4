@@ -4,7 +4,7 @@ import type { SessionUser } from '@dupla4/core';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { httpAuthService } from './httpAuthService';
-import { mockAuthService } from './mockAuthService';
+import { DEMO_SESSION, mockAuthService } from './mockAuthService';
 import type { AuthResult } from './service';
 
 const TOKEN_KEY = 'dupla4.session.token';
@@ -14,8 +14,10 @@ interface AuthContextValue {
   user: SessionUser | null;
   isRestoring: boolean;
   splashComplete: boolean;
+  isDemo: boolean;
   completeSplash: () => void;
   signIn: (cpf: string, password: string) => Promise<void>;
+  enterDemo: () => void;
   signOut: () => Promise<void>;
 }
 
@@ -34,13 +36,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [splashComplete, setSplashComplete] = useState(false);
   const tokenRef = useRef(token);
   const signOutRef = useRef<() => Promise<void>>(async () => undefined);
-  tokenRef.current = token;
+  const isDemo = token === DEMO_SESSION.token;
+  tokenRef.current = isDemo ? null : token;
 
   useEffect(() => {
     let active = true;
     SecureStore.getItemAsync(TOKEN_KEY)
       .then((savedToken) => {
-        if (!active || !savedToken) return;
+        if (!active || !savedToken || savedToken === DEMO_SESSION.token) return;
         setToken(savedToken);
         setUser({ id: 'restored-user', name: 'Olá!' });
       })
@@ -53,10 +56,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const enterDemo = useCallback(() => {
+    setToken(DEMO_SESSION.token);
+    setUser(DEMO_SESSION.user);
+  }, []);
+
   const signIn = useCallback(async (cpf: string, password: string) => {
     const service = appConfig.useMocks ? mockAuthService : httpAuthService;
     const result: AuthResult = await service.signIn(cpf, password);
-    await SecureStore.setItemAsync(TOKEN_KEY, result.token);
+    if (!appConfig.useMocks) await SecureStore.setItemAsync(TOKEN_KEY, result.token);
     setToken(result.token);
     setUser(result.user);
   }, []);
@@ -83,15 +91,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isRestoring,
       splashComplete,
+      isDemo,
       completeSplash: () => setSplashComplete(true),
       signIn,
       signOut,
+      enterDemo,
     }),
-    [token, user, isRestoring, splashComplete, signIn, signOut],
+    [token, user, isRestoring, splashComplete, isDemo, signIn, signOut, enterDemo],
   );
 
   return (
-    <SessionContext.Provider value={{ token, user, signIn, signOut }}>
+    <SessionContext.Provider value={{ token, user, isDemo, signIn, signOut }}>
       <AuthContext.Provider value={contextValue}>
         <HttpProvider client={httpClient}>{children}</HttpProvider>
       </AuthContext.Provider>

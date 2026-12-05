@@ -1,3 +1,26 @@
+export const seniorPalette = {
+  canvas: '#f8f4ed',
+  surface: '#fffdf8',
+  ink: '#251d2d',
+  muted: '#655968',
+  brand: '#533681',
+  primary: '#36224d',
+  onPrimary: '#fffaf4',
+  line: '#ded3cb',
+  soft: '#eee5f8',
+  accent: '#ead9ff',
+  peach: '#ffdac6',
+  mint: '#e3f1e7',
+  danger: '#8a2838',
+  dangerSoft: '#fde8e8',
+  positive: '#255b46',
+  night: '#2c2038',
+  nightEnd: '#62477a',
+  warm: '#f7e5fa',
+  warmEnd: '#ffdbc8',
+  mintEnd: '#d5ebdf',
+};
+
 export const palette = {
   primary: '#6200FF',
   link: '#6820FF',

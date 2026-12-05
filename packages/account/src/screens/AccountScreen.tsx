@@ -1,5 +1,4 @@
 import {
-  appConfig,
   Button,
   Card,
   colors,
@@ -15,6 +14,7 @@ import {
   typography,
   useHttp,
   useResponsiveScale,
+  useSessionContract,
 } from '@dupla4/core';
 import { setStringAsync } from 'expo-clipboard';
 import { useMemo, useState } from 'react';
@@ -49,9 +49,10 @@ function groupTransactionsByDate(transactions: Transaction[]): TransactionRow[] 
 
 export function AccountScreen() {
   const http = useHttp();
+  const { isDemo } = useSessionContract();
   const service = useMemo(
-    () => (appConfig.useMocks ? mockAccountService : createHttpAccountService(http)),
-    [http],
+    () => (isDemo ? mockAccountService : createHttpAccountService(http)),
+    [http, isDemo],
   );
   return <AccountView service={service} />;
 }
@@ -124,7 +125,7 @@ function AccountView({ service }: { service: AccountService }) {
               {copyFeedback ? <Text variant="caption" accessibilityLiveRegion="polite">{copyFeedback}</Text> : null}
             </Card>
             {error ? <ErrorState message={error} onRetry={refresh} /> : null}
-            <Card style={{ padding: scale(20) }}>
+            <Card tone="warm" style={{ padding: scale(20) }}>
               <View style={styles.balanceHeader}>
                 <View style={styles.balanceCopy}>
                   <Text variant="caption" style={styles.balanceLabel}>Saldo da conta</Text>

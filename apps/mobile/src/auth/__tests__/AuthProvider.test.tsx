@@ -19,9 +19,11 @@ const initialMetrics = {
 };
 
 function SessionGate() {
-  const { isRestoring, user } = useSession();
+  const { isRestoring, isDemo, user } = useSession();
   if (isRestoring) return null;
-  return user ? <Text>{user.name}</Text> : <SafeAreaProvider initialMetrics={initialMetrics}><LoginScreen /></SafeAreaProvider>;
+  return user
+    ? <Text>{isDemo ? 'Sessão de demonstração' : user.name}</Text>
+    : <SafeAreaProvider initialMetrics={initialMetrics}><LoginScreen /></SafeAreaProvider>;
 }
 
 beforeEach(() => {
@@ -89,6 +91,18 @@ it('mostra a falha de autenticação sem salvar uma sessão e volta a permitir e
   await waitFor(() => expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled());
 });
 
+it('oferece uma sessão demo local após falha de rede, sem enviar nem salvar o token demo', async () => {
+  const fetch = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
+
+  await submitLogin();
+  expect(await screen.findByText('Não foi possível conectar à API. Tente novamente ou entre na demonstração.')).toBeOnTheScreen();
+  expect(screen.queryByText('Sessão de demonstração')).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'Entrar na demonstração' }));
+  expect(await screen.findByText('Sessão de demonstração')).toBeOnTheScreen();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+});
+
 it('não inicia uma sessão quando o servidor não devolve um token', async () => {
   jest.spyOn(globalThis, 'fetch').mockResolvedValue({
     ok: true,
@@ -113,4 +127,24 @@ it('alterna a visibilidade da senha e recusa CPF inválido antes da rede', async
   fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
   expect(screen.getByText('CPF inválido')).toBeOnTheScreen();
   expect(fetch).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['000.000.000-00', false],
+  ['529.982.247-24', false],
+  ['000.000.000-00', true],
+  ['529.982.247-24', true],
+] as const)('recusa o CPF %s no sandbox ou na demonstração (demo=%s)', async (cpf, useMocks) => {
+  appConfig.baseUrl = 'https://sandbox.example.test';
+  appConfig.useMocks = useMocks;
+  const fetch = jest.spyOn(globalThis, 'fetch');
+  await renderAsync(<AuthProvider><SessionGate /></AuthProvider>);
+
+  fireEvent.changeText(screen.getByLabelText('CPF'), cpf);
+  fireEvent.changeText(screen.getByLabelText('Senha'), '123456');
+  fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+
+  expect(screen.getByText('CPF inválido')).toBeOnTheScreen();
+  expect(fetch).not.toHaveBeenCalled();
+  expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
 });

@@ -1,19 +1,16 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Barcode, CircleAlert, CircleHelp, CreditCard, Inbox, Landmark, LoaderCircle, ReceiptText, Settings2, TrendingUp } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Barcode, CircleAlert, CircleHelp, CreditCard, Inbox, LoaderCircle, ReceiptText, Sailboat, Settings2, TrendingUp } from 'lucide-react';
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { RecordEntry } from '../contracts';
 import { date, money } from './format';
 
-export function Brand({ inverse = false }: { inverse?: boolean }) {
+export function Brand() {
   return (
-    <div className={`flex items-center gap-3 ${inverse ? 'text-ink' : 'text-brand'}`}>
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-soft">
-        <Landmark size={22} aria-hidden="true" />
+    <div className="flex items-center gap-2.5">
+      <span className="grid size-10 shrink-0 place-items-center rounded-[14px_14px_14px_4px] bg-peach text-primary">
+        <Sailboat size={23} strokeWidth={2.2} aria-hidden="true" />
       </span>
-      <span className="leading-tight">
-        <span className="block text-base font-extrabold tracking-tight">Portal do Cartão</span>
-        <span className={`block text-xs ${inverse ? 'text-white/75' : 'text-muted'}`}>Credsystem</span>
-      </span>
+      <span className="font-display text-2xl leading-none font-bold tracking-[-0.055em] sm:text-3xl">Senior Bank</span>
     </div>
   );
 }
@@ -21,7 +18,7 @@ export function Brand({ inverse = false }: { inverse?: boolean }) {
 export function Button({ kind = 'primary', busy = false, children, className = '', disabled, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: 'primary' | 'secondary'; busy?: boolean }) {
   return (
     <button type="button" {...props} aria-busy={busy} disabled={disabled || busy}
-      className={`inline-flex min-h-[45px] items-center justify-center gap-2 rounded-sm px-5 py-2.5 font-semibold transition disabled:opacity-60 ${kind === 'primary' ? 'bg-primary text-ink hover:brightness-110' : 'bg-soft text-brand hover:brightness-110'} ${className}`}>
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center text-sm font-extrabold transition motion-safe:active:scale-[0.98] disabled:opacity-60 ${kind === 'primary' ? 'bg-primary text-on-primary hover:bg-brand' : 'bg-soft text-brand hover:bg-accent'} ${className}`}>
       {busy ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : null}
       {children}
     </button>
@@ -31,9 +28,9 @@ export function Button({ kind = 'primary', busy = false, children, className = '
 export function Input({ label, id, children, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; id: string; children?: ReactNode }) {
   return (
     <div>
-      <label className="mb-2 block text-sm font-semibold" htmlFor={id}>{label}</label>
+      <label className="mb-2 block text-sm font-extrabold" htmlFor={id}>{label}</label>
       <div className="relative">
-        <input id={id} {...props} className={`min-h-[45px] w-full rounded-sm border bg-canvas px-4 text-sm placeholder:text-muted/75 ${props['aria-invalid'] ? 'border-[var(--figma-error)]' : 'border-line'} ${children ? 'pr-14' : ''}`} />
+        <input id={id} {...props} className={`min-h-12 w-full rounded-xl border bg-surface px-4 text-base placeholder:text-muted ${props['aria-invalid'] ? 'border-danger' : 'border-line'} ${children ? 'pr-14' : ''}`} />
         {children}
       </div>
     </div>
@@ -41,12 +38,12 @@ export function Input({ label, id, children, ...props }: InputHTMLAttributes<HTM
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`min-w-0 rounded-panel border border-line bg-surface p-5 sm:p-6 ${className}`}>{children}</section>;
+  return <section className={`bubble senior-panel min-w-0 border border-line bg-surface p-5 sm:p-7 ${className}`}>{children}</section>;
 }
 
 export function Skeleton({ label = 'Carregando conteúdo…' }: { label?: string }) {
   return (
-    <div className="space-y-4 rounded-panel border border-line bg-surface p-6" role="status">
+    <div className="bubble space-y-4 border border-line bg-surface p-6" role="status">
       <span className="sr-only">{label}</span>
       <div className="h-5 w-36 animate-pulse rounded-full bg-soft" />
       <div className="h-10 w-3/5 animate-pulse rounded-xl bg-soft" />
@@ -55,9 +52,9 @@ export function Skeleton({ label = 'Carregando conteúdo…' }: { label?: string
   );
 }
 
-export function Alert({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function Alert({ message, onRetry, compact = false }: { message: string; onRetry?: () => void; compact?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger-soft p-4 text-danger">
+    <div className={`bubble flex flex-wrap items-center justify-between gap-3 bg-danger-soft text-danger ${compact ? 'px-4 py-3 text-sm' : 'p-5'}`}>
       <p className="flex items-start gap-2 font-medium" role="alert"><CircleAlert className="mt-0.5 shrink-0" size={18} aria-hidden="true" />{message}</p>
       {onRetry ? <Button kind="secondary" onClick={onRetry}>Tentar novamente</Button> : null}
     </div>
@@ -65,11 +62,11 @@ export function Alert({ message, onRetry }: { message: string; onRetry?: () => v
 }
 
 export function Empty({ message }: { message: string }) {
-  return <div className="flex items-center gap-3 rounded-xl bg-canvas p-4 text-muted"><Inbox size={20} aria-hidden="true" />{message}</div>;
+  return <div className="bubble flex items-center gap-3 border border-dashed border-line bg-canvas p-5 text-sm font-semibold text-muted"><Inbox size={22} className="shrink-0 text-brand" aria-hidden="true" />{message}</div>;
 }
 
 export function vibrateShortcut() {
-  navigator.vibrate?.(20);
+  if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(20);
 }
 
 export function ShortcutStrip({ accountPath, cardPath }: { accountPath?: string; cardPath?: string }) {
@@ -85,15 +82,15 @@ export function ShortcutStrip({ accountPath, cardPath }: { accountPath?: string;
   ];
 
   return (
-    <section aria-label="Atalhos">
-      <h2 className="mb-2 text-sm font-bold">Atalhos</h2>
-      <ul className="flex gap-3 overflow-x-auto p-1">
+    <section aria-label="Atalhos" className="bubble senior-panel border border-line bg-surface p-4 sm:p-6">
+      <h2 className="mb-3 font-display text-xl font-bold tracking-tight">Atalhos</h2>
+      <ul className="grid grid-cols-4 gap-x-1 gap-y-3 sm:gap-x-3 xl:grid-cols-8">
         {shortcuts.map(({ label, Icon, to }) => {
-          const content = <><span className="grid size-[52px] place-items-center rounded-lg bg-soft text-accent"><Icon size={22} aria-hidden="true" /></span>{label}</>;
-          const style = 'flex min-h-20 flex-col items-center gap-1.5 rounded-sm text-center text-xs';
-          return <li className="w-[72px] shrink-0" key={label}>{to
-            ? <Link className={style} to={to} onClick={vibrateShortcut}>{content}</Link>
-            : <span className={style} aria-disabled="true">{content}</span>
+          const content = <><span className="grid size-11 place-items-center rounded-2xl bg-soft text-brand sm:size-12"><Icon size={21} aria-hidden="true" /></span>{label}</>;
+          const style = 'flex min-h-18 min-w-0 flex-col items-center gap-1.5 rounded-xl p-0.5 text-center text-[0.7rem] leading-tight font-bold wrap-anywhere sm:text-xs';
+          return <li className="min-w-0" key={label}>{to
+            ? <Link className={`${style} text-ink transition hover:bg-soft`} to={to} onClick={vibrateShortcut}>{content}</Link>
+            : <span className={`${style} text-muted`} aria-disabled="true">{content}</span>
           }</li>;
         })}
       </ul>
@@ -104,14 +101,14 @@ export function ShortcutStrip({ accountPath, cardPath }: { accountPath?: string;
 export function PageHeading({ section, title, description }: { section: string; title: string; description: string }) {
   return (
     <header className="mb-7">
-      <p className="mb-2 text-xs font-bold tracking-widest text-brand uppercase">{section}</p>
-      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
-      <p className="mt-2 text-base text-muted">{description}</p>
+      <p className="mb-3 text-xs font-extrabold tracking-[0.17em] text-brand uppercase">{section}</p>
+      <h1 className="font-display text-[clamp(2.55rem,6vw,4.25rem)] leading-[0.97] font-bold tracking-[-0.065em]">{title}</h1>
+      <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted sm:text-base">{description}</p>
     </header>
   );
 }
 
-export function RecordList({ entries, empty }: { entries: RecordEntry[]; empty: string }) {
+export function RecordList({ entries, empty }: { entries: (RecordEntry & { dateLabel?: string | null })[]; empty: string }) {
   if (!entries.length) return <Empty message={empty} />;
   return (
     <ul className="divide-y divide-line">
@@ -120,13 +117,13 @@ export function RecordList({ entries, empty }: { entries: RecordEntry[]; empty: 
         const Icon = credit ? ArrowDownLeft : ArrowUpRight;
         const amount = entry.amount === null || !entry.kind ? money(entry.amount) : `${credit ? '+' : '−'} ${money(Math.abs(entry.amount))}`;
         return (
-          <li key={entry.id} className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,42%)] items-center gap-3 py-3.5">
-            <span className="grid size-9 place-items-center rounded-full bg-soft text-brand"><Icon size={17} aria-hidden="true" /></span>
+          <li key={entry.id} className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,36%)] items-center gap-2 py-3.5 sm:gap-3">
+            <span className={`grid size-8 place-items-center rounded-[12px_12px_12px_4px] sm:size-10 ${credit ? 'bg-mint text-positive' : 'bg-soft text-brand'}`}><Icon size={17} aria-hidden="true" /></span>
             <span className="min-w-0 wrap-anywhere">
-              <span className="block font-semibold">{entry.description}</span>
-              <span className="text-sm text-muted">{date(entry.date)}{entry.installments ? ` · ${entry.installments} parcelas` : ''}</span>
+              <span className="block text-sm font-extrabold">{entry.description}</span>
+              <span className="text-xs text-muted">{entry.dateLabel ?? date(entry.date)}{entry.installments ? ` · ${entry.installments} parcelas` : ''}</span>
             </span>
-            <span className={`text-right font-bold wrap-anywhere tabular-nums ${credit ? 'text-positive' : ''}`}>{amount}</span>
+            <span className={`text-right text-sm font-extrabold wrap-anywhere tabular-nums ${credit ? 'text-positive' : ''}`}>{amount}</span>
           </li>
         );
       })}

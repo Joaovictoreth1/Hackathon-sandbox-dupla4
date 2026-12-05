@@ -1,4 +1,4 @@
-# Digital Banking · Web
+# Senior Bank · Web
 
 Frontend estático em React 19, TypeScript, Vite e Tailwind. O modo demonstração não requer credenciais e não envia dados. A interface é separada em shell, contratos, design system, rede e módulos de conta e cartão.
 
@@ -27,7 +27,7 @@ Defina `VITE_API_BASE_URL` no `.env` local e deixe `VITE_USE_MOCKS=false` para i
 
 - As variáveis `VITE_*` ficam públicas no bundle. Nunca armazene CPF, senha ou token nelas. O token Bearer real fica apenas na memória da aba, até logout, expiração ou recarga.
 - Com `VITE_API_BASE_URL` vazia, o Vite usa o proxy `/api` em desenvolvimento e o build de produção usa a URL padrão do sandbox. No Pages, a API precisa permitir a origem e os cabeçalhos solicitados no preflight de CORS; não há proxy no build estático. Falhas de rede/CORS ativam a demonstração com aviso, mas rejeições HTTP de autenticação não.
-- A paleta escura, as medidas e os textos do login e as marcas dos nós `12841:12770`, `12841:12783` e `12841:13007` são compartilhados em [`packages/core-design-system`](../../packages/core-design-system). O navegador usa a fonte do sistema quando Averta Std não está instalada.
+- A identidade do Senior Bank está em `src/core/design-system/tokens.css`. As mensagens de autenticação e as marcas parceiras usam [`packages/core-design-system`](../../packages/core-design-system).
 
 ## GitHub Pages
 

@@ -1,4 +1,4 @@
-import { loginDesign, palette } from '../../core-design-system/tokens';
+import { loginDesign, palette, seniorPalette } from '../../core-design-system/tokens';
 
 export { loginDesign };
 
@@ -44,13 +44,28 @@ export const darkColors = {
   accent: palette.accent,
 };
 
-export const colors = darkColors;
+export const colors = {
+  ...seniorPalette,
+  background: seniorPalette.canvas,
+  surfaceTint: seniorPalette.soft,
+  surfaceElevated: seniorPalette.soft,
+  text: seniorPalette.ink,
+  border: seniorPalette.line,
+  primaryDark: seniorPalette.brand,
+  primaryLink: seniorPalette.brand,
+  primaryLight: seniorPalette.soft,
+  errorBg: seniorPalette.dangerSoft,
+  errorText: seniorPalette.danger,
+  infoBg: seniorPalette.mint,
+  infoText: seniorPalette.positive,
+  success: seniorPalette.positive,
+};
 
 export const typography = {
   hero: loginDesign.titleSize,
-  title: 24,
-  value: 24,
-  heading: 18,
+  title: 32,
+  value: 30,
+  heading: 22,
   body: 16,
   label: 14,
   caption: 13,

@@ -1,5 +1,4 @@
 import {
-  appConfig,
   Button,
   Card,
   colors,
@@ -19,6 +18,7 @@ import {
   Text,
   typography,
   useHttp,
+  useSessionContract,
 } from '@dupla4/core';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -32,9 +32,10 @@ import type { BankCard, CardMovement } from '../types';
 
 export function CardsScreen() {
   const http = useHttp();
+  const { isDemo } = useSessionContract();
   const service = useMemo(
-    () => (appConfig.useMocks ? mockCardsService : createHttpCardsService(http)),
-    [http],
+    () => (isDemo ? mockCardsService : createHttpCardsService(http)),
+    [http, isDemo],
   );
   return <CardsView service={service} />;
 }
@@ -125,7 +126,7 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
 
   return (
     <View style={styles.container}>
-      <Card style={styles.visualCard}>
+      <Card tone="night" style={styles.visualCard}>
         <View style={styles.cardTopRow}>
           <Text style={styles.cardBrand} adjustsFontSizeToFit numberOfLines={1}>{card.bandeira}</Text>
           <View style={styles.cardTag}>
@@ -231,14 +232,13 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
 const styles = StyleSheet.create({
   container: { gap: spacing.md },
   visualCard: {
-    backgroundColor: colors.primary,
     minHeight: 168,
     padding: 20,
     borderRadius: radii.xl,
     justifyContent: 'space-between',
   },
   cardTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardBrand: { flex: 1, marginRight: spacing.sm, color: colors.text, fontSize: 16, fontWeight: '800' },
+  cardBrand: { flex: 1, marginRight: spacing.sm, color: colors.onPrimary, fontSize: 16, fontWeight: '800' },
   cardTag: {
     maxWidth: '55%',
     backgroundColor: colors.surfaceElevated,
@@ -251,9 +251,9 @@ const styles = StyleSheet.create({
   cardBottomRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   cardHolder: { flex: 1, marginRight: 12 },
   cardName: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  cardPartner: { color: colors.text, fontSize: 12 },
+  cardPartner: { color: colors.onPrimary, fontSize: 12 },
   cardFinalBox: { alignItems: 'flex-end' },
-  cardFinalLabel: { color: colors.text, fontSize: 11 },
+  cardFinalLabel: { color: colors.onPrimary, fontSize: 11 },
   cardFinalValue: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   limitHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: spacing.sm },
   invoiceValue: { color: colors.text, fontSize: typography.value },

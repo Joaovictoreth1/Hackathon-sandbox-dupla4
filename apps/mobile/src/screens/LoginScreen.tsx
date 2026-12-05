@@ -1,6 +1,8 @@
 import {
   appConfig,
+  BrandWordmark,
   Button,
+  Card,
   colors,
   FeedbackBanner,
   HttpError,
@@ -13,12 +15,15 @@ import {
   TextInput,
 } from '@dupla4/core';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { useSession } from '../auth/AuthProvider';
 import { LoginKeyboardAvoidingView } from './LoginKeyboardAvoidingView';
 
+const portalLogo = require('../../../../packages/core-design-system/portal-do-cartao.png');
+const credsystemLogo = require('../../../../packages/core-design-system/credsystem.png');
+
 export function LoginScreen() {
-  const { signIn } = useSession();
+  const { signIn, enterDemo } = useSession();
   const [cpf, setCpf] = useState('');
   const [password, setPassword] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -30,9 +35,7 @@ export function LoginScreen() {
   const submit = async () => {
     if (loading) return;
     setAuthError('');
-    const digits = cpf.replace(/\D/g, '');
-    const allowsSandboxDigits = appConfig.useMocks || appConfig.baseUrl.includes('sandbox');
-    if (!isValidCpf(cpf) && !(allowsSandboxDigits && digits.length === 11)) {
+    if (!isValidCpf(cpf)) {
       setCpfError(loginDesign.invalidCpf);
       return;
     }
@@ -48,7 +51,9 @@ export function LoginScreen() {
       const invalidCredentials = error instanceof Error && (
         (error instanceof HttpError || appConfig.useMocks) && 'status' in error && error.status === 401
       );
-      setAuthError(invalidCredentials
+      setAuthError(error instanceof HttpError && error.status === 0
+        ? 'Não foi possível conectar à API. Tente novamente ou entre na demonstração.'
+        : invalidCredentials
         ? loginDesign.invalidCredentials
         : error instanceof Error ? error.message : 'Não foi possível acessar sua conta.');
     } finally {
@@ -59,11 +64,19 @@ export function LoginScreen() {
   return (
     <LoginKeyboardAvoidingView>
       <Screen scroll>
+        <Card tone="night" style={styles.brandPanel}>
+          <BrandWordmark onDark />
+          <View style={styles.partners}>
+            <Image source={portalLogo} style={styles.portal} accessibilityLabel="Portal do Cartão" />
+            <Image source={credsystemLogo} style={styles.credsystem} accessibilityLabel="Credsystem" />
+          </View>
+        </Card>
         <View style={styles.titleBlock}>
           <Text style={styles.heroTitle}>{loginDesign.title}</Text>
           <Text style={styles.subtitle}>{loginDesign.subtitle}</Text>
         </View>
         <View style={styles.form}>
+          {authError ? <FeedbackBanner message={authError} variant="error" /> : null}
           <TextInput
             accessibilityLabel="CPF"
             label={loginDesign.cpf}
@@ -110,7 +123,6 @@ export function LoginScreen() {
               </Text>
             </Pressable>
           </View>
-          {authError ? <FeedbackBanner message={authError} variant="error" /> : null}
           <View style={styles.actions}>
             <Button title={loginDesign.submit} onPress={submit} loading={loading} />
             <Button
@@ -130,6 +142,7 @@ export function LoginScreen() {
                 : loginDesign.security
           }
         />
+        <Button title="Entrar na demonstração" onPress={enterDemo} variant="secondary" disabled={loading} />
       </Screen>
     </LoginKeyboardAvoidingView>
   );
@@ -137,7 +150,11 @@ export function LoginScreen() {
 
 const styles = StyleSheet.create({
   titleBlock: { gap: spacing.xs, paddingTop: spacing.md },
-  heroTitle: { color: colors.text, fontSize: loginDesign.titleSize, lineHeight: loginDesign.titleLineHeight, fontWeight: '700' },
+  brandPanel: { gap: spacing.md, padding: spacing.md },
+  partners: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  portal: { width: 102, height: 30, resizeMode: 'contain' },
+  credsystem: { width: 82, height: 24, resizeMode: 'contain' },
+  heroTitle: { color: colors.text, fontSize: 40, lineHeight: 45, fontWeight: '800', letterSpacing: -1.8 },
   subtitle: { color: colors.text, fontSize: loginDesign.bodySize, lineHeight: loginDesign.bodyLineHeight },
   form: { gap: loginDesign.formGap, paddingTop: spacing.sm },
   linksRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

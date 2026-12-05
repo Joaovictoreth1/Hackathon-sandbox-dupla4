@@ -1,6 +1,10 @@
 import type { AuthService } from './service';
 
 const DEMO_PASSWORD = '123456';
+export const DEMO_SESSION: Awaited<ReturnType<AuthService['signIn']>> = {
+  token: 'mock-session-token',
+  user: { id: 'user-001', name: 'Bruno' },
+};
 
 export const mockAuthService: AuthService = {
   signIn: async (cpf, password) => {
@@ -13,9 +17,6 @@ export const mockAuthService: AuthService = {
       throw error;
     }
 
-    return {
-      token: 'mock-session-token',
-      user: { id: 'user-001', name: 'Bruno' },
-    };
+    return DEMO_SESSION;
   },
 };

@@ -29,9 +29,12 @@ function number(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-function formatMonth(mes: string | null): string | null {
-  if (!mes) return null;
-  return MONTH_NAMES[mes] ?? `Mês ${mes}`;
+function formatMonth(mes: unknown): string | null {
+  const value = text(mes) ?? number(mes);
+  if (value === null) return null;
+  return MONTH_NAMES[String(Number(value))]
+    ?? Object.values(MONTH_NAMES).find((name) => name.toLowerCase() === String(value).toLowerCase())
+    ?? null;
 }
 
 export function mapList<T>(payload: unknown, map: (row: unknown, index: number) => T | null): T[] {
@@ -136,11 +139,11 @@ export function mapCard(
     invoices: mapList(rawInvoices, (row) => {
       const invoice = record(row);
       const invoiceId = text(invoice.id);
-      const monthLabel = formatMonth(text(invoice.mes));
       return invoiceId
         ? {
             id: invoiceId,
-            date: text(invoice.data) ?? monthLabel,
+            date: text(invoice.data),
+            monthLabel: formatMonth(invoice.mes),
             amount: number(invoice.valor),
           }
         : null;

@@ -1,45 +1,71 @@
 @import "tailwindcss";
 
-:root {
-  color-scheme: dark;
-  --bank-radius: 0.5rem;
-  --bank-font: "Averta Std", system-ui, sans-serif;
-}
-
 @theme inline {
-  --color-brand: var(--figma-accent);
-  --color-primary: var(--figma-primary);
-  --color-ink: var(--figma-text);
-  --color-surface: var(--figma-surface);
-  --color-canvas: var(--figma-background);
-  --color-muted: var(--figma-muted);
-  --color-line: var(--figma-border);
-  --color-soft: var(--figma-tint);
-  --color-accent: var(--figma-accent);
-  --color-danger: var(--figma-errorText);
-  --color-danger-soft: var(--figma-errorBackground);
-  --color-positive: var(--figma-success);
-  --radius-panel: var(--bank-radius);
-  --font-sans: var(--bank-font);
+  --color-canvas: var(--senior-canvas);
+  --color-surface: var(--senior-surface);
+  --color-ink: var(--senior-ink);
+  --color-muted: var(--senior-muted);
+  --color-brand: var(--senior-brand);
+  --color-primary: var(--senior-primary);
+  --color-on-primary: var(--senior-onPrimary);
+  --color-line: var(--senior-line);
+  --color-soft: var(--senior-soft);
+  --color-accent: var(--senior-accent);
+  --color-peach: var(--senior-peach);
+  --color-mint: var(--senior-mint);
+  --color-danger: var(--senior-danger);
+  --color-danger-soft: var(--senior-dangerSoft);
+  --color-positive: var(--senior-positive);
+  --radius-panel: 1.75rem;
+  --font-sans: "Manrope", system-ui, sans-serif;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
 }
 
 @layer base {
   body { @apply m-0 min-w-64 bg-canvas font-sans text-ink antialiased; }
   :focus-visible { @apply outline-2 outline-offset-4 outline-brand; }
   button:not(:disabled) { cursor: pointer; }
-  button:disabled { cursor: wait; }
+  button:disabled { cursor: not-allowed; }
   h1, h2, h3 { overflow-wrap: anywhere; }
 }
 
-.account-tile { background: var(--figma-tint); }
-.screen-reveal { animation: screen-reveal 340ms ease-out both; }
+.bubble { border-radius: 1.75rem 1.75rem 1.75rem 0.6rem; }
+.senior-glass { background: color-mix(in srgb, var(--senior-surface) 88%, transparent); backdrop-filter: blur(14px); }
+.senior-panel { box-shadow: 0 18px 48px -40px rgb(48 27 67 / 45%); }
+.senior-night {
+  color: var(--senior-onPrimary);
+  background: radial-gradient(ellipse at 90% 100%, var(--senior-nightEnd) 0, transparent 65%), var(--senior-night);
+}
+.senior-warm { background: linear-gradient(135deg, var(--senior-warm) 0%, #f8e9e0 58%, var(--senior-warmEnd) 100%); }
+.senior-mint { background: linear-gradient(138deg, var(--senior-mint), var(--senior-mintEnd)); }
+.senior-card-art {
+  background:
+    radial-gradient(ellipse at 110% 130%, #b982a6, transparent 64%),
+    repeating-radial-gradient(ellipse at 106% 128%, transparent 0 20px, rgb(255 255 255 / 13%) 21px 22px, transparent 23px 31px),
+    linear-gradient(135deg, #30223b, #5a3d72);
+  color: var(--senior-onPrimary);
+}
+.senior-orbit {
+  border-radius: 50%;
+  background: repeating-radial-gradient(ellipse at center, transparent 0 11%, rgb(255 245 239 / 47%) 11.5% 12%, transparent 12.5% 17%),
+    radial-gradient(circle at 28% 24%, #ffe3bb 3%, #efa3b1 46%, #8e6ab3 78%);
+  box-shadow: 0 0 60px rgb(243 186 213 / 35%);
+}
+.senior-night :focus-visible { outline-color: var(--senior-accent); }
+.screen-reveal { animation: screen-reveal 300ms ease-out both; }
 @keyframes screen-reveal {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.main-nav a[aria-current="page"] { @apply bg-soft text-brand font-semibold; }
+.main-nav a[aria-current="page"] { @apply bg-soft text-brand font-extrabold; }
+.main-nav a:focus-visible { outline-color: var(--senior-brand); }
 .mobile-safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+
+@media (min-width: 64rem) {
+  .main-nav.senior-glass { background: rgb(255 255 255 / 5%); }
+  .main-nav a:focus-visible { outline-color: var(--senior-accent); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
