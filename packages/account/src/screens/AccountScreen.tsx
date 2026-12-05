@@ -57,9 +57,9 @@ function AccountView({ service }: { service: AccountService }) {
             {error ? <ErrorState message={error} onRetry={refresh} /> : null}
             <Card style={{ padding: scale(20) }}>
               <Text variant="caption">Saldo disponível</Text>
-              <Text variant="title" adjustsFontSizeToFit numberOfLines={1}>{formatCurrency(account.saldo)}</Text>
-              <Text variant="caption" adjustsFontSizeToFit numberOfLines={1}>Agência {account.agencia} · Conta {account.numero}</Text>
-              <Text variant="caption" numberOfLines={1}>Identificador: {account.id}</Text>
+              <Text variant="title" adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail">{formatCurrency(account.saldo)}</Text>
+              <Text variant="caption" adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail">Agência {account.agencia} · Conta {account.numero}</Text>
+              <Text variant="caption" numberOfLines={1} ellipsizeMode="tail">Identificador: {account.id}</Text>
             </Card>
             <Text variant="heading">Atalhos</Text>
             <Card>

@@ -1,0 +1,24 @@
+import { render, screen } from '@testing-library/react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { ListItem, Screen } from '../ui';
+
+it('allows scroll content to grow past the viewport and keeps taps when the keyboard is open', () => {
+  render(<Screen scroll><View /></Screen>);
+
+  const scroll = screen.UNSAFE_getByType(ScrollView);
+  expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
+  const contentStyle = StyleSheet.flatten(scroll.props.children.props.style);
+  expect(contentStyle.flexGrow).toBe(1);
+  expect(contentStyle.flex).toBeUndefined();
+});
+
+it('keeps long merchant names and amounts on one line', () => {
+  const merchant = 'Estabelecimento com nome muito longo para uma tela compacta';
+  const amount = 'R$ 12.450,00';
+  render(<ListItem title={merchant} trailing={amount} />);
+
+  expect(screen.getByText(merchant)).toHaveProp('numberOfLines', 1);
+  expect(screen.getByText(merchant)).toHaveProp('ellipsizeMode', 'tail');
+  expect(screen.getByText(amount)).toHaveProp('numberOfLines', 1);
+  expect(screen.getByText(amount)).toHaveProp('adjustsFontSizeToFit', true);
+});

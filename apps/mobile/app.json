@@ -7,7 +7,13 @@
     "userInterfaceStyle": "light",
     "scheme": "dupla4banking",
     "android": {
-      "package": "br.com.dupla4.digitalbanking"
+      "package": "br.com.dupla4.digitalbanking",
+      "permissions": ["android.permission.INTERNET", "android.permission.VIBRATE"],
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "androidStatusBar": {
+      "barStyle": "dark-content",
+      "translucent": true
     },
     "plugins": ["expo-secure-store"],
     "experiments": {

@@ -69,8 +69,8 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
     <>
       <Card style={{ backgroundColor: colors.primary, minHeight: 196, justifyContent: 'space-between' }}>
         <Text style={{ color: colors.surface, fontWeight: '700' }}>{card.bandeira}</Text>
-        <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: colors.surface, fontSize: 22, letterSpacing: 3 }}>•••• •••• •••• {card.final}</Text>
-        <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: colors.surface }}>{card.nomeTitular}</Text>
+        <Text adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail" style={{ color: colors.surface, fontSize: 22, letterSpacing: 3 }}>•••• •••• •••• {card.final}</Text>
+        <Text adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail" style={{ color: colors.surface }}>{card.nomeTitular}</Text>
       </Card>
       <Card>
         <ListItem title="Limite total" trailing={formatCurrency(card.limiteTotal)} />

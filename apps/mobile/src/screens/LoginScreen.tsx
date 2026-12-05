@@ -1,10 +1,12 @@
 import { appConfig, Button, Card, colors, isValidCpf, maskCpf, Screen, Text, TextInput } from '@dupla4/core';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from '../auth/AuthProvider';
 
 export function LoginScreen() {
   const { signIn } = useSession();
+  const { top } = useSafeAreaInsets();
   const [cpf, setCpf] = useState('');
   const [password, setPassword] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -36,7 +38,7 @@ export function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView style={styles.container} behavior="padding" keyboardVerticalOffset={Platform.OS === 'android' ? top : 0}>
       <Screen scroll>
         <View style={styles.header}>
           <Text variant="title">Olá, que bom ter você aqui.</Text>
@@ -77,7 +79,7 @@ export function LoginScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { flex: 1, justifyContent: 'center', gap: 12 },
+  header: { flexGrow: 1, justifyContent: 'center', gap: 12 },
   subtitle: { color: colors.muted },
   form: { gap: 16, marginBottom: 24 },
   error: { color: colors.danger },

@@ -33,7 +33,6 @@ function AppNavigator() {
 
   return (
     <NavigationContainer>
-      <StatusBar style="dark" />
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {token ? (
           <>
@@ -52,6 +51,7 @@ export default function App() {
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+        <StatusBar style="dark" />
         <AuthProvider>
           <AppNavigator />
         </AuthProvider>

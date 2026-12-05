@@ -14,9 +14,9 @@ import {
 import { colors, spacing, typography } from './theme';
 
 export function Screen({ children, scroll = false }: { children: React.ReactNode; scroll?: boolean }) {
-  const content = <View style={styles.screenContent}>{children}</View>;
+  const content = <View style={[styles.screenContent, scroll ? styles.grow : styles.fill]}>{children}</View>;
   return scroll ? (
-    <ScrollView keyboardShouldPersistTaps="handled" style={styles.screen} contentContainerStyle={styles.screenScroll}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.screen} contentContainerStyle={styles.grow}>
       {content}
     </ScrollView>
   ) : (
@@ -33,7 +33,7 @@ export function Text({
   children: React.ReactNode;
   variant?: 'title' | 'heading' | 'body' | 'caption';
   style?: TextProps['style'];
-} & Pick<TextProps, 'adjustsFontSizeToFit' | 'numberOfLines' | 'accessibilityLiveRegion'>) {
+} & Pick<TextProps, 'adjustsFontSizeToFit' | 'ellipsizeMode' | 'numberOfLines' | 'accessibilityLiveRegion'>) {
   return <NativeText {...props} style={[styles[variant], style]}>{children}</NativeText>;
 }
 
@@ -104,13 +104,13 @@ export function ListItem({
   const content = (
     <View style={styles.listItem}>
       <View style={styles.listCopy}>
-        <Text>{title}</Text>
+        <Text numberOfLines={1} ellipsizeMode="tail">{title}</Text>
         {subtitle ? <Text variant="caption" style={styles.muted}>{subtitle}</Text> : null}
       </View>
       {trailing != null ? (
         <View style={styles.listTrailing}>
           {typeof trailing === 'string' || typeof trailing === 'number'
-            ? <Text adjustsFontSizeToFit numberOfLines={1}>{trailing}</Text>
+            ? <Text adjustsFontSizeToFit numberOfLines={1} ellipsizeMode="tail">{trailing}</Text>
             : trailing}
         </View>
       ) : null}
@@ -151,8 +151,9 @@ export function ShortcutGrid({ children }: { children: React.ReactNode }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  screenContent: { flex: 1, padding: spacing.lg, gap: spacing.md },
-  screenScroll: { flexGrow: 1 },
+  screenContent: { padding: spacing.lg, gap: spacing.md },
+  grow: { flexGrow: 1 },
+  fill: { flex: 1 },
   title: { color: colors.text, fontSize: typography.title, fontWeight: '700' },
   heading: { color: colors.text, fontSize: typography.heading, fontWeight: '700' },
   body: { color: colors.text, fontSize: typography.body },
@@ -168,7 +169,7 @@ const styles = StyleSheet.create({
   errorText: { color: colors.danger },
   card: { borderRadius: 18, padding: spacing.md, backgroundColor: colors.surface, gap: spacing.sm, borderWidth: 1, borderColor: colors.border },
   listItem: { minHeight: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  listCopy: { flex: 1, gap: spacing.xs },
+  listCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
   listTrailing: { maxWidth: '55%', alignItems: 'flex-end' },
   muted: { color: colors.muted },
   state: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.lg },
