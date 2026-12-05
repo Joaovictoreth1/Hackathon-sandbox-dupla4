@@ -1,4 +1,5 @@
 export { appConfig } from './config';
+export { mapList, readNumber, readRecord, readText } from './dto';
 export { createHttpClient, HttpError } from './http/createHttpClient';
 export type { ApiError, HttpClient } from './http/createHttpClient';
 export { formatCurrency, formatDate, isValidCpf, maskCpf } from './formatters';

@@ -3,8 +3,8 @@ const brlFormatter = new Intl.NumberFormat('pt-BR', {
   currency: 'BRL',
 });
 
-export function formatCurrency(value: number): string {
-  return brlFormatter.format(value);
+export function formatCurrency(value: number | null): string {
+  return value !== null && Number.isFinite(value) ? brlFormatter.format(value) : '—';
 }
 
 function parseDate(value: string | Date): Date {
@@ -15,9 +15,11 @@ function parseDate(value: string | Date): Date {
   return new Date(value);
 }
 
-export function formatDate(value: string | Date): string {
+export function formatDate(value: string | Date | null): string {
+  const date = value === null ? null : parseDate(value);
+  if (!date || Number.isNaN(date.getTime())) return '—';
   return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
-    .format(parseDate(value))
+    .format(date)
     .replace('.', '');
 }
 

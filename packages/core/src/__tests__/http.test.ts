@@ -5,6 +5,21 @@ describe('createHttpClient', () => {
     jest.restoreAllMocks();
   });
 
+  it('aplica o token Bearer atual em cada solicitação', async () => {
+    const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({}),
+    } as Response);
+    const getToken = jest.fn().mockReturnValueOnce('first').mockReturnValueOnce('second');
+    const client = createHttpClient({ baseUrl: 'https://api.example.test/', getToken });
+    await client.get('/private');
+    await client.get('/private');
+    expect(fetch.mock.calls.map(([, options]) => options?.headers)).toEqual([
+      expect.objectContaining({ Authorization: 'Bearer first' }),
+      expect.objectContaining({ Authorization: 'Bearer second' }),
+    ]);
+  });
+
   it('mapeia 401 para credenciais inválidas e notifica a sessão', async () => {
     const onUnauthorized = jest.fn();
     jest.spyOn(globalThis, 'fetch').mockResolvedValue({

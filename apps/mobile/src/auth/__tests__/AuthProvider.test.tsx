@@ -65,3 +65,15 @@ it('mostra a falha de autenticação sem salvar uma sessão e volta a permitir e
   expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Acessar minha conta' })).toBeEnabled());
 });
+
+it('não inicia uma sessão quando o servidor não devolve um token', async () => {
+  jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({ token: null, user: null }),
+  } as Response);
+
+  await submitLogin();
+  expect(await screen.findByText('Não foi possível iniciar sua sessão.')).toBeOnTheScreen();
+  expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+});

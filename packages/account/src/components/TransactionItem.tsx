@@ -2,7 +2,8 @@ import { formatCurrency, formatDate, ListItem, Text } from '@dupla4/core';
 import type { Transaction } from '../types';
 
 export function TransactionItem({ transaction }: { transaction: Transaction }) {
-  const amount = `${transaction.tipo === 'credito' ? '+' : '−'} ${formatCurrency(transaction.valor)}`;
+  const prefix = transaction.valor === null || !transaction.tipo ? '' : transaction.tipo === 'credito' ? '+ ' : '− ';
+  const amount = `${prefix}${formatCurrency(prefix && transaction.valor !== null ? Math.abs(transaction.valor) : transaction.valor)}`;
   return (
     <ListItem
       title={transaction.descricao}
