@@ -62,7 +62,14 @@ export function SplashScreen({
           },
         ]}
       >
-        <Text variant="h1" style={[styles.brand, { color: colors.primary }]}>Senior Bank</Text>
+        <Text
+          variant="h1"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[styles.brand, { color: colors.primary }]}
+        >
+          Senior Bank
+        </Text>
         <Image
           accessibilityLabel="Portal do cartão"
           source={portalLogo}
@@ -89,7 +96,14 @@ export function SplashScreen({
 const styles = StyleSheet.create({
   content: { padding: 0, gap: 0 },
   fullscreen: { flex: 1, position: 'relative' },
-  brand: { position: 'absolute', top: '24%', alignSelf: 'center' },
+  brand: {
+    position: 'absolute',
+    top: '24%',
+    width: '100%',
+    alignSelf: 'center',
+    flexShrink: 1,
+    textAlign: 'center',
+  },
   portalLogo: {
     position: 'absolute',
     top: '32.8%',
