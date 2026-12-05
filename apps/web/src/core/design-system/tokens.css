@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+:root {
+  --bank-brand: #123b35;
+  --bank-ink: #17211f;
+  --bank-surface: #ffffff;
+  --bank-canvas: #f5f7f6;
+  --bank-muted: #566762;
+  --bank-line: #dce6e0;
+  --bank-soft: #e4f0ec;
+  --bank-accent: #d9f36a;
+  --bank-danger: #9f241c;
+  --bank-danger-soft: #fff0ee;
+  --bank-positive: #146447;
+  --bank-radius: 1.25rem;
+  --bank-font: Inter, "Segoe UI", system-ui, sans-serif;
+  --bank-shadow: 0 18px 52px #123b3510;
+}
+
+@theme inline {
+  --color-brand: var(--bank-brand);
+  --color-ink: var(--bank-ink);
+  --color-surface: var(--bank-surface);
+  --color-canvas: var(--bank-canvas);
+  --color-muted: var(--bank-muted);
+  --color-line: var(--bank-line);
+  --color-soft: var(--bank-soft);
+  --color-accent: var(--bank-accent);
+  --color-danger: var(--bank-danger);
+  --color-danger-soft: var(--bank-danger-soft);
+  --color-positive: var(--bank-positive);
+  --radius-panel: var(--bank-radius);
+  --font-sans: var(--bank-font);
+  --shadow-panel: var(--bank-shadow);
+}
+
+@layer base {
+  body { @apply m-0 min-w-64 bg-canvas font-sans text-ink antialiased; }
+  :focus-visible { @apply outline-2 outline-offset-4 outline-brand; }
+  button:not(:disabled) { cursor: pointer; }
+  button:disabled { cursor: wait; }
+  h1, h2, h3 { overflow-wrap: anywhere; }
+}
+
+.login-art {
+  background:
+    radial-gradient(ellipse at 86% 24%, #7aa87856, transparent 53%),
+    linear-gradient(142deg, #103b35, #16342d 64%, #0d2b27);
+}
+
+.account-tile {
+  background: linear-gradient(130deg, #103b35, #245448);
+}
+
+.login-lines {
+  background: repeating-radial-gradient(ellipse at 85% 63%, transparent 0 27px, #d9f36a35 28px 29px, transparent 30px 39px);
+  mask-image: linear-gradient(180deg, transparent, black 30%, black 80%, transparent);
+}
+
+.main-nav a[aria-current="page"] { @apply bg-soft text-brand font-semibold; }
+.mobile-safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

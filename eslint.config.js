@@ -37,4 +37,16 @@ module.exports = tseslint.config(
       'no-restricted-imports': domainBoundary('account'),
     },
   },
+  {
+    files: ['apps/web/src/modules/account/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': domainBoundary('card'),
+    },
+  },
+  {
+    files: ['apps/web/src/modules/card/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': domainBoundary('account'),
+    },
+  },
 );
