@@ -10,6 +10,7 @@ web-build/
 **/android/.gradle/
 **/android/**/build/
 **/android/local.properties
+/apps/mobile/android/
 ios/
 coverage/
 .DS_Store

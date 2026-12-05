@@ -32,6 +32,7 @@ export function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [cpfError, setCpfError] = useState('');
   const [authError, setAuthError] = useState('');
+  const [compact, setCompact] = useState(false);
 
   const submit = async () => {
     if (loading) return;
@@ -73,20 +74,24 @@ export function LoginScreen() {
 
   return (
     <LoginKeyboardAvoidingView>
-      <Screen scroll contentStyle={styles.screenContent}>
+      <Screen
+        scroll
+        contentStyle={compact ? styles.compactContent : styles.screenContent}
+        onLayout={({ nativeEvent }) => setCompact(nativeEvent.layout.height < 520)}
+      >
         <View style={styles.heading}>
-          <BrandWordmark compact />
-          <Text variant="display">Bem-vindo!</Text>
-          <Text variant="bodyLg">Acesse sua conta para continuar.</Text>
+          {!compact && <BrandWordmark compact />}
+          <Text variant={compact ? 'h1' : 'display'}>Bem-vindo!</Text>
+          {!compact && <Text variant="bodyLg">Acesse sua conta para continuar.</Text>}
         </View>
 
         {authError ? (
-          <View style={styles.errorBanner}>
+          <View style={compact ? styles.compactErrorBanner : styles.errorBanner}>
             <FeedbackBanner message={authError} tone="error" />
           </View>
         ) : null}
 
-        <View style={[styles.form, authError ? styles.formAfterError : styles.formDefault]}>
+        <View style={[styles.form, compact ? styles.compactForm : authError ? styles.formAfterError : styles.formDefault]}>
           <TextInput
             accessibilityLabel="CPF"
             label="CPF"
@@ -114,7 +119,7 @@ export function LoginScreen() {
             }}
             onSubmitEditing={submit}
             editable={!loading}
-            containerStyle={styles.passwordField}
+            containerStyle={compact ? styles.compactPasswordField : styles.passwordField}
             inputContainerStyle={styles.passwordInput}
             rightElement={password ? (
               <Pressable
@@ -134,11 +139,11 @@ export function LoginScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={() => Alert.alert('Esqueci minha senha', 'Entre em contato com a central de atendimento.')}
-            style={styles.forgotPassword}
+            style={[styles.forgotPassword, compact && styles.compactForgotPassword]}
           >
             <Text variant="link" style={{ color: colors.link }}>Esqueci minha senha</Text>
           </Pressable>
-          <View style={styles.buttons}>
+          <View style={[styles.buttons, compact && styles.compactButtons]}>
             <Button
               title="Entrar"
               accessibilityLabel="Acessar minha conta"
@@ -171,20 +176,26 @@ export function LoginScreen() {
 const styles = StyleSheet.create({
   screenContent: {
     paddingHorizontal: 24,
-    paddingTop: 48,
-    paddingBottom: 36,
+    paddingTop: 32,
+    paddingBottom: 24,
     gap: 0,
   },
+  compactContent: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16, gap: 0 },
   heading: { gap: 4 },
-  errorBanner: { marginTop: 46 },
+  errorBanner: { marginTop: 24 },
+  compactErrorBanner: { marginTop: 8 },
   form: { gap: 0 },
-  formDefault: { marginTop: 48 },
-  formAfterError: { marginTop: 25 },
+  formDefault: { marginTop: 36 },
+  formAfterError: { marginTop: 12 },
+  compactForm: { marginTop: 8 },
   cpfInput: { marginTop: 5 },
-  passwordField: { marginTop: 26 },
+  passwordField: { marginTop: 20 },
+  compactPasswordField: { marginTop: 6 },
   passwordInput: { marginTop: 3 },
-  forgotPassword: { alignSelf: 'center', marginTop: 25 },
-  buttons: { gap: 8, marginTop: 21 },
+  forgotPassword: { alignSelf: 'center', marginTop: 20 },
+  compactForgotPassword: { marginTop: 6 },
+  buttons: { gap: 8, marginTop: 16 },
+  compactButtons: { marginTop: 6 },
   spacer: { flex: 1, minHeight: 24 },
   footer: { marginHorizontal: 10, width: '91.5%' },
 });

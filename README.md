@@ -246,7 +246,7 @@ Para testes offline ou demonstração sem rede, toque em **Entrar na demonstraç
 
 | Campo | Valor de Teste (Mock) |
 | --- | --- |
-| **CPF** | `529.982.247-25` |
+| **CPF** | `000.000.000-00` |
 | **Senha** | `123456` |
 | **Conta Mock (`contaId`)** | `conta-1` (Conta `123456-7` · Titular `Bruno Gomes` · Saldo `R$ 1.500,00`) |
 | **Cartão Mock (`cardId`)** | `1` (Skala · Final `3456` · Limite Total `R$ 2.000,00` · Disponível `R$ 1.200,00`) |
@@ -493,7 +493,7 @@ A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackath
 Com transparência técnica sobre o escopo atual do MVP de Hackathon:
 
 - **CORS no navegador em hospedagem estática (GitHub Pages):** a API sandbox oficial responde `405` para preflight `OPTIONS` em chamadas cross-origin diretas de navegador. Em desenvolvimento local (`npm run dev --workspace @dupla4/web`), o proxy `/api` do Vite contorna o CORS e consome a API real; no GitHub Pages estático, a web exibe aviso e ativa o modo demonstração automaticamente caso o navegador bloqueie o preflight. No Android nativo (React Native), não há restrição de CORS e todas as chamadas vão direto para a API real.
-- **Atalhos secundários:** *Transferir* abre Minha Conta; *Cartão Digital*, *Gestão do Cartão* e *Minha Fatura* abrem Meus Cartões. Os demais atalhos são visuais e não iniciam operações bancárias.
+- **Atalhos secundários no Android:** *Minha Fatura* na Home abre Meus Cartões quando o produto está disponível. Atalhos sem operação implementada dão feedback tátil e exibem um aviso de disponibilidade futura; não iniciam operações bancárias.
 - **Restauração de sessão local:** ao reabrir o app, `AuthProvider` restaura o token salvo em `expo-secure-store` e invalida a sessão automaticamente caso qualquer chamada autenticada retorne `401`.
 - **Persistência offline:** além do token de sessão no `expo-secure-store`, não há cache persistente em banco local para lançamentos e faturas sem conexão.
 - **Próximos passos de evolução:** adicionar testes E2E automatizados em emulador Android e automatizar o envio de builds assinados ao Firebase App Distribution via GitHub Actions.
