@@ -10,6 +10,7 @@ import {
   formatDate,
   formatMonthName,
   Icon,
+  pressShortcut,
   Screen,
   ScreenHeader,
   SessionContext,
@@ -23,7 +24,6 @@ import {
 import type { ModuleNavigationProps } from '@dupla4/core';
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Image,
   Pressable,
   RefreshControl,
@@ -113,12 +113,12 @@ export function CardsHomeEntry({ onPress }: { onPress: () => void }) {
       <View style={styles.homeCardButtons}>
         <Button
           title="Pagar fatura"
-          onPress={() => Alert.alert('Pagar fatura', 'Esta opção estará disponível em breve.')}
+          onPress={() => pressShortcut('Pagar fatura')}
           style={styles.homeActionButton}
         />
         <Button
           title="Parcelar fatura"
-          onPress={() => Alert.alert('Parcelar fatura', 'Esta opção estará disponível em breve.')}
+          onPress={() => pressShortcut('Parcelar fatura')}
           variant="outline"
           style={styles.homeActionButton}
         />
@@ -128,7 +128,6 @@ export function CardsHomeEntry({ onPress }: { onPress: () => void }) {
         <AmountText
           value={summary.limiteDisponivel}
           variant="body"
-          formatter={(value) => value === null ? '—' : `R$ ${value.toFixed(2)}`}
         />
       </View>
     </Card>
@@ -295,7 +294,7 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
       </Card>
       <View style={styles.shortcutSection}>
         <Text variant="label">Atalhos</Text>
-        <ShortcutBar gap={24} />
+        <ShortcutBar />
       </View>
       <Text variant="h3" style={styles.movementsTitle}>
         {selectedInvoice ? `Movimentações · ${formatMonthName(selectedInvoice.mes)}` : 'Movimentações'}
@@ -389,7 +388,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   invoiceCopy: { flex: 1, gap: 4 },
-  homeCard: { gap: 8, paddingTop: 18, paddingBottom: 20 },
+  homeCard: { gap: 6, paddingVertical: 14 },
   homeCardTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   homeCardTitleText: { flex: 1 },
   homeInvoice: { gap: 4 },

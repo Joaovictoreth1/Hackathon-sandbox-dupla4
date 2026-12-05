@@ -1,7 +1,7 @@
 import { appConfig } from '@dupla4/core';
 import { fireEvent, renderAsync, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
-import { Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LoginScreen } from '../../screens/LoginScreen';
 import { AuthProvider, useSession } from '../AuthProvider';
@@ -46,6 +46,20 @@ async function submitLogin() {
   fireEvent.changeText(screen.getByLabelText('Senha'), 'test-password');
   fireEvent.press(screen.getByRole('button', { name: 'Acessar minha conta' }));
 }
+
+it('compacts login when the IME shrinks the viewport without resetting the form', async () => {
+  await renderAsync(<AuthProvider><SessionGate /></AuthProvider>);
+  const scroll = screen.UNSAFE_getByType(ScrollView);
+  expect(screen.getByText('Acesse sua conta para continuar.')).toBeOnTheScreen();
+  fireEvent.changeText(screen.getByLabelText('CPF'), '52998224725');
+  fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 388 } } });
+  expect(screen.queryByText('Acesse sua conta para continuar.')).toBeNull();
+  expect(screen.getByLabelText('CPF')).toHaveDisplayValue('529.982.247-25');
+  expect(screen.getByRole('button', { name: 'Acessar minha conta' })).toBeOnTheScreen();
+  fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 752 } } });
+  expect(screen.getByText('Acesse sua conta para continuar.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Entrar na demonstração' })).toBeOnTheScreen();
+});
 
 it('salva a sessão via POST /login + GET /home e libera o conteúdo autenticado', async () => {
   const fetch = jest

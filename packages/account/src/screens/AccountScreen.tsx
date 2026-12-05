@@ -91,7 +91,6 @@ export function AccountHomeEntry({ onPress }: { onPress: () => void }) {
         <AmountText
           value={account.limiteDisponivel ?? null}
           variant="bodyLgBold"
-          formatter={(value) => value === null ? '—' : `R$ ${value.toFixed(2)}`}
         />
       </View>
     </CardPressable>
@@ -209,7 +208,7 @@ function AccountView({
 
         <View style={styles.shortcutSection}>
           <Text variant="label">Atalhos</Text>
-          <ShortcutBar gap={24} />
+          <ShortcutBar />
         </View>
 
         <Text variant="label" style={styles.transactionsTitle}>Lançamentos</Text>
@@ -258,10 +257,10 @@ const styles = StyleSheet.create({
   accountActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   copyButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6 },
   iconButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  balanceCard: { gap: 0, paddingVertical: 24, marginTop: 15, marginBottom: 27 },
-  shortcutSection: { gap: 6, marginBottom: 42 },
+  balanceCard: { gap: 0, paddingVertical: 20, marginTop: 12, marginBottom: 20 },
+  shortcutSection: { gap: 6, marginBottom: 24 },
   transactionsTitle: { marginBottom: 10 },
-  homeEntryCard: { gap: 10, paddingTop: 18, paddingBottom: 17 },
+  homeEntryCard: { gap: 8, paddingVertical: 14 },
   homeEntryTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   homeEntryTitleText: { flex: 1 },
   homeEntryBalance: { flexDirection: 'row', alignItems: 'center' },
