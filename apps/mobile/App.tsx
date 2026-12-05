@@ -1,7 +1,7 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '@dupla4/core';
 import { AuthProvider, useSession } from './src/auth/AuthProvider';
@@ -21,20 +21,21 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function AppNavigator() {
   const { token, isRestoring, splashComplete, completeSplash } = useSession();
+  const [showSplash, setShowSplash] = useState(true);
+  const dismissSplash = useCallback(() => setShowSplash(false), []);
 
   useEffect(() => {
     const timer = setTimeout(completeSplash, 1500);
     return () => clearTimeout(timer);
   }, [completeSplash]);
 
-  if (isRestoring || !splashComplete) {
-    return <SplashScreen />;
+  if (showSplash) {
+    return <SplashScreen ready={!isRestoring && splashComplete} onFinish={dismissSplash} />;
   }
 
   return (
     <NavigationContainer>
-      <StatusBar style="dark" />
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'fade' }}>
         {token ? (
           <>
             <Stack.Screen name="Home" component={HomeScreen} />
@@ -52,6 +53,7 @@ export default function App() {
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+        <StatusBar style="light" />
         <AuthProvider>
           <AppNavigator />
         </AuthProvider>

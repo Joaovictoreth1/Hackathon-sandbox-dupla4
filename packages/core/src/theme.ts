@@ -1,4 +1,8 @@
-export const colors = {
+import { loginDesign, palette } from '../../core-design-system/tokens';
+
+export { loginDesign };
+
+export const lightColors = {
   primary: '#6200FF',
   primaryLink: '#6820FF',
   primaryDark: '#29008A',
@@ -20,29 +24,31 @@ export const colors = {
 };
 
 export const darkColors = {
-  primary: '#6200FF',
-  primaryLink: '#A4ACFF',
-  primaryDark: '#A4ACFF',
-  primaryLight: '#150054',
-  background: '#000000',
-  surface: '#12101B',
-  surfaceTint: '#150054',
-  surfaceElevated: '#1E1A2E',
-  text: '#FFFFFF',
-  muted: '#B5B2C8',
-  border: '#2B2252',
-  danger: '#FF6B6B',
-  errorBg: '#3D1518',
-  errorText: '#FFD6D6',
-  infoBg: '#162550',
-  infoText: '#CFDCFF',
-  success: '#4ADE80',
-  accent: '#A4ACFF',
+  primary: palette.primary,
+  primaryLink: palette.accent,
+  primaryDark: palette.accent,
+  primaryLight: palette.tint,
+  background: palette.background,
+  surface: palette.surface,
+  surfaceTint: palette.tint,
+  surfaceElevated: palette.elevated,
+  text: palette.text,
+  muted: palette.muted,
+  border: palette.border,
+  danger: palette.error,
+  errorBg: palette.errorBackground,
+  errorText: palette.errorText,
+  infoBg: palette.infoBackground,
+  infoText: palette.infoText,
+  success: palette.success,
+  accent: palette.accent,
 };
 
+export const colors = darkColors;
+
 export const typography = {
-  hero: 36,
-  title: 28,
+  hero: loginDesign.titleSize,
+  title: 24,
   value: 24,
   heading: 18,
   body: 16,

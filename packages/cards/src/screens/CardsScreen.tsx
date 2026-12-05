@@ -110,7 +110,7 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
   const usageRatio =
     card.limiteTotal && card.limiteTotal > 0 && usedLimit !== null
       ? Math.min(100, Math.round((usedLimit / card.limiteTotal) * 100))
-      : 0;
+      : null;
 
   const selectedInvoice =
     selectedInvoiceId === 'current'
@@ -127,9 +127,9 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
     <View style={styles.container}>
       <Card style={styles.visualCard}>
         <View style={styles.cardTopRow}>
-          <Text style={styles.cardBrand}>Portal do Cartão</Text>
+          <Text style={styles.cardBrand} adjustsFontSizeToFit numberOfLines={1}>{card.bandeira}</Text>
           <View style={styles.cardTag}>
-            <Text style={styles.cardTagText}>{card.tipo}</Text>
+            <Text style={styles.cardTagText} numberOfLines={1}>{card.status ?? 'Status indisponível'}</Text>
           </View>
         </View>
         <Text adjustsFontSizeToFit numberOfLines={1} style={styles.cardNumber}>
@@ -137,19 +137,19 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
         </Text>
         <View style={styles.cardBottomRow}>
           <View style={styles.cardHolder}>
-            <Text style={styles.cardName} numberOfLines={1}>{card.nomeCartao}</Text>
+            <Text style={styles.cardName} adjustsFontSizeToFit numberOfLines={1}>{card.nomeTitular}</Text>
             <Text style={styles.cardPartner} numberOfLines={1}>{card.nomeParceiro}</Text>
           </View>
           <View style={styles.cardFinalBox}>
-            <Text style={styles.cardFinalLabel}>Final</Text>
-            <Text style={styles.cardFinalValue}>{card.final}</Text>
+            <Text style={styles.cardFinalLabel}>Validade</Text>
+            <Text style={styles.cardFinalValue}>{card.validade ?? '—'}</Text>
           </View>
         </View>
       </Card>
 
       <Card>
         <View style={styles.limitHeader}>
-          <View>
+          <View style={styles.invoiceBox}>
             <Text variant="caption">Fatura atual {card.faturaAtualMes ? `(${formatMonthName(card.faturaAtualMes)})` : ''}</Text>
             <Text variant="title" adjustsFontSizeToFit numberOfLines={1} style={styles.invoiceValue}>
               {formatCurrency(card.faturaAtual)}
@@ -157,12 +157,13 @@ function CardDetails({ card, service }: { card: BankCard; service: CardsService 
           </View>
           <View style={styles.availableBox}>
             <Text variant="caption">Limite disponível</Text>
-            <Text style={styles.availableValue}>{formatCurrency(card.limiteDisponivel)}</Text>
+            <Text style={styles.availableValue} adjustsFontSizeToFit numberOfLines={1}>{formatCurrency(card.limiteDisponivel)}</Text>
           </View>
         </View>
-        <View style={styles.progressTrack}>
+        {usageRatio !== null ? <View style={styles.progressTrack} accessibilityRole="progressbar" accessibilityLabel="Limite utilizado" accessibilityValue={{ min: 0, max: 100, now: usageRatio }}>
           <View style={[styles.progressFill, { width: `${usageRatio}%` }]} />
-        </View>
+        </View> : null}
+        <ListItem title="Limite utilizado" trailing={formatCurrency(usedLimit)} />
         <ListItem title="Limite total" trailing={formatCurrency(card.limiteTotal)} />
         <ListItem title="Vencimento" trailing={formatDate(card.vencimento)} />
         {card.melhorDiaCompra !== null ? (
@@ -237,8 +238,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   cardTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardBrand: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  cardBrand: { flex: 1, marginRight: spacing.sm, color: colors.text, fontSize: 16, fontWeight: '800' },
   cardTag: {
+    maxWidth: '55%',
     backgroundColor: colors.surfaceElevated,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -249,13 +251,14 @@ const styles = StyleSheet.create({
   cardBottomRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   cardHolder: { flex: 1, marginRight: 12 },
   cardName: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  cardPartner: { color: colors.primaryLight, fontSize: 12 },
+  cardPartner: { color: colors.text, fontSize: 12 },
   cardFinalBox: { alignItems: 'flex-end' },
-  cardFinalLabel: { color: colors.primaryLight, fontSize: 11 },
+  cardFinalLabel: { color: colors.text, fontSize: 11 },
   cardFinalValue: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   limitHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: spacing.sm },
   invoiceValue: { color: colors.text, fontSize: typography.value },
-  availableBox: { alignItems: 'flex-end' },
+  invoiceBox: { flex: 1 },
+  availableBox: { flex: 1, alignItems: 'flex-end' },
   availableValue: { color: colors.primaryDark, fontWeight: '700', fontSize: 16 },
   progressTrack: {
     height: 8,

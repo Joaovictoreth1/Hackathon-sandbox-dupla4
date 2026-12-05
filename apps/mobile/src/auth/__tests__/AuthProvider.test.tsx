@@ -79,7 +79,7 @@ it('mostra a falha de autenticação sem salvar uma sessão e volta a permitir e
   } as Response);
 
   await submitLogin();
-  expect(await screen.findByText('CPF ou senha inválidos.')).toBeOnTheScreen();
+  expect(await screen.findByText('CPF ou Senha invávlidos')).toBeOnTheScreen();
   expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled());
 });

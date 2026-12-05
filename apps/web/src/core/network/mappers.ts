@@ -124,9 +124,11 @@ export function mapCard(
 
   return {
     id,
-    holder: text(detail.nomeParceiro) ?? text(detail.nomeTitular) ?? text(summary.nomeTitular),
+    holder: text(detail.nomeTitular) ?? text(summary.nomeTitular),
     lastFour: text(detail.final) ?? text(summary.final) ?? (bin ? bin.slice(-4) : null),
-    brand: text(detail.nomeCartao) ?? text(summary.nome) ?? text(summary.bandeira) ?? 'Cartão',
+    brand: text(detail.bandeira) ?? text(summary.bandeira) ?? text(detail.nomeCartao) ?? text(summary.nome) ?? 'Cartão',
+    expiry: text(detail.validade) ?? text(summary.validade),
+    status: text(detail.status) ?? text(summary.status),
     totalLimit: number(detail.limiteTotal) ?? number(summary.limiteTotal),
     availableLimit: number(detail.limiteDisponivel) ?? number(summary.limiteDisponivel),
     dueDate: text(detail.vencimento) ?? text(summary.vencimento),

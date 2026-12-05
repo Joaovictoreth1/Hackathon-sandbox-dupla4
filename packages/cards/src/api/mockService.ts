@@ -17,6 +17,8 @@ const cards: BankCard[] = [
     final: '3456',
     tipo: 'PL',
     bandeira: 'Skala',
+    validade: '10/29',
+    status: 'Ativo',
     limiteTotal: 2000,
     limiteDisponivel: 1200,
     vencimento: '2026-10-10T00:00:00.000Z',

@@ -20,7 +20,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Vibration, View } from 'react-native';
 import { useSession } from '../auth/AuthProvider';
 import type { RootStackParamList } from '../../App';
 import { moduleRegistry } from '../modules/registry';
@@ -136,6 +136,7 @@ export function HomeScreen() {
   }, [loadHome]);
 
   const openModule = (moduleId: string) => {
+    Vibration.vibrate(20);
     navigation.navigate('Feature', { moduleId });
   };
 
@@ -209,7 +210,7 @@ export function HomeScreen() {
                 <View style={styles.divider} />
                 <View style={styles.inlineRow}>
                   <Text variant="caption" style={styles.metricLabel}>Limite disponível</Text>
-                  <Text style={styles.inlineValue}>
+                  <Text style={styles.inlineValue} adjustsFontSizeToFit numberOfLines={1}>
                     {formatSensitiveCurrency(summary.accountLimit, valuesVisible)}
                   </Text>
                 </View>
@@ -243,7 +244,7 @@ export function HomeScreen() {
                 <View style={styles.divider} />
                 <View style={styles.inlineRow}>
                   <Text variant="caption" style={styles.metricLabel}>Limite disponível</Text>
-                  <Text style={styles.inlineValue}>
+                  <Text style={styles.inlineValue} adjustsFontSizeToFit numberOfLines={1}>
                     {formatSensitiveCurrency(summary.cardAvailableLimit, valuesVisible)}
                   </Text>
                 </View>
@@ -305,13 +306,13 @@ const styles = StyleSheet.create({
   disabledCard: { opacity: 0.55 },
   productHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   productTitle: { color: colors.text, fontSize: typography.label, fontWeight: '700' },
-  productAction: { color: colors.primary, fontSize: 13, fontWeight: '700' },
+  productAction: { color: colors.accent, fontSize: 13, fontWeight: '700' },
   metricBlock: { gap: 2 },
   metricLabel: { color: colors.text },
   metricValue: { color: colors.text, fontSize: typography.value, fontWeight: '700' },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   inlineRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  inlineValue: { color: colors.text, fontSize: typography.body, fontWeight: '700' },
+  inlineValue: { maxWidth: '54%', color: colors.text, fontSize: typography.body, fontWeight: '700' },
   bottomNav: {
     flexDirection: 'row',
     backgroundColor: colors.surfaceTint,
@@ -324,5 +325,5 @@ const styles = StyleSheet.create({
   navItem: { alignItems: 'center', gap: 2, minWidth: 64 },
   navIcon: { color: colors.primaryDark, fontSize: 18 },
   navLabel: { color: colors.primaryDark, fontSize: 12, fontWeight: '500' },
-  navActive: { color: colors.primary, fontWeight: '700' },
+  navActive: { color: colors.text, fontWeight: '700' },
 });

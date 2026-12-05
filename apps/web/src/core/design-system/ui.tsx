@@ -1,12 +1,13 @@
-import { ArrowDownLeft, ArrowUpRight, CircleAlert, Inbox, Landmark, LoaderCircle } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Barcode, CircleAlert, CircleHelp, CreditCard, Inbox, Landmark, LoaderCircle, ReceiptText, Settings2, TrendingUp } from 'lucide-react';
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import type { RecordEntry } from '../contracts';
 import { date, money } from './format';
 
 export function Brand({ inverse = false }: { inverse?: boolean }) {
   return (
-    <div className={`flex items-center gap-3 ${inverse ? 'text-surface' : 'text-brand-dark'}`}>
-      <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${inverse ? 'bg-white/15 text-surface' : 'bg-brand text-surface'}`}>
+    <div className={`flex items-center gap-3 ${inverse ? 'text-ink' : 'text-brand'}`}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-soft">
         <Landmark size={22} aria-hidden="true" />
       </span>
       <span className="leading-tight">
@@ -20,7 +21,7 @@ export function Brand({ inverse = false }: { inverse?: boolean }) {
 export function Button({ kind = 'primary', busy = false, children, className = '', disabled, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: 'primary' | 'secondary'; busy?: boolean }) {
   return (
     <button type="button" {...props} aria-busy={busy} disabled={disabled || busy}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-semibold transition disabled:opacity-60 ${kind === 'primary' ? 'bg-brand text-surface hover:brightness-110' : 'bg-soft text-brand hover:brightness-95'} ${className}`}>
+      className={`inline-flex min-h-[45px] items-center justify-center gap-2 rounded-sm px-5 py-2.5 font-semibold transition disabled:opacity-60 ${kind === 'primary' ? 'bg-primary text-ink hover:brightness-110' : 'bg-soft text-brand hover:brightness-110'} ${className}`}>
       {busy ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : null}
       {children}
     </button>
@@ -32,7 +33,7 @@ export function Input({ label, id, children, ...props }: InputHTMLAttributes<HTM
     <div>
       <label className="mb-2 block text-sm font-semibold" htmlFor={id}>{label}</label>
       <div className="relative">
-        <input id={id} {...props} className={`w-full rounded-xl border border-line bg-surface px-4 py-3 placeholder:text-muted/75 ${children ? 'pr-14' : ''}`} />
+        <input id={id} {...props} className={`min-h-[45px] w-full rounded-sm border bg-canvas px-4 text-sm placeholder:text-muted/75 ${props['aria-invalid'] ? 'border-[var(--figma-error)]' : 'border-line'} ${children ? 'pr-14' : ''}`} />
         {children}
       </div>
     </div>
@@ -67,10 +68,43 @@ export function Empty({ message }: { message: string }) {
   return <div className="flex items-center gap-3 rounded-xl bg-canvas p-4 text-muted"><Inbox size={20} aria-hidden="true" />{message}</div>;
 }
 
+export function vibrateShortcut() {
+  navigator.vibrate?.(20);
+}
+
+export function ShortcutStrip({ accountPath, cardPath }: { accountPath?: string; cardPath?: string }) {
+  const shortcuts = [
+    { label: 'Pagar', Icon: Barcode },
+    { label: 'PIX', Icon: ArrowLeftRight },
+    { label: 'Cartão Digital', Icon: CreditCard, to: cardPath },
+    { label: 'Transferir', Icon: ArrowUpRight, to: accountPath },
+    { label: 'Investir', Icon: TrendingUp },
+    { label: 'Minha Fatura', Icon: ReceiptText, to: cardPath },
+    { label: 'Gestão do Cartão', Icon: Settings2, to: cardPath },
+    { label: 'Ajuda', Icon: CircleHelp },
+  ];
+
+  return (
+    <section aria-label="Atalhos">
+      <h2 className="mb-2 text-sm font-bold">Atalhos</h2>
+      <ul className="flex gap-3 overflow-x-auto p-1">
+        {shortcuts.map(({ label, Icon, to }) => {
+          const content = <><span className="grid size-[52px] place-items-center rounded-lg bg-soft text-accent"><Icon size={22} aria-hidden="true" /></span>{label}</>;
+          const style = 'flex min-h-20 flex-col items-center gap-1.5 rounded-sm text-center text-xs';
+          return <li className="w-[72px] shrink-0" key={label}>{to
+            ? <Link className={style} to={to} onClick={vibrateShortcut}>{content}</Link>
+            : <span className={style} aria-disabled="true">{content}</span>
+          }</li>;
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function PageHeading({ section, title, description }: { section: string; title: string; description: string }) {
   return (
     <header className="mb-7">
-      <p className="mb-2 text-xs font-bold tracking-widest text-positive uppercase">{section}</p>
+      <p className="mb-2 text-xs font-bold tracking-widest text-brand uppercase">{section}</p>
       <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
       <p className="mt-2 text-base text-muted">{description}</p>
     </header>

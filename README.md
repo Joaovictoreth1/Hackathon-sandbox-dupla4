@@ -45,11 +45,11 @@ Splash Screen ──► Login (CPF + Senha) ──► Home ──┬──► Mi
                                                  └──► Meus Cartões (@dupla4/cards)
 ```
 
-- **Experiência completa em PT-BR baseada no Figma oficial (nó inicial `12811:5969`):** inicialização com identidade visual *Portal do Cartão / Credsystem* e restauração segura de sessão (`SplashScreen`), autenticação com CPF e senha, banner informativo (`#CFDCFF`) e banner de erro (`#FFE8D7`) + alternância de visibilidade (`LoginScreen`), tela inicial com saudação retornada por `GET /home`, barra de atalhos, cards de produtos e navegação inferior (`HomeScreen`), consulta de conta e lançamentos (`AccountScreen`) e gestão de cartões, limites, faturas e movimentações (`CardsScreen`).
+- **Experiência em PT-BR baseada no protótipo escuro oficial:** Splash (`12841:13007`) com as marcas Portal do Cartão e Credsystem, login (`12841:12770`) com CPF mascarado e alternância de senha, e banner de erro do frame `12841:12783`. A Home inclui controle de privacidade, atalhos e cards de produtos; os módulos oferecem cópia dos dados da conta, lançamentos, limite utilizado e faturas anteriores.
 - **Integração oficial com a API Credsystem + ACL:** todos os payloads da API oficial (`POST /login`, `GET /home`, `GET /contas`, `GET /contas/{id}/saldo`, `GET /contas/{id}/transacoes`, `GET /cartoes`, `GET /cartoes/{id}`, `GET /cartoes/{id}/faturas-anteriores`) usam `AuthHeader: Bearer <token>` e passam por uma *Anti-Corruption Layer* (`packages/core/src/dto.ts` e mappers de domínio) que normaliza respostas desconhecidas, descarta registros inválidos e preserva valores monetários ausentes como desconhecidos (`—`) em vez de mascará-los como `R$ 0,00`.
 - **Modo Demo opcional para fallback/offline:** definindo `EXPO_PUBLIC_USE_MOCKS=true` (ou na web via botão de modo demonstração), o app opera com adaptadores locais determinísticos alinhados ao contrato real da API.
 - **Responsividade Android:** proteção de áreas seguras (`SafeAreaProvider` / `SafeAreaView`), ajuste de teclado (`KeyboardAvoidingView`), escala fluida (`useResponsiveScale`), listagem performática com `FlatList` e prevenção de quebra/overflow em valores monetários e numerações de cartão (`adjustsFontSizeToFit` + `numberOfLines={1}`).
-- **Design System oficial Credsystem tokenizado:** paleta oficial do Figma (`#6200FF`, `#29008A`, `#6820FF`, `#E9E9FF`, `#141316`, `#CFDCFF`, `#FFE8D7`, `#2B8624`), tipografia e espaçamentos centralizados em `@dupla4/core` (Android) e `apps/web/src/core/design-system/tokens.css` (Web).
+- **Design System compartilhado:** Android e web consomem as cores escuras, os textos do login e os logotipos em `packages/core-design-system`.
 - **Web responsiva:** o fluxo vai da tela de login ao **Início**, com os módulos **Minha conta** e **Meus cartões** conectados à API real (com proxy `/api` em desenvolvimento local e fallback automático para demonstração caso haja bloqueio de CORS no navegador).
 
 ---
@@ -332,8 +332,8 @@ Hackathon-sandbox-dupla4/
 
 ### 9.2 Design System Tokenizado
 
-- Os tokens visuais ficam centralizados em `packages/core/src/theme.ts` (`colors`, `typography`, `spacing`) e são consumidos exclusivamente pelos primitivos reutilizáveis em `packages/core/src/ui.tsx` (`Screen`, `Text`, `Button`, `TextInput`, `Card`, `ListItem`, `ShortcutGrid`, `LoadingState`, `ErrorState`, `EmptyState`).
-- Os tokens visuais seguem a paleta oficial do Figma (`#6200FF`, `#29008A`, `#6820FF`, `#E9E9FF`, `#141316`, `#CFDCFF`, `#FFE8D7`, `#2B8624`), centralizados em `packages/core/src/theme.ts` no Android e em `apps/web/src/core/design-system/tokens.css` na Web.
+- A paleta escura, as medidas e os textos do login e as marcas exportadas do Figma ficam em `packages/core-design-system`. O Android aplica os tokens via `packages/core/src/theme.ts`; a web os expõe em variáveis CSS usadas por `apps/web/src/core/design-system/tokens.css`.
+- O Figma especifica Averta Std. Sem o arquivo da fonte no projeto, a web tenta usar uma instalação local e os dois clientes têm fallback para a fonte do sistema.
 
 ### 9.3 Responsividade Android
 
@@ -451,7 +451,7 @@ npm run build --workspace @dupla4/web
 ### 11.4 Publicar a web no GitHub Pages
 
 1. Em **Settings → Pages → Build and deployment**, selecione **GitHub Actions** como origem.
-2. Se quiser usar uma API compatível, configure as variáveis do repositório `VITE_API_BASE_URL` e `VITE_USE_MOCKS`. Sem configuração, o site inicia em demonstração. Não inclua segredos nessas variáveis.
+2. Para substituir a URL padrão do sandbox, configure `VITE_API_BASE_URL`. Para iniciar diretamente na demonstração, configure `VITE_USE_MOCKS=true`. Não inclua segredos nessas variáveis.
 3. Com o workflow na `main`, um push nessa branch aciona **Deploy web to GitHub Pages**. O workflow também pode ser acionado manualmente na `main` e publica o build estático de `apps/web/dist`.
 
 A URL prevista após a publicação é `https://joaovictoreth1.github.io/Hackathon-sandbox-dupla4/`. O Vite usa a base `/Hackathon-sandbox-dupla4/` e o `HashRouter` mantém rotas como `/#/conta` e `/#/cartoes` funcionais ao recarregar a página.

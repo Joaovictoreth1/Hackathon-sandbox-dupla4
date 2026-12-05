@@ -108,6 +108,9 @@ it('mapeia listas e campos nulos sem substituir valores financeiros por zero', (
   ]);
   expect(mapCard({ id: 'card', faturasAnteriores: [null, { id: 'i', valor: null }] })).toMatchObject({
     currentInvoice: null,
+    expiry: null,
+    status: null,
     invoices: [{ id: 'i', amount: null, date: null }],
   });
+  expect(mapCard({ id: 'card', validade: '10/29', status: 'Ativo' })).toMatchObject({ expiry: '10/29', status: 'Ativo' });
 });

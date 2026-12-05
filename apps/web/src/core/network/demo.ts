@@ -17,9 +17,11 @@ export const demoBanking: BankingService = {
   getCards: async () => [
     {
       id: '1',
-      holder: 'Skala Ltda',
+      holder: 'Bruno Gomes',
       lastFour: '3456',
       brand: 'Skala',
+      expiry: '10/29',
+      status: 'Ativo',
       totalLimit: 2000,
       availableLimit: 1200,
       currentInvoice: 259.9,

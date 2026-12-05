@@ -7,15 +7,16 @@ import {
   ErrorState,
   formatDateGroupLabel,
   formatSensitiveCurrency,
-  LoadingState,
   Screen,
   ShortcutStrip,
+  SkeletonState,
   spacing,
   Text,
   typography,
   useHttp,
   useResponsiveScale,
 } from '@dupla4/core';
+import { setStringAsync } from 'expo-clipboard';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { createHttpAccountService } from '../api/httpService';
@@ -64,6 +65,7 @@ function AccountView({ service }: { service: AccountService }) {
   const transactionsState = useTransactions(service);
   const scale = useResponsiveScale();
   const [balanceVisible, setBalanceVisible] = useState(true);
+  const [copyFeedback, setCopyFeedback] = useState('');
 
   const groupedRows = useMemo(
     () =>
@@ -73,7 +75,7 @@ function AccountView({ service }: { service: AccountService }) {
     [transactionsState.error, transactionsState.loading, transactionsState.transactions],
   );
 
-  if (loading && !account) return <Screen><LoadingState label="Carregando sua conta..." /></Screen>;
+  if (loading && !account) return <Screen><SkeletonState label="Carregando sua conta..." /></Screen>;
   if (error && !account) return <Screen><ErrorState message={error} onRetry={refresh} /></Screen>;
   if (!account) {
     return (
@@ -82,6 +84,15 @@ function AccountView({ service }: { service: AccountService }) {
         <Button title="Atualizar conta" onPress={refresh} variant="secondary" />
       </Screen>
     );
+  }
+
+  async function copyAccount(agency: string, number: string) {
+    try {
+      const copied = await setStringAsync(`Agência: ${agency} · Conta: ${number}`);
+      setCopyFeedback(copied ? 'Agência e conta copiadas.' : 'Não foi possível copiar os dados da conta.');
+    } catch {
+      setCopyFeedback('Não foi possível copiar os dados da conta.');
+    }
   }
 
   return (
@@ -101,7 +112,7 @@ function AccountView({ service }: { service: AccountService }) {
         }
         ListHeaderComponent={
           <View style={styles.header}>
-            <View style={styles.accountIdentity}>
+            <Card style={styles.accountIdentity}>
               <Text variant="caption">Conta corrente</Text>
               <Text variant="title" adjustsFontSizeToFit numberOfLines={1}>
                 {account.numero}
@@ -109,7 +120,9 @@ function AccountView({ service }: { service: AccountService }) {
               <Text variant="caption" numberOfLines={1}>
                 {account.nomeTitular} · Ag. {account.agencia}
               </Text>
-            </View>
+              <Button title="Copiar agência e conta" onPress={() => void copyAccount(account.agencia, account.numero)} variant="secondary" />
+              {copyFeedback ? <Text variant="caption" accessibilityLiveRegion="polite">{copyFeedback}</Text> : null}
+            </Card>
             {error ? <ErrorState message={error} onRetry={refresh} /> : null}
             <Card style={{ padding: scale(20) }}>
               <View style={styles.balanceHeader}>
@@ -136,7 +149,7 @@ function AccountView({ service }: { service: AccountService }) {
               {account.limiteDisponivel !== null ? (
                 <View style={styles.limitRow}>
                   <Text variant="caption">Limite disponível</Text>
-                  <Text style={styles.limitValue}>
+                  <Text style={styles.limitValue} adjustsFontSizeToFit numberOfLines={1}>
                     {formatSensitiveCurrency(account.limiteDisponivel, balanceVisible)}
                   </Text>
                 </View>
@@ -150,7 +163,7 @@ function AccountView({ service }: { service: AccountService }) {
           transactionsState.error ? (
             <ErrorState message={transactionsState.error} onRetry={transactionsState.refresh} />
           ) : transactionsState.loading ? (
-            <LoadingState label="Carregando lançamentos..." />
+            <SkeletonState label="Carregando lançamentos..." />
           ) : (
             <EmptyState message="Nenhum lançamento por enquanto." />
           )
@@ -175,7 +188,7 @@ function AccountView({ service }: { service: AccountService }) {
 
 const styles = StyleSheet.create({
   header: { gap: spacing.md, paddingBottom: spacing.sm },
-  accountIdentity: { gap: 2 },
+  accountIdentity: { gap: spacing.sm },
   balanceHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   balanceCopy: { flex: 1, gap: 4 },
   balanceLabel: { color: colors.text },

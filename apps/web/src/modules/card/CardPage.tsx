@@ -2,7 +2,7 @@ import { CreditCard } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import type { BankCard, CardModuleContract, ModuleProps } from '../../core/contracts';
 import { date, money } from '../../core/design-system/format';
-import { Alert, Card, Empty, PageHeading, RecordList, Skeleton } from '../../core/design-system/ui';
+import { Alert, Card, Empty, PageHeading, RecordList, ShortcutStrip, Skeleton } from '../../core/design-system/ui';
 import { useResource } from '../../core/network/useResource';
 
 export default function CardPage({ service, onError }: ModuleProps<CardModuleContract>) {
@@ -33,6 +33,10 @@ export default function CardPage({ service, onError }: ModuleProps<CardModuleCon
 function CardDetails({ card, service, onError }: ModuleProps<CardModuleContract> & { card: BankCard }) {
   const load = useCallback((signal: AbortSignal) => service.getMovements(card.id, signal), [card.id, service]);
   const { state, retry } = useResource(load, onError);
+  const used = card.totalLimit !== null && card.availableLimit !== null
+    ? Math.max(0, card.totalLimit - card.availableLimit) : null;
+  const usage = used !== null && card.totalLimit !== null && card.totalLimit > 0
+    ? Math.min(100, (used / card.totalLimit) * 100) : null;
   const details = [
     ['Limite disponível', money(card.availableLimit)], ['Limite total', money(card.totalLimit)],
     ['Fatura atual', money(card.currentInvoice)], ['Vencimento', date(card.dueDate)],
@@ -41,13 +45,24 @@ function CardDetails({ card, service, onError }: ModuleProps<CardModuleContract>
   return (
     <div className="space-y-5">
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="account-tile min-h-52 border-0 text-surface shadow-panel">
-          <div className="flex items-center justify-between gap-2"><CreditCard size={28} className="text-accent" aria-hidden="true" /><span className="font-bold wrap-anywhere">{card.brand}</span></div>
+        <Card className="account-tile min-h-52 border-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-2 font-bold wrap-anywhere"><CreditCard size={24} className="shrink-0 text-accent" aria-hidden="true" />{card.brand}</span>
+            <span className="rounded-sm bg-surface px-2 py-1 text-xs wrap-anywhere">{card.status ?? 'Status indisponível'}</span>
+          </div>
           <p className="mt-12 text-xl font-extrabold tracking-[0.1em] wrap-anywhere">•••• •••• •••• {card.lastFour ?? '—'}</p>
-          <p className="mt-2 text-sm wrap-anywhere text-white/85">{card.holder ?? 'Titular indisponível'}</p>
+          <div className="mt-2 flex justify-between gap-2 text-sm wrap-anywhere">
+            <p>{card.holder ?? 'Titular indisponível'}</p><p>Validade {card.expiry ?? '—'}</p>
+          </div>
         </Card>
         <Card>
           <h2 className="mb-2 text-lg font-bold">Limites e fatura</h2>
+          {usage !== null ? <div className="my-3">
+            <p id="limite-utilizado" className="mb-1 text-sm">Limite utilizado: {money(used)}</p>
+            <div role="progressbar" aria-labelledby="limite-utilizado" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(usage)} className="h-2 overflow-hidden rounded-full bg-soft">
+              <div className="h-full rounded-full bg-primary" style={{ width: `${usage}%` }} />
+            </div>
+          </div> : null}
           <dl className="divide-y divide-line">
             {details.map(([label, value]) => (
               <div key={label} className="grid grid-cols-[1fr_1fr] gap-3 py-2.5">
@@ -57,6 +72,7 @@ function CardDetails({ card, service, onError }: ModuleProps<CardModuleContract>
           </dl>
         </Card>
       </div>
+      <ShortcutStrip />
       <Card>
         <h2 id="faturas" className="mb-4 text-xl font-bold">Faturas anteriores</h2>
         <RecordList entries={card.invoices.map((invoice) => ({ ...invoice, description: 'Fatura' }))} empty="Não há faturas anteriores para mostrar." />

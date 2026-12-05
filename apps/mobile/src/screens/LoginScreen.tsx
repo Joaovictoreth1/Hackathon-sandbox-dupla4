@@ -1,16 +1,16 @@
 import {
   appConfig,
-  BrandWordmark,
   Button,
   colors,
   FeedbackBanner,
+  HttpError,
   isValidCpf,
+  loginDesign,
   maskCpf,
   Screen,
   spacing,
   Text,
   TextInput,
-  typography,
 } from '@dupla4/core';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -32,7 +32,7 @@ export function LoginScreen() {
     const digits = cpf.replace(/\D/g, '');
     const allowsSandboxDigits = appConfig.useMocks || appConfig.baseUrl.includes('sandbox');
     if (!isValidCpf(cpf) && !(allowsSandboxDigits && digits.length === 11)) {
-      setCpfError('CPF inválido');
+      setCpfError(loginDesign.invalidCpf);
       return;
     }
     setCpfError('');
@@ -44,7 +44,12 @@ export function LoginScreen() {
     try {
       await signIn(cpf, password);
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : 'CPF ou senha inválidos.');
+      const invalidCredentials = error instanceof Error && (
+        (error instanceof HttpError || appConfig.useMocks) && 'status' in error && error.status === 401
+      );
+      setAuthError(invalidCredentials
+        ? loginDesign.invalidCredentials
+        : error instanceof Error ? error.message : 'Não foi possível acessar sua conta.');
     } finally {
       setLoading(false);
     }
@@ -56,18 +61,15 @@ export function LoginScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <Screen scroll>
-        <View style={styles.brandHeader}>
-          <BrandWordmark compact />
-        </View>
         <View style={styles.titleBlock}>
-          <Text style={styles.heroTitle}>Bem-vindo!</Text>
-          <Text style={styles.subtitle}>Acesse sua conta para continuar.</Text>
+          <Text style={styles.heroTitle}>{loginDesign.title}</Text>
+          <Text style={styles.subtitle}>{loginDesign.subtitle}</Text>
         </View>
         <View style={styles.form}>
           <TextInput
             accessibilityLabel="CPF"
-            label="CPF"
-            placeholder="000.000.000-00"
+            label={loginDesign.cpf}
+            placeholder={loginDesign.cpfPlaceholder}
             keyboardType="numeric"
             value={cpf}
             onChangeText={(value) => {
@@ -81,7 +83,7 @@ export function LoginScreen() {
           />
           <TextInput
             accessibilityLabel="Senha"
-            label="Senha"
+            label={loginDesign.password}
             placeholder="Digite sua senha"
             secureTextEntry={!passwordVisible}
             value={password}
@@ -98,7 +100,7 @@ export function LoginScreen() {
               onPress={() => setHelpVisible((current) => !current)}
               style={styles.linkTouch}
             >
-              <Text style={styles.linkText}>Esqueci minha senha</Text>
+              <Text style={styles.linkText}>{loginDesign.forgot}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -112,9 +114,9 @@ export function LoginScreen() {
           </View>
           {authError ? <FeedbackBanner message={authError} variant="error" /> : null}
           <View style={styles.actions}>
-            <Button title="Entrar" onPress={submit} loading={loading} />
+            <Button title={loginDesign.submit} onPress={submit} loading={loading} />
             <Button
-              title="Ajuda"
+              title={loginDesign.help}
               onPress={() => setHelpVisible((current) => !current)}
               variant="secondary"
             />
@@ -127,7 +129,7 @@ export function LoginScreen() {
               ? 'Precisa de suporte? Utilize seu CPF cadastrado no Portal do Cartão Credsystem ou fale com nossa central.'
               : appConfig.useMocks
                 ? 'Modo demonstração ativo. Utilize as credenciais de teste do README para navegar.'
-                : 'Seus dados são protegidos com criptografia de ponta a ponta.'
+                : loginDesign.security
           }
         />
       </Screen>
@@ -137,11 +139,10 @@ export function LoginScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  brandHeader: { paddingTop: spacing.xs },
   titleBlock: { gap: spacing.xs, paddingTop: spacing.md },
-  heroTitle: { color: colors.text, fontSize: typography.hero, fontWeight: '700', letterSpacing: -0.5 },
-  subtitle: { color: colors.text, fontSize: typography.body },
-  form: { gap: spacing.md, paddingTop: spacing.sm },
+  heroTitle: { color: colors.text, fontSize: loginDesign.titleSize, lineHeight: loginDesign.titleLineHeight, fontWeight: '700' },
+  subtitle: { color: colors.text, fontSize: loginDesign.bodySize, lineHeight: loginDesign.bodyLineHeight },
+  form: { gap: loginDesign.formGap, paddingTop: spacing.sm },
   linksRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   linkTouch: { minHeight: 44, justifyContent: 'center' },
   linkText: { color: colors.primaryLink, fontWeight: '600', fontSize: 14 },

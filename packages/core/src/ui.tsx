@@ -1,4 +1,5 @@
 import type React from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import type { DomainShortcut } from './module';
-import { colors, radii, spacing, typography } from './theme';
+import { colors, loginDesign, radii, spacing, typography } from './theme';
 
 export const BANKING_SHORTCUTS: DomainShortcut[] = [
   { id: 'pagar', label: 'Pagar', icon: '▤' },
@@ -90,7 +91,7 @@ export function Button({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? colors.surface : colors.primaryDark} />
+        <ActivityIndicator color={variant === 'primary' ? colors.text : colors.primaryDark} />
       ) : (
         <Text style={variant === 'primary' ? styles.buttonText : styles.buttonSecondaryText}>{title}</Text>
       )}
@@ -106,15 +107,28 @@ export function TextInput({
   error?: string;
   label?: string;
 }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.inputWrap}>
       {label ? <Text variant="caption" style={styles.inputLabel}>{label}</Text> : null}
       <NativeTextInput
         placeholderTextColor={colors.muted}
         {...props}
-        style={[styles.input, props.style, error ? styles.inputError : undefined]}
+        onFocus={(event) => { setFocused(true); props.onFocus?.(event); }}
+        onBlur={(event) => { setFocused(false); props.onBlur?.(event); }}
+        style={[styles.input, props.style, focused && styles.inputFocused, error && styles.inputError]}
       />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
+    </View>
+  );
+}
+
+export function SkeletonState({ label }: { label: string }) {
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={styles.skeleton}>
+      <View style={styles.skeletonTitle} />
+      <View style={styles.skeletonBar} />
+      <View style={styles.skeletonBar} />
     </View>
   );
 }
@@ -264,41 +278,41 @@ const styles = StyleSheet.create({
   body: { color: colors.text, fontSize: typography.body },
   caption: { color: colors.muted, fontSize: typography.caption },
   button: {
-    minHeight: 48,
-    borderRadius: radii.md,
+    minHeight: loginDesign.fieldHeight,
+    borderRadius: loginDesign.radius,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
     backgroundColor: colors.primary,
   },
   buttonSecondary: { backgroundColor: colors.primaryLight },
-  buttonText: { color: colors.surface, fontSize: typography.body, fontWeight: '700' },
+  buttonText: { color: colors.text, fontSize: typography.body, fontWeight: '600' },
   buttonSecondaryText: { color: colors.primaryDark, fontSize: typography.body, fontWeight: '700' },
   disabled: { opacity: 0.55 },
   inputWrap: { gap: spacing.xs },
   inputLabel: { color: colors.text, fontWeight: '600' },
   input: {
-    minHeight: 52,
+    minHeight: loginDesign.fieldHeight,
     paddingHorizontal: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radii.md,
-    backgroundColor: colors.surface,
+    borderRadius: loginDesign.radius,
+    backgroundColor: colors.background,
     color: colors.text,
-    fontSize: typography.body,
+    fontSize: loginDesign.fieldSize,
   },
+  inputFocused: { borderColor: colors.accent },
   inputError: { borderColor: colors.danger, borderWidth: 1.5 },
   errorText: { color: colors.danger, fontSize: typography.caption, fontWeight: '600' },
   banner: {
     width: '100%',
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
+    borderRadius: loginDesign.radius,
+    padding: spacing.sm,
   },
   bannerInfo: { backgroundColor: colors.infoBg },
   bannerError: { backgroundColor: colors.errorBg },
-  bannerInfoText: { color: colors.infoText, fontWeight: '500' },
-  bannerErrorText: { color: colors.errorText, fontWeight: '600' },
+  bannerInfoText: { color: colors.infoText, fontSize: loginDesign.bodySize, lineHeight: loginDesign.bodyLineHeight },
+  bannerErrorText: { color: colors.errorText, fontSize: loginDesign.bodySize, lineHeight: loginDesign.bodyLineHeight },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   brandBadge: {
     width: 40,
@@ -309,7 +323,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   brandBadgeCompact: { width: 32, height: 32, borderRadius: 10 },
-  brandBadgeText: { color: colors.surface, fontSize: 20, fontWeight: '800' },
+  brandBadgeText: { color: colors.text, fontSize: 20, fontWeight: '800' },
   brandBadgeTextCompact: { fontSize: 16 },
   brandTitle: { color: colors.primaryDark, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
   brandTitleCompact: { fontSize: 16 },
@@ -350,5 +364,8 @@ const styles = StyleSheet.create({
   listTrailingText: { fontSize: typography.label, fontWeight: '700', color: colors.text },
   muted: { color: colors.muted },
   state: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.lg },
+  skeleton: { gap: spacing.md, padding: spacing.lg, borderRadius: radii.md, backgroundColor: colors.surface },
+  skeletonTitle: { width: '42%', height: 16, borderRadius: radii.sm, backgroundColor: colors.surfaceElevated },
+  skeletonBar: { height: 32, borderRadius: radii.sm, backgroundColor: colors.surfaceElevated },
   shortcutGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });
