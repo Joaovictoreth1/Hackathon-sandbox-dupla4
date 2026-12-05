@@ -1,15 +1,8 @@
-import { appConfig, useHttp } from '@dupla4/core';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { createHttpCardsService } from '../api/httpService';
-import { mockCardsService } from '../api/mockService';
+import { useCallback, useEffect, useState } from 'react';
+import type { CardsService } from '../api/service';
 import type { CardMovement } from '../types';
 
-export function useCardMovements(cardId: string) {
-  const http = useHttp();
-  const service = useMemo(
-    () => (appConfig.useMocks ? mockCardsService : createHttpCardsService(http)),
-    [http],
-  );
+export function useCardMovements(service: CardsService, cardId: string) {
   const [movements, setMovements] = useState<CardMovement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

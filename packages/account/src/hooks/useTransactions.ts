@@ -1,15 +1,8 @@
-import { appConfig, useHttp } from '@dupla4/core';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { createHttpAccountService } from '../api/httpService';
-import { mockAccountService } from '../api/mockService';
+import { useCallback, useEffect, useState } from 'react';
+import type { AccountService } from '../api/service';
 import type { Transaction } from '../types';
 
-export function useTransactions() {
-  const http = useHttp();
-  const service = useMemo(
-    () => (appConfig.useMocks ? mockAccountService : createHttpAccountService(http)),
-    [http],
-  );
+export function useTransactions(service: AccountService) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

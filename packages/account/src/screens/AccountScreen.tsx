@@ -1,4 +1,5 @@
 import {
+  appConfig,
   Button,
   Card,
   EmptyState,
@@ -8,15 +9,33 @@ import {
   LoadingState,
   Screen,
   Text,
+  useHttp,
   useResponsiveScale,
 } from '@dupla4/core';
+import { useMemo } from 'react';
+import { createHttpAccountService } from '../api/httpService';
+import { mockAccountService } from '../api/mockService';
+import type { AccountService } from '../api/service';
 import { useAccount } from '../hooks/useAccount';
 import { useTransactions } from '../hooks/useTransactions';
 import { TransactionItem } from '../components/TransactionItem';
 
 export function AccountScreen() {
-  const { account, loading, error, refresh } = useAccount();
-  const transactionsState = useTransactions();
+  const http = useHttp();
+  const service = useMemo(
+    () => (appConfig.useMocks ? mockAccountService : createHttpAccountService(http)),
+    [http],
+  );
+  return <AccountView service={service} />;
+}
+
+export function StandaloneHarness() {
+  return <AccountView service={mockAccountService} />;
+}
+
+function AccountView({ service }: { service: AccountService }) {
+  const { account, loading, error, refresh } = useAccount(service);
+  const transactionsState = useTransactions(service);
   const scale = useResponsiveScale();
 
   if (loading && !account) return <Screen><LoadingState label="Carregando sua conta..." /></Screen>;

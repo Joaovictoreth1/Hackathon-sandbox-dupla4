@@ -1,4 +1,5 @@
 import {
+  appConfig,
   Button,
   Card,
   EmptyState,
@@ -9,15 +10,33 @@ import {
   LoadingState,
   Screen,
   Text,
+  useHttp,
 } from '@dupla4/core';
+import { useMemo } from 'react';
+import { createHttpCardsService } from '../api/httpService';
+import { mockCardsService } from '../api/mockService';
+import type { CardsService } from '../api/service';
 import { useCardMovements } from '../hooks/useCardMovements';
 import { useCards } from '../hooks/useCards';
 import { MovementItem } from '../components/MovementItem';
 
 export function CardsScreen() {
-  const cardsState = useCards();
+  const http = useHttp();
+  const service = useMemo(
+    () => (appConfig.useMocks ? mockCardsService : createHttpCardsService(http)),
+    [http],
+  );
+  return <CardsView service={service} />;
+}
+
+export function StandaloneHarness() {
+  return <CardsView service={mockCardsService} />;
+}
+
+function CardsView({ service }: { service: CardsService }) {
+  const cardsState = useCards(service);
   const card = cardsState.cards[0];
-  const movementsState = useCardMovements(card?.id ?? '');
+  const movementsState = useCardMovements(service, card?.id ?? '');
 
   if (cardsState.loading && !card) return <Screen><LoadingState label="Carregando seus cartões..." /></Screen>;
   if (cardsState.error && !card) return <Screen><ErrorState message={cardsState.error} onRetry={cardsState.refresh} /></Screen>;

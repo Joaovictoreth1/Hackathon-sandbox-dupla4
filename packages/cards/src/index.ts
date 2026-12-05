@@ -10,3 +10,4 @@ const module: FeatureModule = {
 };
 
 export default module;
+export { StandaloneHarness } from './screens/CardsScreen';
